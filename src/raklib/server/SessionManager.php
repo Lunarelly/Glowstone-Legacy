@@ -189,7 +189,7 @@ class SessionManager
 
                 if ($pid === UNCONNECTED_PING::$ID) {
                     // No need to create a session for just pings
-                    $packet = new UNCONNECTED_PING;
+                    $packet = new UNCONNECTED_PING();
                     $packet->buffer = $buffer;
                     $packet->decode();
                     $pk = new UNCONNECTED_PONG();
@@ -197,7 +197,7 @@ class SessionManager
                     $pk->pingID = $packet->pingID;
                     $pk->serverName = $this->getName();
                     $this->sendPacket($pk, $source, $port);
-                } elseif ($pid === UNCONNECTED_PING::$ID) {
+                } elseif ($pid === UNCONNECTED_PONG::$ID) {
                     // Ignore it...
                 } elseif (($packet = $this->getPacketFromPool($pid)) !== null) {
                     $packet->buffer = $buffer;
@@ -385,7 +385,7 @@ class SessionManager
             if ($timeout === -1) {
                 $final = PHP_INT_MAX;
             } else {
-                $this->getLogger()->notice("Заблокирован IP$address на $timeout секунд");
+                $this->getLogger()->notice("Blocked IP $address for $timeout seconds");
             }
             $this->block[$address] = $final;
         } elseif ($this->block[$address] < $final) {

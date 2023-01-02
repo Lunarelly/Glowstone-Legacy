@@ -148,11 +148,11 @@ abstract class RakLib
     const PACKET_BLOCK_ADDRESS = 0x09;
 
     /*
-        * RAW payload:
-        * byte (address length)
-        * byte[] (address)
-        * int (timeout)
-        */
+     * RAW payload:
+     * byte (address length)
+     * byte[] (address)
+     * int (timeout)
+     */
     const PACKET_UNBLOCK_ADDRESS = 0x10;
 
     /*
