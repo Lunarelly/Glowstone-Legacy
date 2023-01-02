@@ -116,6 +116,7 @@ use pocketmine\nbt\tag\ListTag;
 use pocketmine\nbt\tag\LongTag;
 use pocketmine\nbt\tag\ShortTag;
 use pocketmine\nbt\tag\StringTag;
+use pocketmine\network\AddressCounter;
 use pocketmine\network\CompressBatchedTask;
 use pocketmine\network\Network;
 use pocketmine\network\protocol\BatchPacket;
@@ -1161,6 +1162,8 @@ class Server
      */
     public function removePlayer(Player $player)
     {
+        AddressCounter::removeAddress($player->getAddress());
+
         if (isset($this->identifiers[$hash = spl_object_hash($player)])) {
             $identifier = $this->identifiers[$hash];
             unset($this->players[$identifier]);

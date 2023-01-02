@@ -26,7 +26,6 @@ namespace pocketmine\network\protocol;
 
 interface Info
 {
-
     /**
      * Actual Minecraft: PE protocol version (Build 1-7 support!)
      */
@@ -89,8 +88,7 @@ interface Info
     const REQUEST_CHUNK_RADIUS_PACKET = 0xc8;
     const CHUNK_RADIUS_UPDATE_PACKET = 0xc9;
     const ITEM_FRAME_DROP_ITEM_PACKET = 0xca;
-    // New packets!
-    const STRANGE_PACKET = 0x1b; // 0x53 in newer
+    const STRANGE_PACKET = 0x1b;
     const MAP_INFO_REQUEST_PACKET = 0xc7;
     const CLIENTBOUND_MAP_ITEM_DATA_PACKET = 0xc6;
 }

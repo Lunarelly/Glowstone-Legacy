@@ -184,8 +184,7 @@ class SessionManager
             }
 
             if ($len > 0) {
-                $pid = ord($buffer[
-                0]);
+                $pid = ord($buffer[0]);
 
                 if ($pid === UNCONNECTED_PING::$ID) {
                     // No need to create a session for just pings

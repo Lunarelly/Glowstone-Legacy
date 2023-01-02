@@ -23,7 +23,7 @@ namespace pocketmine;
 class GlowstoneInfo
 {
     const NAME = "Glowstone";
-    const VERSION = "3.4.0";
+    const VERSION = "3.4.1";
     const API = "2.0.0";
     const GLOWSTONE_API = "1.0.2";
     const MINECRAFT_VERSION_NETWORK = "0.14.3";

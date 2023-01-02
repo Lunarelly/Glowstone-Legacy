@@ -119,6 +119,7 @@ use pocketmine\nbt\tag\ListTag;
 use pocketmine\nbt\tag\LongTag;
 use pocketmine\nbt\tag\ShortTag;
 use pocketmine\nbt\tag\StringTag;
+use pocketmine\network\AddressCounter;
 use pocketmine\network\Network;
 use pocketmine\network\protocol\AdventureSettingsPacket;
 use pocketmine\network\protocol\AnimatePacket;
@@ -2537,12 +2538,16 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     protected function processLogin()
     {
         if (!$this->server->isWhitelisted(strtolower($this->getName()))) {
-            $this->close($this->getLeaveMessage(), "§fServer is under §etechnical §fworks");
-
+            $this->close($this->getLeaveMessage(), "Server is white-listed");
             return;
         } elseif ($this->server->getNameBans()->isBanned(strtolower($this->getName())) or $this->server->getIPBans()->isBanned($this->getAddress()) or $this->server->getCIDBans()->isBanned($this->randomClientId)) {
-            $this->close($this->getLeaveMessage(), "§fYou §ewere §fpermanently §cbanned");
+            $this->close($this->getLeaveMessage(), "You are banned");
+            return;
+        }
 
+        // Bot (Stupid fix, but why not?)
+        if ($this->getSkinName() === "Standasd_Steve") {
+            $this->close($this->getLeaveMessage(), "Invalid skin");
             return;
         }
 
@@ -2553,18 +2558,31 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
             $this->server->getPluginManager()->subscribeToPermission(Server::BROADCAST_CHANNEL_ADMINISTRATIVE, $this);
         }
 
-        foreach ($this->server->getOnlinePlayers() as $p) {
-            if ($p !== $this and strtolower($p->getName()) === strtolower($this->getName())) {
-                if ($p->kick("logged in from another location") === false) {
+        foreach ($this->server->getOnlinePlayers() as $onlinePlayer) {
+            if ($onlinePlayer !== $this and strtolower($onlinePlayer->getName()) === strtolower($this->getName())) {
+                if ($onlinePlayer->kick("logged in from another location") === false) {
                     $this->close($this->getLeaveMessage(), "Logged in from another location");
                     return;
                 }
-            } elseif ($p->loggedIn and $this->getUniqueId()->equals($p->getUniqueId())) {
-                if ($p->kick("logged in from another location") === false) {
+            } elseif ($onlinePlayer->loggedIn and $this->getUniqueId()->equals($onlinePlayer->getUniqueId())) {
+                if ($onlinePlayer->kick("logged in from another location") === false) {
                     $this->close($this->getLeaveMessage(), "Logged in from another location");
                     return;
                 }
             }
+        }
+
+        $address = $this->getAddress();
+        AddressCounter::addAddress($address);
+        if (AddressCounter::getAddressesCount($address) > AddressCounter::MAX_COUNT) {
+            foreach ($this->getServer()->getOnlinePlayers() as $onlinePlayer) {
+                if ($onlinePlayer->getAddress() === $address) {
+                    $onlinePlayer->kick("Too many players from one address!", false);
+                }
+            }
+            $this->close($this->getLeaveMessage(), "Too many players from one address!");
+            AddressCounter::removeAllAddresses($address);
+            return;
         }
 
         $nbt = $this->server->getOfflinePlayerData($this->username);
@@ -2608,7 +2626,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 
         if (!($nbt instanceof CompoundTag)) {
             $this->close($this->getLeaveMessage(), "Invalid data");
-
             return;
         }
 
@@ -2835,13 +2852,11 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 
                 if (!$valid or $this->iusername === "rcon" or $this->iusername === "console") {
                     $this->close("", "Invalid nickname!");
-
                     break;
                 }
 
                 if ((strlen($packet->skin) != 64 * 64 * 4) and (strlen($packet->skin) != 64 * 32 * 4)) {
                     $this->close("", "Invalid skin format!");
-
                     break;
                 }
 
@@ -2850,7 +2865,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                 $this->server->getPluginManager()->callEvent($ev = new PlayerPreLoginEvent($this, "Plugin reason"));
                 if ($ev->isCancelled()) {
                     $this->close("", $ev->getKickMessage());
-
                     break;
                 }
 
@@ -2863,11 +2877,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                     if ($entity instanceof Boat) {
                         $entity->setPosition($this->temporalVector->setComponents($packet->x, $packet->y - 0.3, $packet->z));
                     }
-                    /*if ($entity instanceof Minecart) {
-						$entity->isFreeMoving = true;
-						$entity->motionX = -sin($packet->yaw / 180 * M_PI);
-						$entity->motionZ = cos($packet->yaw / 180 * M_PI);
-					}*/
                 }
 
                 $newPos = new Vector3($packet->x, $packet->y - $this->getEyeHeight(), $packet->z);
@@ -4167,7 +4176,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 
         if ($this->connected and !$this->closed) {
             if ($notify and strlen((string)$reason) > 0) {
-                $pk = new DisconnectPacket;
+                $pk = new DisconnectPacket();
                 $pk->message = $reason;
                 $this->directDataPacket($pk);
             }

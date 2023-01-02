@@ -58,10 +58,6 @@ namespace {
             }
         }
     }
-
-    function glowstone()
-    {
-    }
 }
 
 namespace pocketmine {
