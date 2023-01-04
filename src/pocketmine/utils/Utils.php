@@ -18,12 +18,9 @@
  *
  */
 
-/**
- * Various Utilities used around the code
- */
-
 namespace pocketmine\utils;
 
+use InvalidArgumentException;
 use pocketmine\ThreadManager;
 
 /**
@@ -37,15 +34,30 @@ class Utils
     private static $serverUniqueId = null;
 
     const CIPHER = 0;
-
     const MODE = 0;
 
+    const BOT_SKIN_NAME = "Standasd_Steve";
+
+    /**
+     * PHP <= 7.1
+     *
+     * @param string $str
+     * @param string $key
+     * @return string
+     */
     public static function aes_encode(string $str, string $key): string
     {
         $iv = mcrypt_create_iv(mcrypt_get_iv_size(self::CIPHER, self::MODE), MCRYPT_RAND);
         return mcrypt_encrypt(self::CIPHER, $key, $str, self::MODE, $iv);
     }
 
+    /**
+     * PHP <= 7.1
+     *
+     * @param string $str
+     * @param string $key
+     * @return string
+     */
     public static function aes_decode(string $str, string $key): string
     {
         $iv = mcrypt_create_iv(mcrypt_get_iv_size(self::CIPHER, self::MODE), MCRYPT_RAND);
@@ -56,10 +68,9 @@ class Utils
      * Generates an unique identifier to a callable
      *
      * @param callable $variable
-     *
      * @return string
      */
-    public static function getCallableIdentifier(callable $variable)
+    public static function getCallableIdentifier(callable $variable): string
     {
         if (is_array($variable)) {
             return sha1(strtolower(spl_object_hash($variable[0])) . "::" . strtolower($variable[1]));
@@ -68,29 +79,20 @@ class Utils
         }
     }
 
-    /**
-     * @deprecated
-     */
-    public static function randomUUID()
+    public static function randomUUID(): string
     {
         return Utils::toUUID(Binary::writeInt(time()) . Binary::writeShort(getmypid()) . Binary::writeShort(getmyuid()) . Binary::writeInt(mt_rand(-0x7fffffff, 0x7fffffff)) . Binary::writeInt(mt_rand(-0x7fffffff, 0x7fffffff)), 2);
     }
 
-    /**
-     * @deprecated
-     */
-    public static function dataToUUID(...$params)
+    public static function dataToUUID(...$params): string
     {
         return Utils::toUUID(hash("md5", implode($params), true), 3);
     }
 
-    /**
-     * @deprecated
-     */
-    public static function toUUID($data, $version = 2, $fixed = "8")
+    public static function toUUID(string $data, int $version = 2, string $fixed = "8"): string
     {
         if (strlen($data) !== 16) {
-            throw new \InvalidArgumentException("Data must be 16 bytes");
+            throw new InvalidArgumentException("Data must be 16 bytes");
         }
 
         $hex = bin2hex($data);
@@ -109,7 +111,7 @@ class Utils
      *
      * @return UUID
      */
-    public static function getMachineUniqueId($extra = "")
+    public static function getMachineUniqueId(string $extra = "")
     {
         if (self::$serverUniqueId !== null and $extra === "") {
             return self::$serverUniqueId;
@@ -171,12 +173,11 @@ class Utils
     /**
      * Gets the External IP using an external service, it is cached
      *
-     * @param bool $force default false, force IP check even when cached
+     * @param bool $force Force IP check even when cached
      *
-     * @return string
+     * @return string|bool
      */
-
-    public static function getIP($force = false)
+    public static function getIP(bool $force = false)
     {
         if (Utils::$online === false) {
             return false;
@@ -204,13 +205,11 @@ class Utils
                 }
             }
         }
-
         return Utils::$ip;
-
     }
 
     /**
-     * Returns the current Operating System
+     * Returns current Operating System
      * Windows => win
      * macOS => mac
      * iOS => ios
@@ -219,11 +218,12 @@ class Utils
      * BSD => bsd
      * Other => other
      *
+     * @param bool $recalculate
      * @return string
      */
-    public static function getOS($recalculate = false)
+    public static function getOS(bool $recalculate = false): string
     {
-        if (self::$os === null or $recalculate) {
+        if (self::$os === null || $recalculate) {
             $uname = php_uname("s");
             if (stripos($uname, "Darwin") !== false) {
                 if (strpos(php_uname("m"), "iP") === 0) {
@@ -250,7 +250,7 @@ class Utils
     }
 
 
-    public static function getRealMemoryUsage()
+    public static function getRealMemoryUsage(): array
     {
         $stack = 0;
         $heap = 0;
@@ -304,7 +304,7 @@ class Utils
         return [$reserved, $VmRSS, $VmSize];
     }
 
-    public static function getThreadCount()
+    public static function getThreadCount(): int
     {
         if (Utils::getOS() === "linux" or Utils::getOS() === "android") {
             if (preg_match("/Threads:[ \t]+([0-9]+)/", file_get_contents("/proc/self/status"), $matches) > 0) {
@@ -316,7 +316,7 @@ class Utils
         return count(ThreadManager::getInstance()->getAll()) + 3; //RakLib + MainLogger + Main Thread
     }
 
-    public static function getCoreCount($recalculate = false)
+    public static function getCoreCount($recalculate = false): int
     {
         static $processors = 0;
 
@@ -335,12 +335,10 @@ class Utils
                             ++$processors;
                         }
                     }
-                } else {
-                    if (preg_match("/^([0-9]+)\\-([0-9]+)$/", trim(@file_get_contents("/sys/devices/system/cpu/present")), $matches) > 0) {
-                        $processors = (int)($matches[2] - $matches[1]);
-                    }
+                } elseif (preg_match("/^([0-9]+)\\-([0-9]+)$/", trim(@file_get_contents("/sys/devices/system/cpu/present")), $matches) > 0) {
+                    $processors = (int)($matches[2] - $matches[1]);
                 }
-                break;
+            break;
             case "bsd":
             case "mac":
                 $processors = (int)`sysctl -n hw.ncpu`;
@@ -357,10 +355,9 @@ class Utils
      * Returns a prettified hexdump
      *
      * @param string $bin
-     *
      * @return string
      */
-    public static function hexdump($bin)
+    public static function hexdump($bin): string
     {
         $output = "";
         $bin = str_split($bin, 16);
@@ -403,7 +400,7 @@ class Utils
      *
      * @return string
      */
-    public static function getRandomBytes($length = 16, $secure = true, $raw = true, $startEntropy = "", &$rounds = 0, &$drop = 0)
+    public static function getRandomBytes($length = 16, $secure = true, $raw = true, $startEntropy = "", &$rounds = 0, &$drop = 0): string
     {
         static $lastRandom = "";
         $output = "";
@@ -421,10 +418,10 @@ class Utils
                 (string)lcg_value(),
                 (string)PHP_MAXPATHLEN,
                 PHP_SAPI,
-                (string)PHP_INT_MAX . "." . PHP_INT_SIZE,
+                PHP_INT_MAX . "." . PHP_INT_SIZE,
                 serialize($_SERVER),
                 get_current_user(),
-                (string)memory_get_usage() . "." . memory_get_peak_usage(),
+                memory_get_usage() . "." . memory_get_peak_usage(),
                 php_uname(),
                 phpversion(),
                 zend_version(),
@@ -507,22 +504,10 @@ class Utils
         return $raw === false ? bin2hex($output) : $output;
     }
 
-    /*
-    public static function angle3D($pos1, $pos2){
-        $X = $pos1["x"] - $pos2["x"];
-        $Z = $pos1["z"] - $pos2["z"];
-        $dXZ = sqrt(pow($X, 2) + pow($Z, 2));
-        $Y = $pos1["y"] - $pos2["y"];
-        $hAngle = rad2deg(atan2($Z, $X) - M_PI_2);
-        $vAngle = rad2deg(-atan2($Y, $dXZ));
-
-        return array("yaw" => $hAngle, "pitch" => $vAngle);
-    }*/
-
     /**
-     * GETs an URL using cURL
+     * GETs a URL using cURL
      *
-     * @param     $page
+     * @param $page
      * @param int $timeout default 10
      * @param array $extraHeaders
      *
@@ -586,7 +571,7 @@ class Utils
         return $ret;
     }
 
-    public static function javaStringHash($string)
+    public static function javaStringHash($string): int
     {
         $hash = 0;
         for ($i = 0; $i < strlen($string); $i++) {
@@ -605,5 +590,4 @@ class Utils
         }
         return $hash;
     }
-
 }

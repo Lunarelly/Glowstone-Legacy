@@ -182,14 +182,14 @@ class RakLibServer extends \Thread
             E_DEPRECATED => "E_DEPRECATED",
             E_USER_DEPRECATED => "E_USER_DEPRECATED",
         ];
-        $errno = isset($errorConversion[$errno]) ? $errorConversion[$errno] : $errno;
+        $errno = $errorConversion[$errno] ?? $errno;
         if (($pos = strpos($errstr, "\n")) !== false) {
             $errstr = substr($errstr, 0, $pos);
         }
         $oldFile = $errfile;
         $errfile = $this->cleanPath($errfile);
 
-        $this->getLogger()->debug("An$errno error happened: \"$errstr\" in \"$errfile\" at line $errline");
+        $this->getLogger()->debug("An $errno error happened: \"$errstr\" in \"$errfile\" at line $errline");
 
         foreach (($trace = $this->getTrace($trace === null ? 3 : 0, $trace)) as $i => $line) {
             $this->getLogger()->debug($line);

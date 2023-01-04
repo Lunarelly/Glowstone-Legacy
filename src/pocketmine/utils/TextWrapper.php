@@ -21,9 +21,6 @@
 namespace pocketmine\utils;
 
 
-/**
- * @deprecated
- */
 abstract class TextWrapper
 {
 
@@ -54,10 +51,7 @@ abstract class TextWrapper
 
     /**
      * @param $text
-     *
      * @return string
-     * @deprecated
-     *
      */
     public static function wrap($text)
     {

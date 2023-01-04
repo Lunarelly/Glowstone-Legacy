@@ -32,13 +32,14 @@ abstract class Achievement
      * @var array[]
      */
     public static $list = [
-        /*"openInventory" => array(
+        "openInventory" => [
             "name" => "Проверить карманы",
             "requires" => [],
-        ),*/
+        ],
         "mineWood" => [
             "name" => "Нарубить дров",
-            "requires" => [ //"openInventory",
+            "requires" => [
+                "openInventory",
             ],
         ],
         "buildWorkBench" => [
@@ -104,36 +105,29 @@ abstract class Achievement
 
     ];
 
-
-    public static function broadcast(Player $player, $achievementId)
+    public static function broadcast(Player $player, $achievementId): bool
     {
         if (isset(Achievement::$list[$achievementId])) {
             $translation = new TranslationContainer("chat.type.achievement", [$player->getName(), TextFormat::GREEN . Achievement::$list[$achievementId]["name"]]);
-            if (Server::getInstance()->getConfigString("announce-player-achievements", true) === true) {
+            if (Server::getInstance()->getConfigString("announce-player-achievements", "on") === "on") {
                 Server::getInstance()->broadcastMessage($translation);
             } else {
                 $player->sendMessage($translation);
             }
-
             return true;
         }
-
         return false;
     }
 
-    public static function add($achievementId, $achievementName, array $requires = [])
+    public static function add($achievementId, $achievementName, array $requires = []): bool
     {
         if (!isset(Achievement::$list[$achievementId])) {
             Achievement::$list[$achievementId] = [
                 "name" => $achievementName,
                 "requires" => $requires,
             ];
-
             return true;
         }
-
         return false;
     }
-
-
 }

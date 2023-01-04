@@ -160,10 +160,11 @@ use pocketmine\tile\Sign;
 use pocketmine\tile\Spawnable;
 use pocketmine\tile\Tile;
 use pocketmine\utils\TextFormat;
+use pocketmine\utils\Utils;
 use raklib\Binary;
 
 /**
- * Main class that handles networking, recovery, and packet sending to the server part
+ * Main class that handles networking, recovery, and packet sending to the server part.
  */
 class Player extends Human implements CommandSender, InventoryHolder, ChunkLoader, IPlayer
 {
@@ -280,7 +281,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     public $fromPos = null;
     private $portalTime = 0;
     protected $shouldSendStatus = false;
-    /** @var  Position */
+    /** @var Position */
     private $shouldResPos;
 
     /** @var FishingHook */
@@ -294,19 +295,12 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     /** @var Item[] */
     protected $personalCreativeItems = [];
 
-    /** @var int */
+    protected $expLevel = 0;
+    protected $exp = 0;
+
     protected $ping = 0;
 
-    /** @var string */
-    protected $locale = "en_US";
-
-    /** @var string */
-    protected $xuid = "";
-
-    /**
-     * @var array
-     */
-    private $lookup = [];
+    protected $xuid = ""; // Should be implemented with 0.15+?
 
     /**
      * @return int
@@ -333,45 +327,9 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
      *
      * Not done yet
      */
-    public function getLocale(): string
-    {
-        return $this->locale;
-    }
-
-    /**
-     * @return string
-     *
-     * Not done yet
-     */
     public function getXuid(): string
     {
         return $this->xuid;
-    }
-
-    /**
-     * @param string $address
-     * @return mixed|string|null
-     */
-    private function lookupAddress(string $address)
-    {
-        // IP address
-        if (preg_match("/^[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}$/", $address) > 0) {
-            return $address;
-        }
-
-        $address = strtolower($address);
-
-        if (isset($this->lookup[$address])) {
-            return $this->lookup[$address];
-        }
-
-        $host = gethostbyname($address);
-        if ($host === $address) {
-            return null;
-        }
-
-        $this->lookup[$address] = $host;
-        return $host;
     }
 
     /**
@@ -380,7 +338,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
      * @param string $message
      * @return bool
      *
-     * Doesn't work on 0.14.X (? or maybe...)
+     * Doesn't work on 0.14.X (or maybe...?)
      */
     public function transfer(string $address, int $port = 19132, string $message = "Transferring..."): bool
     {
@@ -404,7 +362,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     /**
      * @return string
      *
-     * Returns player's username in lowercase
+     * Returns player username in lowercase
      */
     public function getLowerCaseName(): string
     {
@@ -437,7 +395,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         return false;
     }
 
-    public function isFishing()
+    public function isFishing(): bool
     {
         return ($this->fishingHook instanceof FishingHook);
     }
@@ -455,22 +413,19 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         $this->fishingHook = $entity;
     }
 
-    public function getItemInHand()
+    public function getItemInHand(): Item
     {
         return $this->inventory->getItemInHand();
     }
 
-    public function getLeaveMessage()
+    public function getLeaveMessage(): TranslationContainer
     {
         return new TranslationContainer(TextFormat::YELLOW . "%multiplayer.player.left", [
             $this->getName()
         ]);
     }
 
-    protected $expLevel = 0;
-    protected $exp = 0;
-
-    public function setExperienceAndLevel(int $exp, int $level)
+    public function setExperienceAndLevel(int $exp, int $level): bool
     {
         $this->server->getPluginManager()->callEvent($ev = new PlayerExperienceChangeEvent($this, $exp, $level));
         if (!$ev->isCancelled()) {
@@ -483,7 +438,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         return false;
     }
 
-    public function setExp(int $exp)
+    public function setExp(int $exp): bool
     {
         $this->server->getPluginManager()->callEvent($ev = new PlayerExperienceChangeEvent($this, $exp, 0));
         if ($ev->isCancelled()) {
@@ -495,7 +450,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         return false;
     }
 
-    public function setExpLevel(int $level)
+    public function setExpLevel(int $level): bool
     {
         $this->server->getPluginManager()->callEvent($ev = new PlayerExperienceChangeEvent($this, 0, $level));
         if (!$ev->isCancelled()) {
@@ -527,7 +482,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         }
     }
 
-    public function addExperience(int $exp)
+    public function addExperience(int $exp): bool
     {
         $this->server->getPluginManager()->callEvent($ev = new PlayerExperienceChangeEvent($this, $exp, 0, PlayerExperienceChangeEvent::ADD_EXPERIENCE));
         if (!$ev->isCancelled()) {
@@ -855,6 +810,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
      * @param null $clientID
      * @param string $ip
      * @param int $port
+     * @noinspection PhpMissingParentConstructorInspection
      */
     public function __construct(SourceInterface $interface, $clientID, $ip, $port)
     {
@@ -2546,7 +2502,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         }
 
         // Bot (Stupid fix, but why not?)
-        if ($this->getSkinName() === "Standasd_Steve") {
+        if ($this->getSkinName() === Utils::BOT_SKIN_NAME) {
             $this->close($this->getLeaveMessage(), "Invalid skin");
             return;
         }
