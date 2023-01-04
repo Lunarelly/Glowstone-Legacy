@@ -30,12 +30,4 @@ class GlowstoneInfo
 
     const CODENAME = "Lunarelly";
     const MINECRAFT_VERSION = "v0.14";
-
-    /**
-     * @return string
-     */
-    public static function getGlowstoneInfo(): string
-    {
-        return "Glowstone. Made by Lunarelly for MCPE 0.14";
-    }
 }

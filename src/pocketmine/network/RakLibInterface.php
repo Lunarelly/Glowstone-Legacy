@@ -178,7 +178,6 @@ class RakLibInterface implements ServerInstance, AdvancedSourceInterface
 
     public function notifyACK($identifier, $identifierACK)
     {
-
     }
 
     public function setName($name)
@@ -228,9 +227,9 @@ class RakLibInterface implements ServerInstance, AdvancedSourceInterface
                 $packet->encode();
             } elseif (!$needACK) {
                 if (!isset($packet->__encapsulatedPacket)) {
-                    $packet->__encapsulatedPacket = new CachedEncapsulatedPacket;
+                    $packet->__encapsulatedPacket = new CachedEncapsulatedPacket();
                     $packet->__encapsulatedPacket->identifierACK = null;
-                    $packet->__encapsulatedPacket->buffer = chr(0x8e) . $packet->buffer;
+                    $packet->__encapsulatedPacket->buffer = $player->getAdditionalChar() . $packet->buffer;
                     $packet->__encapsulatedPacket->reliability = 3;
                     $packet->__encapsulatedPacket->orderChannel = 0;
                 }
@@ -246,7 +245,7 @@ class RakLibInterface implements ServerInstance, AdvancedSourceInterface
 
             if ($pk === null) {
                 $pk = new EncapsulatedPacket();
-                $pk->buffer = chr(0x8e) . $packet->buffer;
+                $pk->buffer = $player->getAdditionalChar() . $packet->buffer;
                 $packet->reliability = 3;
                 $packet->orderChannel = 0;
 
@@ -256,22 +255,34 @@ class RakLibInterface implements ServerInstance, AdvancedSourceInterface
             }
 
             $this->interface->sendEncapsulated($identifier, $pk, ($needACK === true ? RakLib::FLAG_NEED_ACK : 0) | ($immediate === true ? RakLib::PRIORITY_IMMEDIATE : RakLib::PRIORITY_NORMAL));
-
             return $pk->identifierACK;
         }
-
         return null;
     }
 
+    /**
+     * @param $buffer
+     * @return DataPacket|null
+     */
     private function getPacket($buffer)
     {
-        $pid = ord($buffer[1]);
+        $additionalChar = $buffer[0];
 
-        if (($data = $this->network->getPacket($pid)) === null) {
+        if (ord($additionalChar) == PacketUtils::CHAR_0_14) {
+            $pid = ord($buffer[1]);
+        } elseif (ord($additionalChar) == PacketUtils::CHAR_0_15) {
+            $pid = PacketUtils::convertFromNewToOld(ord($buffer[1]));
+        } else {
+            $this->server->getLogger()->debug("Invalid additional char: " . ord($additionalChar));
             return null;
         }
-        $data->setBuffer($buffer, 2);
 
+        if (($data = $this->network->getPacket($pid)) === null){
+            return null;
+        }
+
+        $data->additionalChar = $additionalChar;
+        $data->setBuffer($buffer, 2);
         return $data;
     }
 }

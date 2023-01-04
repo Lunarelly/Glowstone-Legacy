@@ -302,18 +302,22 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 
     protected $xuid = ""; // Should be implemented with 0.15+?
 
+    /** @var int|null */
+    protected $additionalChar = null;
+
     /**
-     * @return int
+     * @return int|null
      */
+    public function getAdditionalChar()
+    {
+        return $this->additionalChar;
+    }
+
     public function getPing(): int
     {
         return $this->ping;
     }
 
-    /**
-     * @param int $ping
-     * @return void
-     */
     public function setPing(int $ping)
     {
         $event = new PlayerUpdatePingEvent($this);
@@ -322,11 +326,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         $this->ping = $ping;
     }
 
-    /**
-     * @return string
-     *
-     * Not done yet
-     */
     public function getXuid(): string
     {
         return $this->xuid;
@@ -2755,6 +2754,8 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                     break;
                 }
 
+                $this->additionalChar = $packet->additionalChar;
+
                 $this->username = TextFormat::clean($packet->username);
                 $this->displayName = $this->username;
                 $this->setNameTag($this->username);
@@ -2765,22 +2766,16 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                     break;
                 }
 
-                if (!in_array($packet->protocol1, ProtocolInfo::ACCEPTED_PROTOCOLS)) {
+                if (!(in_array($packet->protocol1, ProtocolInfo::ACCEPTED_PROTOCOLS))) {
+                    $message = "We don't support your Minecraft version (" . $packet->protocol1 . ") yet";
+                    $pk = new PlayStatusPacket();
                     if ($packet->protocol1 < ProtocolInfo::CURRENT_PROTOCOL) {
-                        $message = "Outdated client! (" . $packet->protocol1 . ")";
-
-                        $pk = new PlayStatusPacket();
                         $pk->status = PlayStatusPacket::LOGIN_FAILED_CLIENT;
-                        $this->directDataPacket($pk);
                     } else {
-                        $message = "Outdated server! (" . $packet->protocol1 . ")";
-
-                        $pk = new PlayStatusPacket();
                         $pk->status = PlayStatusPacket::LOGIN_FAILED_SERVER;
-                        $this->directDataPacket($pk);
                     }
+                    $this->directDataPacket($pk);
                     $this->close("", $message, false);
-
                     break;
                 }
 
@@ -3219,7 +3214,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                                     $this->inventory->sendContents($this);
                                     break;
                                 }
-
 
                                 $nbt = new CompoundTag("", [
                                     "Pos" => new ListTag("Pos", [

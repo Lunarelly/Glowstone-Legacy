@@ -27,9 +27,9 @@ namespace pocketmine\network\protocol;
 #endif
 
 
+use pocketmine\network\PacketUtils;
 use pocketmine\utils\BinaryStream;
 use pocketmine\utils\Utils;
-
 
 abstract class DataPacket extends BinaryStream
 {
@@ -38,6 +38,9 @@ abstract class DataPacket extends BinaryStream
 
     public $isEncoded = false;
     private $channel = 0;
+
+    /** @var int|null */
+    public $additionalChar = null;
 
     public function pid()
     {
@@ -52,6 +55,23 @@ abstract class DataPacket extends BinaryStream
     {
         $this->buffer = chr($this::NETWORK_ID);
         $this->offset = 0;
+    }
+
+    /**
+     * @return int|null
+     */
+    public function getAdditionalChar()
+    {
+        return $this->additionalChar;
+    }
+
+    public function convert($addChar)
+    {
+        if (ord($addChar) === 0xfe) {
+            if (($pid = PacketUtils::convertFromOldToNew($this->pid())) !== null) {
+                $this->buffer[0] = chr($pid);
+            }
+        }
     }
 
     /**

@@ -123,9 +123,7 @@ class Network
 
     public function __construct(Server $server)
     {
-
         $this->registerPackets();
-
         $this->server = $server;
     }
 
@@ -206,9 +204,9 @@ class Network
      *
      * @param string $name
      */
-    public function setName($name)
+    public function setName(string $name)
     {
-        $this->name = (string)$name;
+        $this->name = $name;
         foreach ($this->interfaces as $interface) {
             $interface->setName($this->name);
         }
@@ -228,21 +226,21 @@ class Network
 
     /**
      * @param int $id 0-255
-     * @param DataPacket $class
+     * @param $class
      */
-    public function registerPacket($id, $class)
+    public function registerPacket(int $id, $class)
     {
         $this->packetPool[$id] = new $class;
     }
 
-    public function getServer()
+    public function getServer(): Server
     {
         return $this->server;
     }
 
     public function processBatch(BatchPacket $packet, Player $p)
     {
-        $str = zlib_decode($packet->payload, 1024 * 1024 * 64); //Max 64MB
+        $str = zlib_decode($packet->payload, 1024 * 1024 * 64); // Max 64MB
         $len = strlen($str);
         $offset = 0;
         try {
@@ -253,12 +251,25 @@ class Network
                 $buf = substr($str, $offset, $pkLen);
                 $offset += $pkLen;
 
-                if (($pk = $this->getPacket(ord($buf[1]))) !== null) {
+                if (strlen($buf) === 0){
+                    throw new \InvalidStateException("Empty or invalid BatchPacket received");
+                }
+
+                $pid = ord($buf[0]);
+                $converted = false;
+
+                if (($convertedId = PacketUtils::convertFromNewToOld($pid)) !== null) {
+                    $pid = $convertedId;
+                    $converted = true;
+                }
+
+                if (($pk = $this->getPacket($pid)) !== null) {
                     if ($pk::NETWORK_ID === Info::BATCH_PACKET) {
                         throw new \InvalidStateException("Invalid BatchPacket inside BatchPacket");
                     }
 
-                    $pk->setBuffer($buf, 2);
+                    $pk->additionalChar = $converted ? chr(PacketUtils::CHAR_0_15) : chr(PacketUtils::CHAR_0_14);
+                    $pk->setBuffer($buf, 1);
 
                     $pk->decode();
                     $p->handleDataPacket($pk);

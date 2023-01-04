@@ -26,11 +26,32 @@ namespace pocketmine\network\protocol;
 
 interface Info
 {
-    /**
-     * Actual Minecraft: PE protocol version (Build 1-7 support!)
-     */
-    const CURRENT_PROTOCOL = 70;
-    const ACCEPTED_PROTOCOLS = [41, 42, 43, 44, 45, 46, 60, 70];
+    const PROTOCOL_0_14_0_ALPHA_1_2 = 41;
+    const PROTOCOL_0_14_0_ALPHA_3 = 42;
+    const PROTOCOL_0_14_0_ALPHA_4_5 = 43;
+    const PROTOCOL_0_14_0_ALPHA_6 = 44;
+    // Alpha 7 protocol is the same as 0.14.0 one.
+
+    const PROTOCOL_0_14_0 = 45;
+    const PROTOCOL_0_14_1 = 46;
+    const PROTOCOL_0_14_2 = 60;
+    const PROTOCOL_0_14_3 = 70;
+
+    const CURRENT_PROTOCOL = self::PROTOCOL_0_14_3;
+    const ACCEPTED_PROTOCOLS = [
+        self::PROTOCOL_0_14_0_ALPHA_1_2,
+        self::PROTOCOL_0_14_0_ALPHA_3,
+        self::PROTOCOL_0_14_0_ALPHA_4_5,
+        self::PROTOCOL_0_14_0_ALPHA_6,
+        self::PROTOCOL_0_14_0,
+        self::PROTOCOL_0_14_1,
+        self::PROTOCOL_0_14_2,
+        self::PROTOCOL_0_14_3,
+        InfoNew::PROTOCOL_0_15_0_3,
+        InfoNew::PROTOCOL_0_15_4_8,
+        InfoNew::PROTOCOL_0_15_9,
+        InfoNew::PROTOCOL_0_15_10
+    ];
 
     const LOGIN_PACKET = 0x8f;
     const PLAY_STATUS_PACKET = 0x90;
