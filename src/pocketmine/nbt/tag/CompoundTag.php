@@ -51,7 +51,7 @@ class CompoundTag extends NamedTag implements \ArrayAccess
         return $count;
     }
 
-    public function offsetExists($offset)
+    public function offsetExists($offset): bool
     {
         return isset($this->{$offset}) and $this->{$offset} instanceof Tag;
     }

@@ -37,7 +37,7 @@ interface Info
     const PROTOCOL_0_14_2 = 60;
     const PROTOCOL_0_14_3 = 70;
 
-    const CURRENT_PROTOCOL = self::PROTOCOL_0_14_3;
+    const CURRENT_PROTOCOL = self::PROTOCOL_0_14_0;
     const ACCEPTED_PROTOCOLS = [
         self::PROTOCOL_0_14_0_ALPHA_1_2,
         self::PROTOCOL_0_14_0_ALPHA_3,

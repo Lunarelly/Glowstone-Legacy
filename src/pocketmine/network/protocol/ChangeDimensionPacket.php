@@ -22,6 +22,8 @@ namespace pocketmine\network\protocol;
 
 #include <rules/DataPacket.h>
 
+use pocketmine\network\PacketUtils;
+
 class ChangeDimensionPacket extends DataPacket
 {
     const NETWORK_ID = Info::CHANGE_DIMENSION_PACKET;
@@ -31,16 +33,23 @@ class ChangeDimensionPacket extends DataPacket
 
     public $dimension;
 
+    public $x = 0;
+    public $y = 0;
+    public $z = 0;
+
     public function decode()
     {
-
     }
 
     public function encode()
     {
         $this->reset();
         $this->putByte($this->dimension);
+        if ($this->getAdditionalChar() === chr(PacketUtils::CHAR_0_15)) {
+            $this->putFloat($this->x);
+            $this->putFloat($this->y);
+            $this->putFloat($this->z);
+        }
         $this->putByte(0);
     }
-
 }

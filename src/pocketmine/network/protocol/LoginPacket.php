@@ -44,7 +44,7 @@ class LoginPacket extends DataPacket
 
     public function decode()
     {
-        if ($this->getAdditionalChar() === PacketUtils::CHAR_0_14) {
+        if ($this->getAdditionalChar() === chr(PacketUtils::CHAR_0_14)) {
             $this->username = $this->getString();
             $this->protocol1 = $this->getInt();
             $this->protocol2 = $this->getInt();

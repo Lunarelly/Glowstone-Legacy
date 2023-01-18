@@ -23,6 +23,8 @@ namespace pocketmine\network\protocol;
 #include <rules/DataPacket.h>
 
 
+use pocketmine\network\PacketUtils;
+
 class SetEntityMotionPacket extends DataPacket
 {
     const NETWORK_ID = Info::SET_ENTITY_MOTION_PACKET;
@@ -46,7 +48,9 @@ class SetEntityMotionPacket extends DataPacket
     public function encode()
     {
         $this->reset();
-        $this->putInt(count($this->entities));
+        if ($this->getAdditionalChar() === chr(PacketUtils::CHAR_0_14)) {
+            $this->putInt(count($this->entities));
+        }
         foreach ($this->entities as $d) {
             $this->putLong($d[0]); //eid
             $this->putFloat($d[1]); //motX

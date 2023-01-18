@@ -20,6 +20,7 @@
 
 namespace pocketmine\network;
 
+use Exception;
 use pocketmine\event\player\PlayerCreationEvent;
 use pocketmine\GlowstoneInfo;
 use pocketmine\network\protocol\DataPacket;
@@ -71,7 +72,10 @@ class RakLibInterface implements ServerInstance, AdvancedSourceInterface
         $this->network = $network;
     }
 
-    public function process()
+    /**
+     * @throws Exception
+     */
+    public function process(): bool
     {
         $work = false;
         if ($this->interface->handlePacket()) {
@@ -82,7 +86,6 @@ class RakLibInterface implements ServerInstance, AdvancedSourceInterface
 
         if ($this->rakLib->isTerminated()) {
             $this->network->unregisterInterface($this);
-
             throw new \Exception("RakLib Thread crashed");
         }
 

@@ -37,7 +37,6 @@ class FullChunkDataPacket extends DataPacket
 
     public function decode()
     {
-
     }
 
     public function encode()
@@ -49,5 +48,4 @@ class FullChunkDataPacket extends DataPacket
         $this->putInt(strlen($this->data));
         $this->put($this->data);
     }
-
 }

@@ -26,8 +26,8 @@ class GlowstoneInfo
     const VERSION = "3.4.1";
     const API = "2.0.0";
     const GLOWSTONE_API = "1.0.2";
-    const MINECRAFT_VERSION_NETWORK = "0.14.3";
+    const MINECRAFT_VERSION_NETWORK = "0.14.0";
 
     const CODENAME = "Lunarelly";
-    const MINECRAFT_VERSION = "v0.14";
+    const MINECRAFT_VERSION = "v0.14.0 - 0.15.10";
 }

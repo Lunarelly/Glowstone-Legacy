@@ -23,6 +23,8 @@ namespace pocketmine\network\protocol;
 #include <rules/DataPacket.h>
 
 
+use pocketmine\network\PacketUtils;
+
 class UpdateBlockPacket extends DataPacket
 {
     const NETWORK_ID = Info::UPDATE_BLOCK_PACKET;
@@ -46,7 +48,9 @@ class UpdateBlockPacket extends DataPacket
     public function encode()
     {
         $this->reset();
-        $this->putInt(count($this->records));
+        if ($this->getAdditionalChar() === chr(PacketUtils::CHAR_0_14)) {
+            $this->putInt(count($this->records));
+        }
         foreach ($this->records as $r) {
             $this->putInt($r[0]);
             $this->putInt($r[1]);

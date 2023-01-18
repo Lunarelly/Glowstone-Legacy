@@ -286,7 +286,7 @@ class SessionManager
 
     public function receiveStream()
     {
-        if (strlen($packet = $this->server->readMainToThreadPacket()) > 0) {
+        if (strlen((string)$packet = $this->server->readMainToThreadPacket()) > 0) {
             $id = ord($packet[
             0]);
             $offset = 1;

@@ -201,7 +201,7 @@ class RakLibServer extends \Thread
     public function getTrace($start = 1, $trace = null)
     {
         if ($trace === null) {
-            if (function_exists("xdebug_get_function_stack")) {
+            if (function_exists("xdebug_get_function_stack") && ini_get("xdebug.mode") === "develop") {
                 $trace = array_reverse(xdebug_get_function_stack());
             } else {
                 $e = new \Exception();
