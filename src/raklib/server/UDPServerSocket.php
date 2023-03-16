@@ -13,8 +13,8 @@
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
+ * @author Glowstone (iNotFlying)
+ * @link vk.com/inotflying
  *
  */
 
@@ -34,8 +34,8 @@ class UDPServerSocket
             socket_set_option($this->socket, SOL_SOCKET, SO_REUSEADDR, 0);
             $this->setSendBuffer(1024 * 1024 * 8)->setRecvBuffer(1024 * 1024 * 8);
         } else {
-            $logger->critical("Server is already running at: " . $interface . ":" . $port . "!", true, true, 0);
-            $logger->critical("Can't start the server", true, true, 0);
+            $logger->critical("Сервер уже запущен на порту: " . $interface . ":" . $port . "!", true, true, 0);
+            $logger->critical("Запуск сервера не удался!", true, true, 0);
             exit(1);
         }
         socket_set_nonblock($this->socket);

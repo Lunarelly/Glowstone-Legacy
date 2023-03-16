@@ -13,8 +13,8 @@
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
+ * @author Glowstone (iNotFlying)
+ * @link vk.com/inotflying
  *
  */
 
@@ -160,7 +160,7 @@ class RakLibServer extends \Thread
         }
     }
 
-    public function errorHandler($errno, $errstr, $errfile, $errline, $trace = null)
+    public function errorHandler($errno, $errstr, $errfile, $errline, $context, $trace = null)
     {
         if (error_reporting() === 0) {
             return false;
@@ -182,14 +182,14 @@ class RakLibServer extends \Thread
             E_DEPRECATED => "E_DEPRECATED",
             E_USER_DEPRECATED => "E_USER_DEPRECATED",
         ];
-        $errno = $errorConversion[$errno] ?? $errno;
+        $errno = isset($errorConversion[$errno]) ? $errorConversion[$errno] : $errno;
         if (($pos = strpos($errstr, "\n")) !== false) {
             $errstr = substr($errstr, 0, $pos);
         }
         $oldFile = $errfile;
         $errfile = $this->cleanPath($errfile);
 
-        $this->getLogger()->debug("An $errno error happened: \"$errstr\" in \"$errfile\" at line $errline");
+        $this->getLogger()->debug("An$errno error happened: \"$errstr\" in \"$errfile\" at line $errline");
 
         foreach (($trace = $this->getTrace($trace === null ? 3 : 0, $trace)) as $i => $line) {
             $this->getLogger()->debug($line);
@@ -201,7 +201,7 @@ class RakLibServer extends \Thread
     public function getTrace($start = 1, $trace = null)
     {
         if ($trace === null) {
-            if (function_exists("xdebug_get_function_stack") && ini_get("xdebug.mode") === "develop") {
+            if (function_exists("xdebug_get_function_stack")) {
                 $trace = array_reverse(xdebug_get_function_stack());
             } else {
                 $e = new \Exception();

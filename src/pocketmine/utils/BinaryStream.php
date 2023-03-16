@@ -259,7 +259,6 @@ class BinaryStream extends \stdClass
         $nbt = $item->getCompoundTag();
         $this->putLShort(strlen($nbt));
         $this->put($nbt);
-
     }
 
     public function getString()

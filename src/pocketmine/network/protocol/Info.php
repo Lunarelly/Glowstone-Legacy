@@ -1,9 +1,9 @@
 <?php
 
-/**
+/*
  *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
+ *    ____ _                   _                   
+ *  / ___| | _____      _____| |_ ___  _ __   ___ 
  * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
  * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
  *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
@@ -13,8 +13,8 @@
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
+ * @author Glowstone (Lemdy)
+ * @link vk.com/weany
  *
  */
 
@@ -24,36 +24,18 @@
 
 namespace pocketmine\network\protocol;
 
+
 interface Info
 {
-    const PROTOCOL_0_14_0_ALPHA_1_2 = 41;
-    const PROTOCOL_0_14_0_ALPHA_3 = 42;
-    const PROTOCOL_0_14_0_ALPHA_4_5 = 43;
-    const PROTOCOL_0_14_0_ALPHA_6 = 44;
-    // Alpha 7 protocol is the same as 0.14.0 one.
 
-    const PROTOCOL_0_14_0 = 45;
-    const PROTOCOL_0_14_1 = 46;
-    const PROTOCOL_0_14_2 = 60;
-    const PROTOCOL_0_14_3 = 70;
-
-    const CURRENT_PROTOCOL = self::PROTOCOL_0_14_0;
-    const ACCEPTED_PROTOCOLS = [
-        self::PROTOCOL_0_14_0_ALPHA_1_2,
-        self::PROTOCOL_0_14_0_ALPHA_3,
-        self::PROTOCOL_0_14_0_ALPHA_4_5,
-        self::PROTOCOL_0_14_0_ALPHA_6,
-        self::PROTOCOL_0_14_0,
-        self::PROTOCOL_0_14_1,
-        self::PROTOCOL_0_14_2,
-        self::PROTOCOL_0_14_3,
-        InfoNew::PROTOCOL_0_15_0_3,
-        InfoNew::PROTOCOL_0_15_4_8,
-        InfoNew::PROTOCOL_0_15_9,
-        InfoNew::PROTOCOL_0_15_10
-    ];
+    /**
+     * Actual Minecraft: PE protocol version (Build 1-7 support!)
+     */
+    const CURRENT_PROTOCOL = 70;
+    const ACCEPTED_PROTOCOLS = [41, 42, 43, 44, 45, 46, 60, 70];
 
     const LOGIN_PACKET = 0x8f;
+    const MAP_INFO_REQUEST_PACKET = 0x44;
     const PLAY_STATUS_PACKET = 0x90;
     const DISCONNECT_PACKET = 0x91;
     const BATCH_PACKET = 0x92;
@@ -109,7 +91,15 @@ interface Info
     const REQUEST_CHUNK_RADIUS_PACKET = 0xc8;
     const CHUNK_RADIUS_UPDATE_PACKET = 0xc9;
     const ITEM_FRAME_DROP_ITEM_PACKET = 0xca;
-    const STRANGE_PACKET = 0x1b;
-    const MAP_INFO_REQUEST_PACKET = 0xc7;
-    const CLIENTBOUND_MAP_ITEM_DATA_PACKET = 0xc6;
 }
+
+
+
+
+
+
+
+
+
+
+

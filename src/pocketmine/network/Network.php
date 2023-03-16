@@ -1,22 +1,23 @@
 <?php
 
-/**
+/*
  *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
+ *  ____            _        _   __  __ _                  __  __ ____
+ * |  _ \ ___   ___| | _____| |_|  \/  (_)_ __   ___      |  \/  |  _ \
+ * | |_) / _ \ / __| |/ / _ \ __| |\/| | | '_ \ / _ \_____| |\/| | |_) |
+ * |  __/ (_) | (__|   <  __/ |_| |  | | | | | |  __/_____| |  | |  __/
+ * |_|   \___/ \___|_|\_\___|\__|_|  |_|_|_| |_|\___|     |_|  |_|_|
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
+ * it under the terms of the GNU Lesser General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
+ * @author PocketMine Team
+ * @link http://www.pocketmine.net/
  *
- */
+ *
+*/
 
 /**
  * Network-related classes
@@ -35,7 +36,6 @@ use pocketmine\network\protocol\BlockEntityDataPacket;
 use pocketmine\network\protocol\BlockEventPacket;
 use pocketmine\network\protocol\ChangeDimensionPacket;
 use pocketmine\network\protocol\ChunkRadiusUpdatePacket;
-use pocketmine\network\protocol\ClientboundMapItemDataPacket;
 use pocketmine\network\protocol\ContainerClosePacket;
 use pocketmine\network\protocol\ContainerOpenPacket;
 use pocketmine\network\protocol\ContainerSetContentPacket;
@@ -56,7 +56,6 @@ use pocketmine\network\protocol\InteractPacket;
 use pocketmine\network\protocol\ItemFrameDropItemPacket;
 use pocketmine\network\protocol\LevelEventPacket;
 use pocketmine\network\protocol\LoginPacket;
-use pocketmine\network\protocol\MapInfoRequestPacket;
 use pocketmine\network\protocol\MobArmorEquipmentPacket;
 use pocketmine\network\protocol\MobEquipmentPacket;
 use pocketmine\network\protocol\MoveEntityPacket;
@@ -81,7 +80,6 @@ use pocketmine\network\protocol\SetTimePacket;
 use pocketmine\network\protocol\StartGamePacket;
 use pocketmine\network\protocol\TakeItemEntityPacket;
 use pocketmine\network\protocol\TextPacket;
-use pocketmine\network\protocol\StrangePacket;
 use pocketmine\network\protocol\UpdateBlockPacket;
 use pocketmine\network\protocol\UseItemPacket;
 use pocketmine\Player;
@@ -94,14 +92,23 @@ class Network
 
     public static $BATCH_THRESHOLD = 512;
 
+    /** @deprecated */
     const CHANNEL_NONE = 0;
+    /** @deprecated */
     const CHANNEL_PRIORITY = 1; //Priority channel, only to be used when it matters
+    /** @deprecated */
     const CHANNEL_WORLD_CHUNKS = 2; //Chunk sending
+    /** @deprecated */
     const CHANNEL_MOVEMENT = 3; //Movement sending
+    /** @deprecated */
     const CHANNEL_BLOCKS = 4; //Block updates or explosions
+    /** @deprecated */
     const CHANNEL_WORLD_EVENTS = 5; //Entity, level or tile entity events
+    /** @deprecated */
     const CHANNEL_ENTITY_SPAWNING = 6; //Entity spawn/despawn channel
+    /** @deprecated */
     const CHANNEL_TEXT = 7; //Chat and other text stuff
+    /** @deprecated */
     const CHANNEL_END = 31;
 
     /** @var \SplFixedArray */
@@ -123,7 +130,9 @@ class Network
 
     public function __construct(Server $server)
     {
+
         $this->registerPackets();
+
         $this->server = $server;
     }
 
@@ -204,9 +213,9 @@ class Network
      *
      * @param string $name
      */
-    public function setName(string $name)
+    public function setName($name)
     {
-        $this->name = $name;
+        $this->name = (string)$name;
         foreach ($this->interfaces as $interface) {
             $interface->setName($this->name);
         }
@@ -226,21 +235,21 @@ class Network
 
     /**
      * @param int $id 0-255
-     * @param $class
+     * @param DataPacket $class
      */
-    public function registerPacket(int $id, $class)
+    public function registerPacket($id, $class)
     {
         $this->packetPool[$id] = new $class;
     }
 
-    public function getServer(): Server
+    public function getServer()
     {
         return $this->server;
     }
 
     public function processBatch(BatchPacket $packet, Player $p)
     {
-        $str = zlib_decode($packet->payload, 1024 * 1024 * 64); // Max 64MB
+        $str = zlib_decode($packet->payload, 1024 * 1024 * 64); //Max 64MB
         $len = strlen($str);
         $offset = 0;
         try {
@@ -251,25 +260,12 @@ class Network
                 $buf = substr($str, $offset, $pkLen);
                 $offset += $pkLen;
 
-                if (strlen($buf) === 0){
-                    throw new \InvalidStateException("Empty or invalid BatchPacket received");
-                }
-
-                $pid = ord($buf[0]);
-                $converted = false;
-
-                if (($convertedId = PacketUtils::convertFromNewToOld($pid)) !== null) {
-                    $pid = $convertedId;
-                    $converted = true;
-                }
-
-                if (($pk = $this->getPacket($pid)) !== null) {
+                if (($pk = $this->getPacket(ord($buf[1]))) !== null) {
                     if ($pk::NETWORK_ID === Info::BATCH_PACKET) {
                         throw new \InvalidStateException("Invalid BatchPacket inside BatchPacket");
                     }
 
-                    $pk->additionalChar = $converted ? chr(PacketUtils::CHAR_0_15) : chr(PacketUtils::CHAR_0_14);
-                    $pk->setBuffer($buf, 1);
+                    $pk->setBuffer($buf, 2);
 
                     $pk->decode();
                     $p->handleDataPacket($pk);
@@ -389,9 +385,5 @@ class Network
         $this->registerPacket(ProtocolInfo::REQUEST_CHUNK_RADIUS_PACKET, RequestChunkRadiusPacket::class);
         $this->registerPacket(ProtocolInfo::CHUNK_RADIUS_UPDATE_PACKET, ChunkRadiusUpdatePacket::class);
         $this->registerPacket(ProtocolInfo::ITEM_FRAME_DROP_ITEM_PACKET, ItemFrameDropItemPacket::class);
-        // Registering new packets
-        $this->registerPacket(ProtocolInfo::STRANGE_PACKET, StrangePacket::class);
-        $this->registerPacket(ProtocolInfo::MAP_INFO_REQUEST_PACKET, MapInfoRequestPacket::class);
-        $this->registerPacket(ProtocolInfo::CLIENTBOUND_MAP_ITEM_DATA_PACKET, ClientboundMapItemDataPacket::class);
     }
 }
