@@ -13,8 +13,8 @@
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
- * @author Glowstone (iNotFlying)
- * @link vk.com/inotflying
+ * @author Glowstone (Lunarelly)
+ * @link https://github.com/Lunarelly
  *
  */
 
@@ -47,7 +47,8 @@ abstract class Packet
 
         $buffer = "";
         for (; $len > 0; --$len, ++$this->offset) {
-            $buffer .= $this->buffer[$this->offset];
+            $buffer .= $this->buffer[
+            $this->offset];
         }
 
         return $buffer;
@@ -80,7 +81,8 @@ abstract class Packet
 
     protected function getByte()
     {
-        return ord($this->buffer[$this->offset++]);
+        return ord($this->buffer[
+        $this->offset++]);
     }
 
     protected function getString()
@@ -101,7 +103,8 @@ abstract class Packet
 
     protected function feof()
     {
-        return !isset($this->buffer[$this->offset]);
+        return !isset($this->buffer[
+            $this->offset]);
     }
 
     protected function put($str)

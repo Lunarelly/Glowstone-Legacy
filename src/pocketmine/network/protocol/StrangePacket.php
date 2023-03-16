@@ -1,56 +1,46 @@
 <?php
 
-/*
- * FastTransfer plugin for PocketMine-MP
- * Copyright (C) 2015 Shoghi Cervantes <https://github.com/shoghicp/FastTransfer>
+/**
+ *
+ *    ____ _                   _
+ *  / ___| | _____      _____| |_ ___  _ __   ___
+ * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
+ * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
+ *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Lesser General Public License as published by
+ * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
+ * @author Glowstone (Lunarelly)
+ * @link https://github.com/Lunarelly
+ *
  */
 
 namespace pocketmine\network\protocol;
 
 class StrangePacket extends DataPacket
 {
-    const NETWORK_ID = 0x1b;
 
-    public $address;
-    public $port = 19132;
+    // TransferPacket
+    const NETWORK_ID = Info::STRANGE_PACKET;
 
-    public function pid()
-    {
-        return 0x1b;
-    }
-
-    protected function putAddress($addr, $port, $version = 4)
-    {
-        $this->putByte($version);
-        if ($version === 4) {
-            foreach (explode(".", $addr) as $b) {
-                $this->putByte((~((int)$b)) & 0xff);
-            }
-            $this->putShort($port);
-        } else {
-            //IPv6
-        }
-    }
+    /**
+     * Endpoint format: ip:port (127.0.0.1:19132)
+     *
+     * @var string
+     */
+    public $endpoint;
 
     public function decode()
     {
-
+        $this->endpoint = $this->getString();
     }
 
     public function encode()
     {
         $this->reset();
-        $this->putAddress($this->address, $this->port);
+        $this->putString($this->endpoint);
     }
-
 }

@@ -110,6 +110,7 @@ namespace pocketmine {
         exit(1);
     }
 
+    // Backwards compatibility
     const SERVER_NAME = GlowstoneInfo::NAME;
     const VERSION = GlowstoneInfo::VERSION;
     const API_VERSION = GlowstoneInfo::API;

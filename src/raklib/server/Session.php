@@ -13,8 +13,8 @@
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
- * @author Glowstone (iNotFlying)
- * @link vk.com/inotflying
+ * @author Glowstone (Lunarelly)
+ * @link https://github.com/Lunarelly
  *
  */
 
@@ -538,7 +538,7 @@ class Session
             // Not Data packet :)
             $packet->decode();
             if ($packet instanceof OPEN_CONNECTION_REQUEST_1) {
-                $packet->protocol; // TODO: check protocol number and refuse connections
+                // TODO: check protocol number and refuse connections
                 $pk = new OPEN_CONNECTION_REPLY_1();
                 $pk->mtuSize = $packet->mtuSize;
                 $pk->serverID = $this->sessionManager->getID();

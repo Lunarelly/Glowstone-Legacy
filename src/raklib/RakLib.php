@@ -13,8 +13,8 @@
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
- * @author Glowstone (iNotFlying)
- * @link vk.com/inotflying
+ * @author Glowstone (Lunarelly)
+ * @link https://github.com/Lunarelly
  *
  */
 
@@ -148,11 +148,11 @@ abstract class RakLib
     const PACKET_BLOCK_ADDRESS = 0x09;
 
     /*
-        * RAW payload:
-        * byte (address length)
-        * byte[] (address)
-        * int (timeout)
-        */
+     * RAW payload:
+     * byte (address length)
+     * byte[] (address)
+     * int (timeout)
+     */
     const PACKET_UNBLOCK_ADDRESS = 0x10;
 
     /*

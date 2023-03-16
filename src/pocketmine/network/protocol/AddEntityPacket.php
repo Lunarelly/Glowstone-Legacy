@@ -1,32 +1,28 @@
 <?php
 
-/*
+/**
  *
- *  ____            _        _   __  __ _                  __  __ ____  
- * |  _ \ ___   ___| | _____| |_|  \/  (_)_ __   ___      |  \/  |  _ \ 
- * | |_) / _ \ / __| |/ / _ \ __| |\/| | | '_ \ / _ \_____| |\/| | |_) |
- * |  __/ (_) | (__|   <  __/ |_| |  | | | | | |  __/_____| |  | |  __/ 
- * |_|   \___/ \___|_|\_\___|\__|_|  |_|_|_| |_|\___|     |_|  |_|_| 
+ *    ____ _                   _
+ *  / ___| | _____      _____| |_ ___  _ __   ___
+ * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
+ * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
+ *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Lesser General Public License as published by
+ * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
- * @author PocketMine Team
- * @link http://www.pocketmine.net/
- * 
+ * @author Glowstone (Lunarelly)
+ * @link https://github.com/Lunarelly
  *
-*/
+ */
 
 namespace pocketmine\network\protocol;
 
 #include <rules/DataPacket.h>
 
-#ifndef COMPILE
 use pocketmine\utils\Binary;
-
-#endif
 
 class AddEntityPacket extends DataPacket
 {
@@ -42,12 +38,11 @@ class AddEntityPacket extends DataPacket
     public $speedZ;
     public $yaw;
     public $pitch;
-    public $metadata;
+    public $metadata = [];
     public $links = [];
 
     public function decode()
     {
-
     }
 
     public function encode()
@@ -72,5 +67,4 @@ class AddEntityPacket extends DataPacket
             $this->putByte($link[2]);
         }
     }
-
 }

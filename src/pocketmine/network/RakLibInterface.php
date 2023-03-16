@@ -1,9 +1,9 @@
 <?php
 
-/*
+/**
  *
- *    ____ _                   _                   
- *  / ___| | _____      _____| |_ ___  _ __   ___ 
+ *    ____ _                   _
+ *  / ___| | _____      _____| |_ ___  _ __   ___
  * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
  * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
  *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
@@ -13,13 +13,14 @@
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
- * @author Glowstone (Lemdy)
- * @link vk.com/weany
+ * @author Glowstone (Lunarelly)
+ * @link https://github.com/Lunarelly
  *
  */
 
 namespace pocketmine\network;
 
+use Exception;
 use pocketmine\event\player\PlayerCreationEvent;
 use pocketmine\GlowstoneInfo;
 use pocketmine\network\protocol\DataPacket;
@@ -58,6 +59,7 @@ class RakLibInterface implements ServerInstance, AdvancedSourceInterface
 
     public function __construct(Server $server)
     {
+
         $this->server = $server;
         $this->identifiers = [];
 
@@ -70,7 +72,10 @@ class RakLibInterface implements ServerInstance, AdvancedSourceInterface
         $this->network = $network;
     }
 
-    public function process()
+    /**
+     * @throws Exception
+     */
+    public function process(): bool
     {
         $work = false;
         if ($this->interface->handlePacket()) {
@@ -81,7 +86,6 @@ class RakLibInterface implements ServerInstance, AdvancedSourceInterface
 
         if ($this->rakLib->isTerminated()) {
             $this->network->unregisterInterface($this);
-
             throw new \Exception("RakLib Thread crashed");
         }
 
@@ -177,7 +181,6 @@ class RakLibInterface implements ServerInstance, AdvancedSourceInterface
 
     public function notifyACK($identifier, $identifierACK)
     {
-
     }
 
     public function setName($name)
@@ -227,7 +230,7 @@ class RakLibInterface implements ServerInstance, AdvancedSourceInterface
                 $packet->encode();
             } elseif (!$needACK) {
                 if (!isset($packet->__encapsulatedPacket)) {
-                    $packet->__encapsulatedPacket = new CachedEncapsulatedPacket;
+                    $packet->__encapsulatedPacket = new CachedEncapsulatedPacket();
                     $packet->__encapsulatedPacket->identifierACK = null;
                     $packet->__encapsulatedPacket->buffer = chr(0x8e) . $packet->buffer;
                     $packet->__encapsulatedPacket->reliability = 3;
@@ -255,13 +258,15 @@ class RakLibInterface implements ServerInstance, AdvancedSourceInterface
             }
 
             $this->interface->sendEncapsulated($identifier, $pk, ($needACK === true ? RakLib::FLAG_NEED_ACK : 0) | ($immediate === true ? RakLib::PRIORITY_IMMEDIATE : RakLib::PRIORITY_NORMAL));
-
             return $pk->identifierACK;
         }
-
         return null;
     }
 
+    /**
+     * @param $buffer
+     * @return DataPacket|null
+     */
     private function getPacket($buffer)
     {
         $pid = ord($buffer[1]);
@@ -269,8 +274,8 @@ class RakLibInterface implements ServerInstance, AdvancedSourceInterface
         if (($data = $this->network->getPacket($pid)) === null) {
             return null;
         }
-        $data->setBuffer($buffer, 2);
 
+        $data->setBuffer($buffer, 2);
         return $data;
     }
 }

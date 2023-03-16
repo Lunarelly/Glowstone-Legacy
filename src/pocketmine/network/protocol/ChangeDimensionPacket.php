@@ -1,21 +1,20 @@
 <?php
 
-/*
+/**
  *
- *  _____   _____   __   _   _   _____  __    __  _____
- * /  ___| | ____| |  \ | | | | /  ___/ \ \  / / /  ___/
- * | |     | |__   |   \| | | | | |___   \ \/ /  | |___
- * | |  _  |  __|  | |\   | | | \___  \   \  /   \___  \
- * | |_| | | |___  | | \  | | |  ___| |   / /     ___| |
- * \_____/ |_____| |_|  \_| |_| /_____/  /_/     /_____/
+ *    ____ _                   _
+ *  / ___| | _____      _____| |_ ___  _ __   ___
+ * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
+ * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
+ *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
- * @author iTX Technologies
- * @link https://mcper.cn
+ * @author Glowstone (Lunarelly)
+ * @link https://github.com/Lunarelly
  *
  */
 
@@ -34,7 +33,6 @@ class ChangeDimensionPacket extends DataPacket
 
     public function decode()
     {
-
     }
 
     public function encode()
@@ -43,5 +41,4 @@ class ChangeDimensionPacket extends DataPacket
         $this->putByte($this->dimension);
         $this->putByte(0);
     }
-
 }

@@ -302,17 +302,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 
     protected $xuid = ""; // Should be implemented with 0.15+?
 
-    /** @var int|null */
-    protected $additionalChar = null;
-
-    /**
-     * @return int|null
-     */
-    public function getAdditionalChar()
-    {
-        return $this->additionalChar;
-    }
-
     public function getPing(): int
     {
         return $this->ping;
@@ -2753,8 +2742,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                 if ($this->loggedIn) {
                     break;
                 }
-
-                $this->additionalChar = $packet->additionalChar;
 
                 $this->username = TextFormat::clean($packet->username);
                 $this->displayName = $this->username;
