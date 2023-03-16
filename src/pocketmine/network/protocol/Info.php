@@ -37,7 +37,7 @@ interface Info
     const PROTOCOL_0_14_2 = 60;
     const PROTOCOL_0_14_3 = 70;
 
-    const CURRENT_PROTOCOL = self::PROTOCOL_0_14_0;
+    const CURRENT_PROTOCOL = self::PROTOCOL_0_14_3;
     const ACCEPTED_PROTOCOLS = [
         self::PROTOCOL_0_14_0_ALPHA_1_2,
         self::PROTOCOL_0_14_0_ALPHA_3,
@@ -46,7 +46,7 @@ interface Info
         self::PROTOCOL_0_14_0,
         self::PROTOCOL_0_14_1,
         self::PROTOCOL_0_14_2,
-        self::PROTOCOL_0_14_3
+        self::CURRENT_PROTOCOL
     ];
 
     const LOGIN_PACKET = 0x8f;
