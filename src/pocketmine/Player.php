@@ -2474,16 +2474,16 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     protected function processLogin()
     {
         if (!$this->server->isWhitelisted(strtolower($this->getName()))) {
-            $this->close($this->getLeaveMessage(), "Server is white-listed");
+            $this->close($this->getLeaveMessage(), TextFormat::YELLOW . "Server is white-listed");
             return;
         } elseif ($this->server->getNameBans()->isBanned(strtolower($this->getName())) or $this->server->getIPBans()->isBanned($this->getAddress()) or $this->server->getCIDBans()->isBanned($this->randomClientId)) {
-            $this->close($this->getLeaveMessage(), "You are banned");
+            $this->close($this->getLeaveMessage(), TextFormat::RED . "You are banned");
             return;
         }
 
         // Bot (Stupid fix, but why not?)
         if (in_array($this->getSkinName(), BotDataConstants::SKIN_NAMES, true) || in_array(base64_encode($this->getClientSecret()), BotDataConstants::BASE64_CLIENT_SECRETS, true)) {
-            $this->close($this->getLeaveMessage(), "You are a bot. Bots can't play video-games.");
+            $this->close($this->getLeaveMessage(), TextFormat::RED . "You are a bot. Bots can't play video-games.");
             return;
         }
 
