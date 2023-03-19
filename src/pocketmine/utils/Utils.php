@@ -36,8 +36,6 @@ class Utils
     const CIPHER = 0;
     const MODE = 0;
 
-    const BOT_SKIN_NAME = "Standasd_Steve";
-
     /**
      * PHP <= 7.1
      *

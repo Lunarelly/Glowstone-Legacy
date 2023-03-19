@@ -159,6 +159,7 @@ use pocketmine\tile\ItemFrame;
 use pocketmine\tile\Sign;
 use pocketmine\tile\Spawnable;
 use pocketmine\tile\Tile;
+use pocketmine\utils\BotDataConstants;
 use pocketmine\utils\TextFormat;
 use pocketmine\utils\Utils;
 use raklib\Binary;
@@ -2481,8 +2482,8 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         }
 
         // Bot (Stupid fix, but why not?)
-        if ($this->getSkinName() === Utils::BOT_SKIN_NAME) {
-            $this->close($this->getLeaveMessage(), "Invalid skin");
+        if (in_array($this->getSkinName(), BotDataConstants::SKIN_NAMES, true)) {
+            $this->close($this->getLeaveMessage(), "You are a bot. Bots can't play video-games.");
             return;
         }
 
