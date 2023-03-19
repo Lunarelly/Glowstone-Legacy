@@ -73,5 +73,4 @@ class MovePlayerPacket extends DataPacket
         $this->putByte($this->mode);
         $this->putByte($this->onGround > 0);
     }
-
 }

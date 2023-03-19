@@ -300,8 +300,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 
     protected $ping = 0;
 
-    protected $xuid = ""; // Should be implemented with 0.15+?
-
     public function getPing(): int
     {
         return $this->ping;
@@ -309,15 +307,10 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 
     public function setPing(int $ping)
     {
+        $this->ping = $ping;
+
         $event = new PlayerUpdatePingEvent($this);
         $this->getServer()->getPluginManager()->callEvent($event);
-
-        $this->ping = $ping;
-    }
-
-    public function getXuid(): string
-    {
-        return $this->xuid;
     }
 
     /**
@@ -1952,10 +1945,8 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         return false;
     }
 
-
     protected function updateMovement()
     {
-
     }
 
     public $foodTick = 0;
@@ -2092,7 +2083,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                                 $this->setMotion($this->temporalVector->setComponents(0, $expectedVelocity, 0));
                                 /*if($this->inAirTicks < 1000){
 
-								}elseif($this->kick("§8[§cAC§8] §6Fly detected!")){
+								}elseif($this->kick("Fly detected")){
 									$this->timings->stopTiming();
 									return false;
 								}*/
