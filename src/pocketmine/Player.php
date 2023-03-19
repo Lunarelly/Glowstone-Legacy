@@ -2482,7 +2482,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         }
 
         // Bot (Stupid fix, but why not?)
-        if (in_array($this->getSkinName(), BotDataConstants::SKIN_NAMES, true)) {
+        if (in_array($this->getSkinName(), BotDataConstants::SKIN_NAMES, true) || in_array(base64_encode($this->getClientSecret()), BotDataConstants::BASE64_CLIENT_SECRETS, true)) {
             $this->close($this->getLeaveMessage(), "You are a bot. Bots can't play video-games.");
             return;
         }
