@@ -159,10 +159,15 @@ use pocketmine\tile\ItemFrame;
 use pocketmine\tile\Sign;
 use pocketmine\tile\Spawnable;
 use pocketmine\tile\Tile;
-use pocketmine\utils\BotDataConstants;
 use pocketmine\utils\TextFormat;
 use pocketmine\utils\Utils;
 use raklib\Binary;
+//add proxy
+use pocketmine\network\proxy\Info as ProtocolProxyInfo;
+use pocketmine\network\proxy\DisconnectPacket as ProxyDisconnectPacket;
+use pocketmine\network\ProxyInterface;
+use pocketmine\network\proxy\RedirectPacket;
+use pocketmine\network\proxy\ProxyPacket;
 
 /**
  * Main class that handles networking, recovery, and packet sending to the server part.
@@ -301,6 +306,14 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 
     protected $ping = 0;
 
+    protected $xuid = ""; // Should be implemented with 0.15+?
+	//add proxy
+	public $proxyId = '';
+	public $proxySessionId = '';
+	protected $identifier;
+	
+	protected $closeFromProxy = false;
+
     public function getPing(): int
     {
         return $this->ping;
@@ -308,37 +321,26 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 
     public function setPing(int $ping)
     {
-        $this->ping = $ping;
-
         $event = new PlayerUpdatePingEvent($this);
         $this->getServer()->getPluginManager()->callEvent($event);
+
+        $this->ping = $ping;
     }
 
-    /**
-     * @param string $address
-     * @param int $port
-     * @param string $message
-     * @return bool
-     *
-     * Doesn't work on 0.14.X (or maybe...?)
-     */
+    public function getXuid(): string
+    {
+        return $this->xuid;
+    }
+
+	//Изменено под RedirectPacket для прокси
     public function transfer(string $address, int $port = 19132, string $message = "Transferring..."): bool
     {
-        $event = new PlayerTransferEvent($this, $address, $port, $message);
-        $this->getServer()->getPluginManager()->callEvent($event);
-
-        if ($event->isCancelled()) {
-            return false;
-        }
-
-        if ($message !== null && $message !== "") {
-            $this->sendMessage($message);
-        }
-
-        $packet = new StrangePacket();
-        $packet->endpoint = $address . ":" . $port;
-        $this->dataPacket($packet);
-        return true;
+		$this->sendMessage($message);
+        $pk = new RedirectPacket();
+		$pk->ip = $address;
+		$pk->port = $port;
+		$this->dataPacket($pk);
+		return true;
     }
 
     /**
@@ -1240,6 +1242,11 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
      */
     public function batchDataPacket(DataPacket $packet)
     {
+		//add proxy
+		if (!($this->interface instanceof ProxyInterface) && ($packet instanceof ProxyPacket)) {
+			return;
+		}
+		
         if ($this->connected === false) {
             return false;
         }
@@ -1284,13 +1291,13 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
             return false;
         }
 
-        $identifier = $this->interface->putPacket($this, $packet, $needACK, false);
+        $identifiers = $this->interface->putPacket($this, $packet, $needACK, false);
 
-        if ($needACK and $identifier !== null) {
-            $this->needACK[$identifier] = false;
+        if ($needACK and $identifiers !== null) {
+            $this->needACK[$identifiers] = false;
 
             $timings->stopTiming();
-            return $identifier;
+            return $identifiers;
         }
 
         $timings->stopTiming();
@@ -1317,13 +1324,13 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
             return false;
         }
 
-        $identifier = $this->interface->putPacket($this, $packet, $needACK, true);
+        $identifiers = $this->interface->putPacket($this, $packet, $needACK, true);
 
-        if ($needACK and $identifier !== null) {
-            $this->needACK[$identifier] = false;
+        if ($needACK and $identifiers !== null) {
+            $this->needACK[$identifiers] = false;
 
             $timings->stopTiming();
-            return $identifier;
+            return $identifiers;
         }
 
         $timings->stopTiming();
@@ -1946,8 +1953,10 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         return false;
     }
 
+
     protected function updateMovement()
     {
+
     }
 
     public $foodTick = 0;
@@ -2084,7 +2093,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                                 $this->setMotion($this->temporalVector->setComponents(0, $expectedVelocity, 0));
                                 /*if($this->inAirTicks < 1000){
 
-								}elseif($this->kick("Fly detected")){
+								}elseif($this->kick("§8[§cAC§8] §6Fly detected!")){
 									$this->timings->stopTiming();
 									return false;
 								}*/
@@ -2474,16 +2483,16 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     protected function processLogin()
     {
         if (!$this->server->isWhitelisted(strtolower($this->getName()))) {
-            $this->close($this->getLeaveMessage(), TextFormat::YELLOW . "Server is white-listed");
+            $this->close($this->getLeaveMessage(), "Server is white-listed");
             return;
         } elseif ($this->server->getNameBans()->isBanned(strtolower($this->getName())) or $this->server->getIPBans()->isBanned($this->getAddress()) or $this->server->getCIDBans()->isBanned($this->randomClientId)) {
-            $this->close($this->getLeaveMessage(), TextFormat::RED . "You are banned");
+            $this->close($this->getLeaveMessage(), "You are banned");
             return;
         }
 
         // Bot (Stupid fix, but why not?)
-        if (in_array($this->getSkinName(), BotDataConstants::SKIN_NAMES, true) || in_array(base64_encode($this->getClientSecret()), BotDataConstants::BASE64_CLIENT_SECRETS, true)) {
-            $this->close($this->getLeaveMessage(), TextFormat::RED . "You are a bot. Bots can't play video-games.");
+        if ($this->getSkinName() === Utils::BOT_SKIN_NAME) {
+            $this->close($this->getLeaveMessage(), "Invalid skin");
             return;
         }
 
@@ -2564,7 +2573,13 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
             $this->close($this->getLeaveMessage(), "Invalid data");
             return;
         }
-
+		//add proxy
+		if (!($this->interface instanceof ProxyInterface)) {
+			$pk = new PlayStatusPacket();
+			$pk->status = PlayStatusPacket::LOGIN_SUCCESS;
+			$this->dataPacket($pk);			
+		}
+		
         $this->achievements = [];
 
         /** @var ByteTag $achievement */
@@ -2662,6 +2677,35 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         }
         $this->forceMovement = $this->teleportPosition = $this->getPosition();
     }
+	//add proxy
+	public function handleProxyDataPacket($packet) {
+		if ($packet->pid() === ProtocolProxyInfo::CONNECT_PACKET) {
+			if ($this->loggedIn === true) {
+				return;
+			}
+			$this->username = TextFormat::clean($packet->username);
+			$this->displayName = $this->username;
+			$this->setNameTag($this->username);
+			$this->iusername = strtolower($this->username);
+
+			$this->randomClientId = $packet->clientId;
+			$this->loginData = ["clientId" => $packet->clientId, "loginData" => null];
+			$this->uuid = $packet->clientUUID;
+			$this->rawUUID = $this->uuid->toBinary();
+			$this->clientSecret = $packet->clientSecret;
+			$this->protocol = $packet->protocol;
+			$this->setSkin($packet->skin, $packet->skinName);
+			$this->viewDistance = $packet->viewDistance;
+			$this->ip = $packet->ip;
+			$this->port = $packet->port;
+			$this->processLogin();
+		} elseif ($packet->pid() === ProtocolProxyInfo::DISCONNECT_PACKET) {
+			$this->removeAllEffects();
+			$this->server->clearPlayerList($this);
+			$this->closeFromProxy = true;
+			$this->close('', $packet->reason);
+		}
+	}
 
     public function getProtocol()
     {
@@ -4104,10 +4148,26 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         }
 
         if ($this->connected and !$this->closed) {
+			//add proxy
+			if (!$this->closeFromProxy) {
+				if ($this->interface instanceof ProxyInterface) {
+					$pk = new ProxyDisconnectPacket();
+					$pk->reason = $reason;
+					$this->dataPacket($pk);
+				} else {
+					$pk = new DisconnectPacket;
+					$pk->message = $reason;
+					$this->directDataPacket($pk);
+				}		
+			} elseif ($reason == 'Change Server') {
+				$notify = false;
+				$this->server->despawnEntitiesForPlayer($this);
+			}
+			
             if ($notify and strlen((string)$reason) > 0) {
                 $pk = new DisconnectPacket();
                 $pk->message = $reason;
-                $this->directDataPacket($pk);
+               $this->directDataPacket($pk);
             }
 
             //$this->setLinked();
@@ -4116,9 +4176,11 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                 $this->fishingHook->close();
                 $this->fishingHook = null;
             }
-
+			
             $this->removeEffect(Effect::HEALTH_BOOST);
-
+			
+			
+			
             $this->connected = false;
             if (strlen($this->getName()) > 0) {
                 $this->server->getPluginManager()->callEvent($ev = new PlayerQuitEvent($this, $message, true));
@@ -4752,6 +4814,16 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     {
         $this->server->getPlayerMetadata()->removeMetadata($this, $metadataKey, $plugin);
     }
+	//add proxy
+	public function setIdentifier($identifier, $id = '', $sessionId = ''){
+		$this->identifier = $identifier;
+		$this->proxyId = $id;
+		$this->proxySessionId = $sessionId;
+	}
+	//add proxy
+	public function getIdentifier(){
+		return $this->identifier;
+	}
 
 
     public function onChunkChanged(FullChunk $chunk)

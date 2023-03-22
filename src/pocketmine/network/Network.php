@@ -88,6 +88,10 @@ use pocketmine\Player;
 use pocketmine\Server;
 use pocketmine\utils\Binary;
 use pocketmine\utils\MainLogger;
+//add proxy
+use pocketmine\network\proxy\ConnectPacket; 
+use pocketmine\network\proxy\DisconnectPacket as ProxyDisconnectPacket;
+use pocketmine\network\proxy\Info as ProtocolProxyInfo;
 
 class Network
 {
@@ -106,7 +110,10 @@ class Network
 
     /** @var \SplFixedArray */
     private $packetPool;
-
+	
+	//add proxy
+	private $proxyPacketPool;
+	
     /** @var Server */
     private $server;
 
@@ -124,6 +131,8 @@ class Network
     public function __construct(Server $server)
     {
         $this->registerPackets();
+		//add proxy
+		$this->registerProxyPackets();
         $this->server = $server;
     }
 
@@ -232,6 +241,11 @@ class Network
     {
         $this->packetPool[$id] = new $class;
     }
+	
+	//add proxy
+	public function registerProxyPacket($id, $class){
+		$this->proxyPacketPool[$id] = new $class;
+	}
 
     public function getServer(): Server
     {
@@ -240,7 +254,7 @@ class Network
 
     public function processBatch(BatchPacket $packet, Player $p)
     {
-        $str = zlib_decode($packet->payload, 1024 * 1024 * 64); // Max 64MB
+        $str = zlib_decode($packet->payload, 1024 * 1024 * 64); //Max 64MB
         $len = strlen($str);
         $offset = 0;
         try {
@@ -291,6 +305,16 @@ class Network
         }
         return null;
     }
+	
+	//add proxy
+	public function getProxyPacket($id){
+		/** @var DataPacket $class */
+		$class = $this->proxyPacketPool[$id];
+		if($class !== null){
+			return clone $class;
+		}
+		return null;
+	}
 
     /**
      * @param string $address
@@ -380,4 +404,12 @@ class Network
         $this->registerPacket(ProtocolInfo::MAP_INFO_REQUEST_PACKET, MapInfoRequestPacket::class);
         $this->registerPacket(ProtocolInfo::CLIENTBOUND_MAP_ITEM_DATA_PACKET, ClientboundMapItemDataPacket::class);
     }
+	
+	//add proxy 
+	private function registerProxyPackets(){
+		$this->proxyPacketPool = new \SplFixedArray(256);
+		$this->registerProxyPacket(ProtocolProxyInfo::CONNECT_PACKET, ConnectPacket::class);
+		$this->registerProxyPacket(ProtocolProxyInfo::DISCONNECT_PACKET, ProxyDisconnectPacket::class);
+		
+	}
 }

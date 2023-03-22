@@ -167,7 +167,8 @@ use pocketmine\utils\TextFormat;
 use pocketmine\utils\Utils;
 use pocketmine\utils\UUID;
 use pocketmine\utils\VersionString;
-
+//add proxy
+use pocketmine\network\ProxyInterface;
 /**
  * The class that manages everything
  */
@@ -380,6 +381,8 @@ class Server
 
     /** @var CraftingDataPacket */
     private $recipeList = null;
+	//add proxy
+	private $spawnedEntity = [];
 
 
     /**
@@ -389,7 +392,45 @@ class Server
     {
         return GlowstoneInfo::NAME;
     }
-
+	
+	//add proxy
+	public function addSpawnedEntity($entity) {
+		if ($entity instanceof Player) {
+			return;
+		}
+		$this->spawnedEntity[$entity->getId()] = $entity;
+	}
+	//add proxy
+	public function removeSpawnedEntity($entity) {
+		unset($this->spawnedEntity[$entity->getId()]);
+	}
+	//add proxy
+	public function despawnEntitiesForPlayer($player) {
+		foreach ($this->spawnedEntity as $entity) {
+			if ($entity->isSpawned($player)) {
+				$entity->despawnFrom($player);
+			}
+		}
+		foreach ($this->playerList as $p) {
+			if ($p->isSpawned($player)) {
+				$p->despawnFrom($player);
+			}
+		}
+	}
+	//add proxy
+	public function clearPlayerList(Player $player) {
+		
+		$pk = new PlayerListPacket();
+		$pk->type = PlayerListPacket::TYPE_REMOVE;
+		foreach ($this->playerList as $onlinePlayer) {
+			if($player != $onlinePlayer) {
+				$pk->entries[] = [$onlinePlayer->getUniqueId()];
+			}
+		}
+		$player->dataPacket($pk);
+		
+	}
+	
     /**
      * @return bool
      */
@@ -501,7 +542,10 @@ class Server
     {
         return $this->getConfigInt("server-port", 19132);
     }
-
+	//add proxy
+	public function getProxyPort(){
+		return $this->getConfigInt("proxy-port", 10305);
+	}
     /**
      * @return int
      */
@@ -1974,6 +2018,7 @@ class Server
             $this->properties = new Config($this->dataPath . "server.properties", Config::PROPERTIES, [
                 "motd" => "Glowstone server",
                 "server-port" => 19132,
+				"proxy-port" => 10305,
                 "white-list" => false,
                 "announce-player-achievements" => false,
                 "spawn-protection" => 0,
@@ -1994,6 +2039,7 @@ class Server
                 "enable-rcon" => false,
                 "rcon.password" => substr(base64_encode(@Utils::getRandomBytes(20, false)), 3, 10),
                 "auto-save" => true,
+				"use-proxy" => false,
             ]);
 
             $this->forceLanguage = $this->getProperty("settings.force-language", false);
@@ -2120,9 +2166,14 @@ class Server
             register_shutdown_function([$this, "crashDump"]);
 
             $this->queryRegenerateTask = new QueryRegenerateEvent($this, 5);
-
+			// add proxy
+			//Тут по идее можно вирубить раклиб для случаев когда пакети сервер будет кушать только от прокси
+			$useProxy = $this->getConfigBoolean("use-proxy", false);
             $this->network->registerInterface(new RakLibInterface($this));
-
+			if($useProxy){
+				$this->network->registerInterface(new ProxyInterface($this));
+			}
+			
             $this->pluginManager->loadPlugins($this->pluginPath);
 
             $this->enablePlugins(PluginLoadOrder::STARTUP);

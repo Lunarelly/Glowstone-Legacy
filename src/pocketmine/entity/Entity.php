@@ -368,6 +368,13 @@ abstract class Entity extends Location implements Metadatable
             $attr->setValue($value ? ($attr->getValue() * 1.3) : ($attr->getValue() / 1.3));
         }
     }
+	//add proxy
+	public function isSpawned(Player $player){
+		if(isset($this->hasSpawned[$player->getId()])){
+			return true;
+		}
+		return false;
+	}
 
     /**
      * @return Effect[]

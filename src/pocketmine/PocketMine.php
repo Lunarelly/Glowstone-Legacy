@@ -120,7 +120,7 @@ namespace pocketmine {
     const GLOWSTONE_API_VERSION = GlowstoneInfo::GLOWSTONE_API;
 
 
-    set_time_limit(0);
+    set_time_limit(0); //Who set it to 30 seconds?!?!
 
     gc_enable();
     error_reporting(-1);
@@ -470,7 +470,7 @@ namespace pocketmine {
     $logger->info("Stopping Glowstone");
 
     foreach (ThreadManager::getInstance()->getAll() as $id => $thread) {
-        $logger->debug("Stopping " . (new \ReflectionClass($thread))->getShortName() . " thread");
+        $logger->debug("Stopping " . (new \ReflectionClass($thread))->getShortName() . " потока");
         $thread->quit();
     }
 
@@ -481,5 +481,7 @@ namespace pocketmine {
     $logger->join();
 
     echo "Server stopped." . Terminal::$FORMAT_RESET . "\n";
+
     exit(0);
+
 }
