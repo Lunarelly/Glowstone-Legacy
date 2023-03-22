@@ -20,9 +20,7 @@
 
 namespace pocketmine;
 
-use BaseClassLoader;
-
-class CompatibleClassLoader extends BaseClassLoader
+class CompatibleClassLoader extends \BaseClassLoader
 {
 
     /**

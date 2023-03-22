@@ -22,7 +22,6 @@ namespace pocketmine\plugin;
 
 use pocketmine\permission\Permission;
 use pocketmine\utils\PluginException;
-use function yaml_parse;
 
 class PluginDescription
 {
@@ -52,7 +51,7 @@ class PluginDescription
      */
     public function __construct($yamlString)
     {
-        $this->loadMap(!is_array($yamlString) ? yaml_parse($yamlString) : $yamlString);
+        $this->loadMap(!is_array($yamlString) ? \yaml_parse($yamlString) : $yamlString);
     }
 
     /**

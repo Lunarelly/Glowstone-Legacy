@@ -20,7 +20,6 @@
 
 namespace pocketmine\inventory;
 
-use InvalidStateException;
 use pocketmine\item\Item;
 use pocketmine\Server;
 use pocketmine\utils\UUID;
@@ -65,7 +64,7 @@ class BrewingRecipe implements Recipe
     public function setId(UUID $id)
     {
         if ($this->id !== null) {
-            throw new InvalidStateException("Id is already set");
+            throw new \InvalidStateException("Id is already set");
         }
 
         $this->id = $id;

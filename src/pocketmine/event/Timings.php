@@ -28,7 +28,6 @@ use pocketmine\plugin\PluginManager;
 use pocketmine\scheduler\PluginTask;
 use pocketmine\scheduler\TaskHandler;
 use pocketmine\tile\Tile;
-use ReflectionClass;
 
 abstract class Timings
 {
@@ -205,7 +204,7 @@ abstract class Timings
      */
     public static function getEntityTimings(Entity $entity)
     {
-        $entityType = (new ReflectionClass($entity))->getShortName();
+        $entityType = (new \ReflectionClass($entity))->getShortName();
         if (!isset(self::$entityTypeTimingMap[$entityType])) {
             if ($entity instanceof Player) {
                 self::$entityTypeTimingMap[$entityType] = new TimingsHandler("** tickEntity - EntityPlayer", self::$tickEntityTimer);
@@ -224,7 +223,7 @@ abstract class Timings
      */
     public static function getTileEntityTimings(Tile $tile)
     {
-        $tileType = (new ReflectionClass($tile))->getShortName();
+        $tileType = (new \ReflectionClass($tile))->getShortName();
         if (!isset(self::$tileEntityTypeTimingMap[$tileType])) {
             self::$tileEntityTypeTimingMap[$tileType] = new TimingsHandler("** tickTileEntity - " . $tileType, self::$tickTileEntityTimer);
         }
@@ -240,7 +239,7 @@ abstract class Timings
     public static function getReceiveDataPacketTimings(DataPacket $pk)
     {
         if (!isset(self::$packetReceiveTimingMap[$pk::NETWORK_ID])) {
-            $pkName = (new ReflectionClass($pk))->getShortName();
+            $pkName = (new \ReflectionClass($pk))->getShortName();
             self::$packetReceiveTimingMap[$pk::NETWORK_ID] = new TimingsHandler("** receivePacket - " . $pkName . " [0x" . dechex($pk::NETWORK_ID) . "]", self::$playerNetworkReceiveTimer);
         }
 
@@ -256,7 +255,7 @@ abstract class Timings
     public static function getSendDataPacketTimings(DataPacket $pk)
     {
         if (!isset(self::$packetSendTimingMap[$pk::NETWORK_ID])) {
-            $pkName = (new ReflectionClass($pk))->getShortName();
+            $pkName = (new \ReflectionClass($pk))->getShortName();
             self::$packetSendTimingMap[$pk::NETWORK_ID] = new TimingsHandler("** sendPacket - " . $pkName . " [0x" . dechex($pk::NETWORK_ID) . "]", self::$playerNetworkTimer);
         }
 

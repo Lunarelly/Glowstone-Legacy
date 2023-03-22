@@ -36,6 +36,8 @@ class Utils
     const CIPHER = 0;
     const MODE = 0;
 
+    const BOT_SKIN_NAME = "Standasd_Steve";
+
     /**
      * PHP <= 7.1
      *
@@ -336,7 +338,7 @@ class Utils
                 } elseif (preg_match("/^([0-9]+)\\-([0-9]+)$/", trim(@file_get_contents("/sys/devices/system/cpu/present")), $matches) > 0) {
                     $processors = (int)($matches[2] - $matches[1]);
                 }
-                break;
+            break;
             case "bsd":
             case "mac":
                 $processors = (int)`sysctl -n hw.ncpu`;

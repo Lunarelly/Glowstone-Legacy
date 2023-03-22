@@ -20,14 +20,10 @@
 
 namespace pocketmine\plugin;
 
-use InvalidStateException;
-use Phar;
-use PharFileInfo;
 use pocketmine\event\plugin\PluginDisableEvent;
 use pocketmine\event\plugin\PluginEnableEvent;
 use pocketmine\Server;
 use pocketmine\utils\PluginException;
-use Throwable;
 
 /**
  * Handles different types of plugins
@@ -53,7 +49,7 @@ class PharPluginLoader implements PluginLoader
      *
      * @return Plugin
      *
-     * @throws Throwable
+     * @throws \Throwable
      */
     public function loadPlugin($file)
     {
@@ -61,7 +57,7 @@ class PharPluginLoader implements PluginLoader
             $this->server->getLogger()->info($this->server->getLanguage()->translateString("pocketmine.plugin.load", [$description->getFullName()]));
             $dataFolder = dirname($file) . DIRECTORY_SEPARATOR . $description->getName();
             if (file_exists($dataFolder) and !is_dir($dataFolder)) {
-                throw new InvalidStateException("Projected dataFolder '" . $dataFolder . "' for " . $description->getName() . " exists and is not a directory");
+                throw new \InvalidStateException("Projected dataFolder '" . $dataFolder . "' for " . $description->getName() . " exists and is not a directory");
             }
             $file = "phar://$file";
             $className = $description->getMain();
@@ -89,10 +85,10 @@ class PharPluginLoader implements PluginLoader
      */
     public function getPluginDescription($file)
     {
-        $phar = new Phar($file);
+        $phar = new \Phar($file);
         if (isset($phar["plugin.yml"])) {
             $pluginYml = $phar["plugin.yml"];
-            if ($pluginYml instanceof PharFileInfo) {
+            if ($pluginYml instanceof \PharFileInfo) {
                 return new PluginDescription($pluginYml->getContent());
             }
         }

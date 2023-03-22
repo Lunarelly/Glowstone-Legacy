@@ -27,8 +27,6 @@ namespace pocketmine\wizard;
 
 use pocketmine\utils\Config;
 use pocketmine\utils\Utils;
-use function pocketmine\kill;
-use const pocketmine\DATA;
 
 class Installer
 {
@@ -64,7 +62,7 @@ class Installer
         echo "[*] " . $this->lang->language_has_been_selected . "\n";
 
         if (!$this->showLicense()) {
-            @kill(getmypid());
+            @\pocketmine\kill(getmypid());
             exit(-1);
         }
 
@@ -119,7 +117,7 @@ LICENSE;
 
     private function generateBaseConfig()
     {
-        $config = new Config(DATA . "server.properties", Config::PROPERTIES);
+        $config = new Config(\pocketmine\DATA . "server.properties", Config::PROPERTIES);
         echo "[?] " . $this->lang->name_your_server . " (" . self::DEFAULT_NAME . "): ";
         $config->set("server-name", $this->getInput(self::DEFAULT_NAME));
         $config->set("motd", $this->getInput(self::DEFAULT_NAME));
@@ -181,13 +179,13 @@ LICENSE;
         if ($op === "") {
             echo "[!] " . $this->lang->op_warning . "\n";
         } else {
-            $ops = new Config(DATA . "ops.txt", Config::ENUM);
+            $ops = new Config(\pocketmine\DATA . "ops.txt", Config::ENUM);
             $ops->set($op, true);
             $ops->save();
         }
         echo "[*] " . $this->lang->whitelist_info . "\n";
         echo "[?] " . $this->lang->whitelist_enable . " (y/N): ";
-        $config = new Config(DATA . "server.properties", Config::PROPERTIES);
+        $config = new Config(\pocketmine\DATA . "server.properties", Config::PROPERTIES);
         if (strtolower($this->getInput("n")) === "y") {
             echo "[!] " . $this->lang->whitelist_warning . "\n";
             $config->set("white-list", true);
@@ -199,7 +197,7 @@ LICENSE;
 
     private function networkFunctions()
     {
-        $config = new Config(DATA . "server.properties", Config::PROPERTIES);
+        $config = new Config(\pocketmine\DATA . "server.properties", Config::PROPERTIES);
         echo "[!] " . $this->lang->query_warning1 . "\n";
         echo "[!] " . $this->lang->query_warning2 . "\n";
         echo "[?] " . $this->lang->query_disable . " (y/N): ";

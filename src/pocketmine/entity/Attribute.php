@@ -20,7 +20,6 @@
 
 namespace pocketmine\entity;
 
-use InvalidArgumentException;
 use pocketmine\Server;
 
 class Attribute
@@ -80,7 +79,7 @@ class Attribute
     public static function addAttribute($id, $name, $minValue, $maxValue, $defaultValue, $shouldSend = true)
     {
         if ($minValue > $maxValue or $defaultValue > $maxValue or $defaultValue < $minValue) {
-            throw new InvalidArgumentException("Invalid ranges: min value: $minValue, max value: $maxValue, $defaultValue: $defaultValue");
+            throw new \InvalidArgumentException("Invalid ranges: min value: $minValue, max value: $maxValue, $defaultValue: $defaultValue");
         }
 
         return self::$attributes[(int)$id] = new Attribute($id, $name, $minValue, $maxValue, $defaultValue, $shouldSend);
@@ -132,7 +131,7 @@ class Attribute
     public function setMinValue($minValue)
     {
         if ($minValue > $this->getMaxValue()) {
-            throw new InvalidArgumentException("Value $minValue is bigger than the maxValue!");
+            throw new \InvalidArgumentException("Value $minValue is bigger than the maxValue!");
         }
 
         if ($this->minValue != $minValue) {
@@ -150,7 +149,7 @@ class Attribute
     public function setMaxValue($maxValue)
     {
         if ($maxValue < $this->getMinValue()) {
-            throw new InvalidArgumentException("Value $maxValue is bigger than the minValue!");
+            throw new \InvalidArgumentException("Value $maxValue is bigger than the minValue!");
         }
 
         if ($this->maxValue != $maxValue) {
@@ -168,7 +167,7 @@ class Attribute
     public function setDefaultValue($defaultValue)
     {
         if ($defaultValue > $this->getMaxValue() or $defaultValue < $this->getMinValue()) {
-            throw new InvalidArgumentException("Value $defaultValue exceeds the range!");
+            throw new \InvalidArgumentException("Value $defaultValue exceeds the range!");
         }
 
         if ($this->defaultValue !== $defaultValue) {

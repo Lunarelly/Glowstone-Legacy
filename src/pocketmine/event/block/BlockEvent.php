@@ -29,7 +29,7 @@ use pocketmine\event\Event;
 
 abstract class BlockEvent extends Event
 {
-    /** @var Block */
+    /** @var \pocketmine\block\Block */
     protected $block;
 
     /**

@@ -26,8 +26,6 @@ use pocketmine\plugin\PluginLoadOrder;
 use pocketmine\utils\Utils;
 use pocketmine\utils\VersionString;
 use raklib\RakLib;
-use ReflectionClass;
-use RuntimeException;
 
 class CrashDump
 {
@@ -47,7 +45,7 @@ class CrashDump
         $this->path = $this->server->getCrashPath() . "CrashDump_" . date("D_M_j-H.i.s-T_Y", $this->time) . ".log";
         $this->fp = @fopen($this->path, "wb");
         if (!is_resource($this->fp)) {
-            throw new RuntimeException("Could not create Crash Dump");
+            throw new \RuntimeException("Could not create Crash Dump");
         }
         $this->data["time"] = $this->time;
         $this->addLine($this->server->getName() . " Crash Dump " . date("D M j H:i:s T Y", $this->time));
@@ -192,11 +190,11 @@ class CrashDump
             $this->addLine("Crash by plugin:");
             $this->data["plugin"] = true;
 
-            $reflection = new ReflectionClass(PluginBase::class);
+            $reflection = new \ReflectionClass(PluginBase::class);
             $file = $reflection->getProperty("file");
             $file->setAccessible(true);
             foreach ($this->server->getPluginManager()->getPlugins() as $plugin) {
-                $filePath = cleanPath($file->getValue($plugin));
+                $filePath = \pocketmine\cleanPath($file->getValue($plugin));
                 if (strpos($error["file"], $filePath) === 0) {
                     $this->data["plugin"] = $plugin->getName();
                     $this->addLine("Plugin: " . $plugin->getDescription()->getFullName());
@@ -234,8 +232,8 @@ class CrashDump
         $this->data["general"]["version"] = $version->get(false);
         $this->data["general"]["build"] = $version->getBuild();
         $this->data["general"]["protocol"] = Info::CURRENT_PROTOCOL;
-        $this->data["general"]["api"] = API_VERSION;
-        $this->data["general"]["git"] = GIT_COMMIT;
+        $this->data["general"]["api"] = \pocketmine\API_VERSION;
+        $this->data["general"]["git"] = \pocketmine\GIT_COMMIT;
         $this->data["general"]["raklib"] = RakLib::VERSION;
         $this->data["general"]["uname"] = php_uname("a");
         $this->data["general"]["php"] = phpversion();

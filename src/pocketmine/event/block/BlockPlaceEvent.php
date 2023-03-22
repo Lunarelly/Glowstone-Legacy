@@ -32,10 +32,10 @@ class BlockPlaceEvent extends BlockEvent implements Cancellable
 {
     public static $handlerList = null;
 
-    /** @var Player */
+    /** @var \pocketmine\Player */
     protected $player;
 
-    /** @var Item */
+    /** @var \pocketmine\item\Item */
     protected $item;
 
 

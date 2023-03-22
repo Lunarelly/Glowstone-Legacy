@@ -21,7 +21,6 @@
 namespace pocketmine\command;
 
 use pocketmine\permission\Permissible;
-use pocketmine\Server;
 
 interface CommandSender extends Permissible
 {
@@ -32,7 +31,7 @@ interface CommandSender extends Permissible
     public function sendMessage($message);
 
     /**
-     * @return Server
+     * @return \pocketmine\Server
      */
     public function getServer();
 
@@ -40,4 +39,6 @@ interface CommandSender extends Permissible
      * @return string
      */
     public function getName();
+
+
 }

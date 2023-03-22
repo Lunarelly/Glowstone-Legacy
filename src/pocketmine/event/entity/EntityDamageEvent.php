@@ -20,14 +20,11 @@
 
 namespace pocketmine\event\entity;
 
-use Exception;
-use InvalidArgumentException;
 use pocketmine\entity\Effect;
 use pocketmine\entity\Entity;
 use pocketmine\event\Cancellable;
 use pocketmine\item\Item;
 use pocketmine\Player;
-use UnexpectedValueException;
 
 class EntityDamageEvent extends EntityEvent implements Cancellable
 {
@@ -76,7 +73,7 @@ class EntityDamageEvent extends EntityEvent implements Cancellable
      * @param int $cause
      * @param int|int[] $damage
      *
-     * @throws Exception
+     * @throws \Exception
      */
     public function __construct(Entity $entity, $cause, $damage)
     {
@@ -93,7 +90,7 @@ class EntityDamageEvent extends EntityEvent implements Cancellable
         $this->originals = $this->modifiers;
 
         if (!isset($this->modifiers[self::MODIFIER_BASE])) {
-            throw new InvalidArgumentException("BASE Damage modifier missing");
+            throw new \InvalidArgumentException("BASE Damage modifier missing");
         }
 
         //For DAMAGE_RESISTANCE
@@ -189,7 +186,7 @@ class EntityDamageEvent extends EntityEvent implements Cancellable
      * @param float $damage
      * @param int $type
      *
-     * @throws UnexpectedValueException
+     * @throws \UnexpectedValueException
      */
     public function setDamage($damage, $type = self::MODIFIER_BASE)
     {

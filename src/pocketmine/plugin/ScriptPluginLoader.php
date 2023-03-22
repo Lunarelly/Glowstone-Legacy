@@ -20,12 +20,10 @@
 
 namespace pocketmine\plugin;
 
-use InvalidStateException;
 use pocketmine\event\plugin\PluginDisableEvent;
 use pocketmine\event\plugin\PluginEnableEvent;
 use pocketmine\Server;
 use pocketmine\utils\PluginException;
-use Throwable;
 
 /**
  * Simple script loader, not for plugin development
@@ -52,7 +50,7 @@ class ScriptPluginLoader implements PluginLoader
      *
      * @return Plugin
      *
-     * @throws Throwable
+     * @throws \Throwable
      */
     public function loadPlugin($file)
     {
@@ -60,7 +58,7 @@ class ScriptPluginLoader implements PluginLoader
             $this->server->getLogger()->info($this->server->getLanguage()->translateString("pocketmine.plugin.load", [$description->getFullName()]));
             $dataFolder = dirname($file) . DIRECTORY_SEPARATOR . $description->getName();
             if (file_exists($dataFolder) and !is_dir($dataFolder)) {
-                throw new InvalidStateException("Projected dataFolder '" . $dataFolder . "' for " . $description->getName() . " exists and is not a directory");
+                throw new \InvalidStateException("Projected dataFolder '" . $dataFolder . "' for " . $description->getName() . " exists and is not a directory");
             }
 
             include_once($file);

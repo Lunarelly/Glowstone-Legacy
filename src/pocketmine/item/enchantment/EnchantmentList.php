@@ -21,8 +21,6 @@
 namespace pocketmine\item\enchantment;
 
 
-use SplFixedArray;
-
 class EnchantmentList
 {
 
@@ -31,7 +29,7 @@ class EnchantmentList
 
     public function __construct($size)
     {
-        $this->enchantments = new SplFixedArray($size);
+        $this->enchantments = new \SplFixedArray($size);
     }
 
     /**

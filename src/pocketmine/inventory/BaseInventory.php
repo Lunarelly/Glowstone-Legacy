@@ -20,7 +20,6 @@
 
 namespace pocketmine\inventory;
 
-use InvalidArgumentException;
 use pocketmine\entity\Entity;
 use pocketmine\event\entity\EntityInventoryChangeEvent;
 use pocketmine\event\inventory\InventoryOpenEvent;
@@ -286,7 +285,7 @@ abstract class BaseInventory implements Inventory
         $itemSlots = [];
         foreach ($slots as $slot) {
             if (!($slot instanceof Item)) {
-                throw new InvalidArgumentException("Expected Item[], got " . gettype($slot));
+                throw new \InvalidArgumentException("Expected Item[], got " . gettype($slot));
             }
             if ($slot->getId() !== 0 and $slot->getCount() > 0) {
                 $itemSlots[] = clone $slot;
@@ -347,7 +346,7 @@ abstract class BaseInventory implements Inventory
         $itemSlots = [];
         foreach ($slots as $slot) {
             if (!($slot instanceof Item)) {
-                throw new InvalidArgumentException("Expected Item[], got " . gettype($slot));
+                throw new \InvalidArgumentException("Expected Item[], got " . gettype($slot));
             }
             if ($slot->getId() !== 0 and $slot->getCount() > 0) {
                 $itemSlots[] = clone $slot;

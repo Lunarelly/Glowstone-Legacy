@@ -22,7 +22,6 @@ namespace pocketmine\network;
 
 use pocketmine\scheduler\AsyncTask;
 use pocketmine\Server;
-use Throwable;
 
 class CompressBatchedTask extends AsyncTask
 {
@@ -44,7 +43,7 @@ class CompressBatchedTask extends AsyncTask
         try {
             $this->final = zlib_encode($this->data, ZLIB_ENCODING_DEFLATE, $this->level);
             $this->data = null;
-        } catch (Throwable $e) {
+        } catch (\Throwable $e) {
 
         }
     }

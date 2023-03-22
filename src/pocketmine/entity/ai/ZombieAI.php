@@ -450,7 +450,7 @@ class ZombieAI
                                 }
 
 
-                                $pk3 = new SetEntityMotionPacket();
+                                $pk3 = new SetEntityMotionPacket;
                                 $pk3->entities = [
                                     [$zo->getID(), $zom['xxx'] / 10, $zom['jump'] - $zo->onGround ? 0.04 : 0, $zom['zzz'] / 10]
                                 ];
@@ -485,7 +485,7 @@ class ZombieAI
                         } else {
                             if ($zom['up'] == 1) {
                                 if ($zom['yup'] <= 10) {
-                                    $pk3 = new SetEntityMotionPacket();
+                                    $pk3 = new SetEntityMotionPacket;
                                     $pk3->entities = [
                                         [$zo->getID(), $zom['motionx'] / 10, $zom['motiony'], $zom['motionz'] / 10]
                                     ];
@@ -493,7 +493,7 @@ class ZombieAI
                                         $pl->dataPacket($pk3);
                                     }
                                 } else {
-                                    $pk3 = new SetEntityMotionPacket();
+                                    $pk3 = new SetEntityMotionPacket;
                                     $pk3->entities = [
                                         [$zo->getID(), $zom['motionx'] / 10, $zom['motiony'], $zom['motionz'] / 10]
                                     ];
@@ -503,7 +503,7 @@ class ZombieAI
                                 }
                             } else {
 
-                                $pk3 = new SetEntityMotionPacket();
+                                $pk3 = new SetEntityMotionPacket;
                                 $pk3->entities = [
                                     [$zo->getID(), $zom['motionx'] / 10, $zom['motiony'], $zom['motionz'] / 10]
                                 ];

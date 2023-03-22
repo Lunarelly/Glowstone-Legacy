@@ -22,7 +22,6 @@ namespace pocketmine\lang;
 
 use pocketmine\event\TextContainer;
 use pocketmine\event\TranslationContainer;
-use const pocketmine\PATH;
 
 class BaseLang
 {
@@ -40,7 +39,7 @@ class BaseLang
         $this->langName = strtolower($lang);
 
         if ($path === null) {
-            $path = PATH . "src/pocketmine/lang/locale/";
+            $path = \pocketmine\PATH . "src/pocketmine/lang/locale/";
         }
 
         $this->loadLang($path . $this->langName . ".ini", $this->lang);

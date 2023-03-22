@@ -20,9 +20,7 @@
 
 namespace pocketmine\utils;
 
-use SplPriorityQueue;
-
-class ReversePriorityQueue extends SplPriorityQueue
+class ReversePriorityQueue extends \SplPriorityQueue
 {
 
     public function compare($priority1, $priority2): int

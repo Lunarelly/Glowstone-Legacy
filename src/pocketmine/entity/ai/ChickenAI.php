@@ -207,7 +207,7 @@ class ChickenAI
                             $drop = 0;
                         }
                         //echo ".";
-                        $pk3 = new SetEntityMotionPacket();
+                        $pk3 = new SetEntityMotionPacket;
                         $pk3->entities = [
                             [$zo->getID(), $zom['motionx'] / 10, 0, $zom['motionz'] / 10]
                         ];

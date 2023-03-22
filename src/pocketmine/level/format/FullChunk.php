@@ -270,12 +270,12 @@ interface FullChunk
     public function removeTile(Tile $tile);
 
     /**
-     * @return Entity[]
+     * @return \pocketmine\entity\Entity[]
      */
     public function getEntities();
 
     /**
-     * @return Tile[]
+     * @return \pocketmine\tile\Tile[]
      */
     public function getTiles();
 
@@ -340,7 +340,7 @@ interface FullChunk
     public function toFastBinary();
 
     /**
-     * @return bool
+     * @return boolean
      */
     public function hasChanged();
 

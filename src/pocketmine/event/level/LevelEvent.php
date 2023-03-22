@@ -29,7 +29,7 @@ use pocketmine\level\Level;
 
 abstract class LevelEvent extends Event
 {
-    /** @var Level */
+    /** @var \pocketmine\level\Level */
     private $level;
 
     /**
@@ -41,7 +41,7 @@ abstract class LevelEvent extends Event
     }
 
     /**
-     * @return Level
+     * @return \pocketmine\level\Level
      */
     public function getLevel()
     {

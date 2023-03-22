@@ -20,7 +20,6 @@
 
 namespace pocketmine\permission;
 
-use DateTime;
 use pocketmine\Server;
 use pocketmine\utils\MainLogger;
 
@@ -99,7 +98,7 @@ class BanList
     /**
      * @param string $target
      * @param string $reason
-     * @param DateTime $expires
+     * @param \DateTime $expires
      * @param string $source
      *
      * @return BanEntry

@@ -20,11 +20,6 @@
 
 namespace pocketmine;
 
-use AttachableThreadedLogger;
-use ClassLoader;
-use InvalidStateException;
-use LogLevel;
-use Phar;
 use pocketmine\block\Block;
 use pocketmine\command\CommandReader;
 use pocketmine\command\CommandSender;
@@ -99,7 +94,6 @@ use pocketmine\item\Item;
 use pocketmine\lang\BaseLang;
 use pocketmine\level\format\anvil\Anvil;
 use pocketmine\level\format\leveldb\LevelDB;
-use pocketmine\level\format\LevelProvider;
 use pocketmine\level\format\LevelProviderManager;
 use pocketmine\level\format\mcregion\McRegion;
 use pocketmine\level\generator\biome\Biome;
@@ -129,7 +123,6 @@ use pocketmine\network\protocol\BatchPacket;
 use pocketmine\network\protocol\CraftingDataPacket;
 use pocketmine\network\protocol\DataPacket;
 use pocketmine\network\protocol\PlayerListPacket;
-use pocketmine\network\ProxyInterface;
 use pocketmine\network\query\QueryHandler;
 use pocketmine\network\RakLibInterface;
 use pocketmine\network\rcon\RCON;
@@ -174,12 +167,8 @@ use pocketmine\utils\TextFormat;
 use pocketmine\utils\Utils;
 use pocketmine\utils\UUID;
 use pocketmine\utils\VersionString;
-use Threaded;
-use ThreadedLogger;
-use Throwable;
-
 //add proxy
-
+use pocketmine\network\ProxyInterface;
 /**
  * The class that manages everything
  */
@@ -195,7 +184,7 @@ class Server
     /** @var Server */
     private static $instance = null;
 
-    /** @var Threaded */
+    /** @var \Threaded */
     private static $sleeper = null;
 
     /** @var BanList */
@@ -205,7 +194,7 @@ class Server
     private $banByIP = null;
 
     /** @var BanList */
-    private $banByCID = null;
+    private $banByCID = \null;
 
     /** @var Config */
     private $operators = null;
@@ -244,7 +233,7 @@ class Server
 
     private $dispatchSignals = false;
 
-    /** @var AttachableThreadedLogger */
+    /** @var \AttachableThreadedLogger */
     private $logger;
 
     /** @var MemoryManager */
@@ -392,8 +381,8 @@ class Server
 
     /** @var CraftingDataPacket */
     private $recipeList = null;
-    //add proxy
-    private $spawnedEntity = [];
+	//add proxy
+	private $spawnedEntity = [];
 
 
     /**
@@ -403,52 +392,45 @@ class Server
     {
         return GlowstoneInfo::NAME;
     }
-
-    //add proxy
-    public function addSpawnedEntity($entity)
-    {
-        if ($entity instanceof Player) {
-            return;
-        }
-        $this->spawnedEntity[$entity->getId()] = $entity;
-    }
-
-    //add proxy
-    public function removeSpawnedEntity($entity)
-    {
-        unset($this->spawnedEntity[$entity->getId()]);
-    }
-
-    //add proxy
-    public function despawnEntitiesForPlayer($player)
-    {
-        foreach ($this->spawnedEntity as $entity) {
-            if ($entity->isSpawned($player)) {
-                $entity->despawnFrom($player);
-            }
-        }
-        foreach ($this->playerList as $p) {
-            if ($p->isSpawned($player)) {
-                $p->despawnFrom($player);
-            }
-        }
-    }
-
-    //add proxy
-    public function clearPlayerList(Player $player)
-    {
-
-        $pk = new PlayerListPacket();
-        $pk->type = PlayerListPacket::TYPE_REMOVE;
-        foreach ($this->playerList as $onlinePlayer) {
-            if ($player != $onlinePlayer) {
-                $pk->entries[] = [$onlinePlayer->getUniqueId()];
-            }
-        }
-        $player->dataPacket($pk);
-
-    }
-
+	
+	//add proxy
+	public function addSpawnedEntity($entity) {
+		if ($entity instanceof Player) {
+			return;
+		}
+		$this->spawnedEntity[$entity->getId()] = $entity;
+	}
+	//add proxy
+	public function removeSpawnedEntity($entity) {
+		unset($this->spawnedEntity[$entity->getId()]);
+	}
+	//add proxy
+	public function despawnEntitiesForPlayer($player) {
+		foreach ($this->spawnedEntity as $entity) {
+			if ($entity->isSpawned($player)) {
+				$entity->despawnFrom($player);
+			}
+		}
+		foreach ($this->playerList as $p) {
+			if ($p->isSpawned($player)) {
+				$p->despawnFrom($player);
+			}
+		}
+	}
+	//add proxy
+	public function clearPlayerList(Player $player) {
+		
+		$pk = new PlayerListPacket();
+		$pk->type = PlayerListPacket::TYPE_REMOVE;
+		foreach ($this->playerList as $onlinePlayer) {
+			if($player != $onlinePlayer) {
+				$pk->entries[] = [$onlinePlayer->getUniqueId()];
+			}
+		}
+		$player->dataPacket($pk);
+		
+	}
+	
     /**
      * @return bool
      */
@@ -560,13 +542,10 @@ class Server
     {
         return $this->getConfigInt("server-port", 19132);
     }
-
-    //add proxy
-    public function getProxyPort()
-    {
-        return $this->getConfigInt("proxy-port", 10305);
-    }
-
+	//add proxy
+	public function getProxyPort(){
+		return $this->getConfigInt("proxy-port", 10305);
+	}
     /**
      * @return int
      */
@@ -792,7 +771,7 @@ class Server
     }
 
     /**
-     * @return ClassLoader
+     * @return \ClassLoader
      */
     public function getLoader()
     {
@@ -1027,7 +1006,7 @@ class Server
                 $nbt->readCompressed(file_get_contents($path . "$name.dat"));
 
                 return $nbt->getData();
-            } catch (Throwable $e) { //zlib decode error / corrupt data
+            } catch (\Throwable $e) { //zlib decode error / corrupt data
                 rename($path . "$name.dat", $path . "$name.dat.bak");
                 $this->logger->notice($this->getLanguage()->translateString("pocketmine.data.playerCorrupted", [$name]));
             }
@@ -1150,9 +1129,9 @@ class Server
             } else {
                 file_put_contents($this->getDataPath() . "players/" . strtolower($name) . ".dat", $nbt->writeCompressed());
             }
-        } catch (Throwable $e) {
+        } catch (\Throwable $e) {
             $this->logger->critical($this->getLanguage()->translateString("pocketmine.data.saveError", [$name, $e->getMessage()]));
-            if (DEBUG > 1 and $this->logger instanceof MainLogger) {
+            if (\pocketmine\DEBUG > 1 and $this->logger instanceof MainLogger) {
                 $this->logger->logException($e);
             }
         }
@@ -1324,7 +1303,7 @@ class Server
     public function unloadLevel(Level $level, $forceUnload = false)
     {
         if ($level === $this->getDefaultLevel() and !$forceUnload) {
-            throw new InvalidStateException("The default level cannot be unloaded while running, please switch levels.");
+            throw new \InvalidStateException("The default level cannot be unloaded while running, please switch levels.");
         }
         if ($level->unload($forceUnload) === true) {
             unset($this->levels[$level->getId()]);
@@ -1373,7 +1352,7 @@ class Server
 
         try {
             $level = new Level($this, $name, $path, $provider);
-        } catch (Throwable $e) {
+        } catch (\Throwable $e) {
 
             $this->logger->error($this->getLanguage()->translateString("pocketmine.level.loadError", [$name, $e->getMessage()]));
             if ($this->logger instanceof MainLogger) {
@@ -1425,7 +1404,7 @@ class Server
 
         try {
             $path = $this->getDataPath() . "worlds/" . $name . "/";
-            /** @var LevelProvider $provider */
+            /** @var \pocketmine\level\format\LevelProvider $provider */
             $provider::generate($path, $name, $seed, $generator, $options);
 
             $level = new Level($this, $name, $path, $provider);
@@ -1434,7 +1413,7 @@ class Server
             $level->initLevel();
 
             $level->setTickRate($this->baseTickRate);
-        } catch (Throwable $e) {
+        } catch (\Throwable $e) {
             $this->logger->error($this->getLanguage()->translateString("pocketmine.level.generateError", [$name, $e->getMessage()]));
             if ($this->logger instanceof MainLogger) {
                 $this->logger->logException($e);
@@ -1574,9 +1553,9 @@ class Server
 
     /**
      * @param string $variable
-     * @param bool $defaultValue
+     * @param boolean $defaultValue
      *
-     * @return bool
+     * @return boolean
      */
     public function getConfigBoolean($variable, $defaultValue = false)
     {
@@ -1944,17 +1923,17 @@ class Server
     }
 
     /**
-     * @param ClassLoader $autoloader
-     * @param ThreadedLogger $logger
+     * @param \ClassLoader $autoloader
+     * @param \ThreadedLogger $logger
      * @param string $filePath
      * @param string $dataPath
      * @param string $pluginPath
      * @param string $defaultLang
      */
-    public function __construct(ClassLoader $autoloader, ThreadedLogger $logger, $filePath, $dataPath, $pluginPath, $defaultLang = "unknown")
+    public function __construct(\ClassLoader $autoloader, \ThreadedLogger $logger, $filePath, $dataPath, $pluginPath, $defaultLang = "unknown")
     {
         self::$instance = $this;
-        self::$sleeper = new Threaded();
+        self::$sleeper = new \Threaded;
 
         $this->autoloader = $autoloader;
         $this->logger = $logger;
@@ -2039,7 +2018,7 @@ class Server
             $this->properties = new Config($this->dataPath . "server.properties", Config::PROPERTIES, [
                 "motd" => "Glowstone server",
                 "server-port" => 19132,
-                "proxy-port" => 10305,
+				"proxy-port" => 10305,
                 "white-list" => false,
                 "announce-player-achievements" => false,
                 "spawn-protection" => 0,
@@ -2060,7 +2039,7 @@ class Server
                 "enable-rcon" => false,
                 "rcon.password" => substr(base64_encode(@Utils::getRandomBytes(20, false)), 3, 10),
                 "auto-save" => true,
-                "use-proxy" => false,
+				"use-proxy" => false,
             ]);
 
             $this->forceLanguage = $this->getProperty("settings.force-language", false);
@@ -2129,10 +2108,10 @@ class Server
 
             define("pocketmine\\DEBUG", (int)$this->getProperty("debug.level", 1));
             if ($this->logger instanceof MainLogger) {
-                $this->logger->setLogDebug(DEBUG > 1);
+                $this->logger->setLogDebug(\pocketmine\DEBUG > 1);
             }
 
-            if (DEBUG >= 0) {
+            if (\pocketmine\DEBUG >= 0) {
                 @cli_set_process_title($this->getName() . " " . $this->getPocketMineVersion());
             }
 
@@ -2187,14 +2166,14 @@ class Server
             register_shutdown_function([$this, "crashDump"]);
 
             $this->queryRegenerateTask = new QueryRegenerateEvent($this, 5);
-            // add proxy
-            //Тут по идее можно вирубить раклиб для случаев когда пакети сервер будет кушать только от прокси
-            $useProxy = $this->getConfigBoolean("use-proxy", false);
+			// add proxy
+			//Тут по идее можно вирубить раклиб для случаев когда пакети сервер будет кушать только от прокси
+			$useProxy = $this->getConfigBoolean("use-proxy", false);
             $this->network->registerInterface(new RakLibInterface($this));
-            if ($useProxy) {
-                $this->network->registerInterface(new ProxyInterface($this));
-            }
-
+			if($useProxy){
+				$this->network->registerInterface(new ProxyInterface($this));
+			}
+			
             $this->pluginManager->loadPlugins($this->pluginPath);
 
             $this->enablePlugins(PluginLoadOrder::STARTUP);
@@ -2284,7 +2263,7 @@ class Server
             $this->generateRecipeList();
 
             $this->start();
-        } catch (Throwable $e) {
+        } catch (\Throwable $e) {
             $this->exceptionHandler($e);
         }
     }
@@ -2553,7 +2532,7 @@ class Server
      *
      * @return bool
      *
-     * @throws Throwable
+     * @throws \Throwable
      */
     public function dispatchCommand(CommandSender $sender, $commandLine)
     {
@@ -2698,7 +2677,7 @@ class Server
             //$this->memoryManager->doObjectCleanup();
 
             gc_collect_cycles();
-        } catch (Throwable $e) {
+        } catch (\Throwable $e) {
             $this->logger->logException($e);
             $this->logger->emergency("Crashed while crashing, killing process");
             @kill(getmypid());
@@ -2746,7 +2725,7 @@ class Server
 
         $this->logger->info($this->getLanguage()->translateString("pocketmine.server.defaultGameMode", [self::getGamemodeString($this->getGamemode())]));
 
-        $this->logger->info($this->getLanguage()->translateString("pocketmine.server.startFinished", [round(microtime(true) - START_TIME, 3)]));
+        $this->logger->info($this->getLanguage()->translateString("pocketmine.server.startFinished", [round(microtime(true) - \pocketmine\START_TIME, 3)]));
 
         if (!file_exists($this->getPluginPath() . DIRECTORY_SEPARATOR . "Glowstone")) {
             @mkdir($this->getPluginPath() . DIRECTORY_SEPARATOR . "Glowstone");
@@ -2765,7 +2744,7 @@ class Server
         }
     }
 
-    public function exceptionHandler(Throwable $e, $trace = null)
+    public function exceptionHandler(\Throwable $e, $trace = null)
     {
         if ($e === null) {
             return;
@@ -2782,7 +2761,7 @@ class Server
         $errno = $e->getCode();
         $errline = $e->getLine();
 
-        $type = ($errno === E_ERROR or $errno === E_USER_ERROR) ? LogLevel::ERROR : (($errno === E_USER_WARNING or $errno === E_WARNING) ? LogLevel::WARNING : LogLevel::NOTICE);
+        $type = ($errno === E_ERROR or $errno === E_USER_ERROR) ? \LogLevel::ERROR : (($errno === E_USER_WARNING or $errno === E_WARNING) ? \LogLevel::WARNING : \LogLevel::NOTICE);
         if (($pos = strpos($errstr, "\n")) !== false) {
             $errstr = substr($errstr, 0, $pos);
         }
@@ -2822,7 +2801,7 @@ class Server
         $this->logger->emergency($this->getLanguage()->translateString("pocketmine.crash.create"));
         try {
             $dump = new CrashDump($this);
-        } catch (Throwable $e) {
+        } catch (\Throwable $e) {
             $this->logger->critical($this->getLanguage()->translateString("pocketmine.crash.error", $e->getMessage()));
             return;
         }
@@ -2838,7 +2817,7 @@ class Server
                 if ($p instanceof Plugin and !($p->getPluginLoader() instanceof PharPluginLoader)) {
                     $report = false;
                 }
-            } elseif (Phar::running(true) == "") {
+            } elseif (\Phar::running(true) == "") {
                 $report = false;
             }
             if ($dump->getData()["error"]["type"] === "E_PARSE" or $dump->getData()["error"]["type"] === "E_COMPILE_ERROR") {
@@ -2884,7 +2863,7 @@ class Server
             if ($next > microtime(true)) {
                 try {
                     time_sleep_until($next);
-                } catch (Throwable $e) {
+                } catch (\Throwable $e) {
                     //Sometimes $next is less than the current time. High load?
                 }
             }
@@ -3021,9 +3000,9 @@ class Server
                         $level->tickRateCounter = $level->getTickRate();
                     }
                 }
-            } catch (Throwable $e) {
+            } catch (\Throwable $e) {
                 $this->logger->critical($this->getLanguage()->translateString("pocketmine.level.tickError", [$level->getName(), $e->getMessage()]));
-                if (DEBUG > 1 and $this->logger instanceof MainLogger) {
+                if (\pocketmine\DEBUG > 1 and $this->logger instanceof MainLogger) {
                     $this->logger->logException($e);
                 }
             }
@@ -3114,8 +3093,8 @@ class Server
             if (strlen($payload) > 2 and substr($payload, 0, 2) === "\xfe\xfd" and $this->queryHandler instanceof QueryHandler) {
                 $this->queryHandler->handle($address, $port, $payload);
             }
-        } catch (Throwable $e) {
-            if (DEBUG > 1) {
+        } catch (\Throwable $e) {
+            if (\pocketmine\DEBUG > 1) {
                 if ($this->logger instanceof MainLogger) {
                     $this->logger->logException($e);
                 }
@@ -3162,7 +3141,7 @@ class Server
             if ($this->queryHandler !== null) {
                 $this->queryHandler->regenerateInfo();
             }
-        } catch (Throwable $e) {
+        } catch (\Throwable $e) {
             $this->logger->logException($e);
         }
     }

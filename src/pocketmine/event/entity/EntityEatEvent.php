@@ -24,7 +24,6 @@ use pocketmine\entity\Effect;
 use pocketmine\entity\Entity;
 use pocketmine\event\Cancellable;
 use pocketmine\item\FoodSource;
-use TypeError;
 
 class EntityEatEvent extends EntityEvent implements Cancellable
 {
@@ -96,13 +95,13 @@ class EntityEatEvent extends EntityEvent implements Cancellable
     /**
      * @param Effect[] $additionalEffects
      *
-     * @throws TypeError
+     * @throws \TypeError
      */
     public function setAdditionalEffects(array $additionalEffects)
     {
         foreach ($additionalEffects as $effect) {
             if (!($effect instanceof Effect)) {
-                throw new TypeError("Argument 1 passed to EntityEatEvent::setAdditionalEffects() must be an Effect array");
+                throw new \TypeError("Argument 1 passed to EntityEatEvent::setAdditionalEffects() must be an Effect array");
             }
         }
         $this->additionalEffects = $additionalEffects;

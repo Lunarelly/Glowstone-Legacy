@@ -23,12 +23,11 @@ namespace pocketmine\command;
 use pocketmine\Thread;
 use pocketmine\utils\MainLogger;
 use pocketmine\utils\Utils;
-use Threaded;
 
 class CommandReader extends Thread
 {
     private $readline;
-    /** @var Threaded */
+    /** @var \Threaded */
     protected $buffer;
     private $shutdown = false;
     private $stdin;
@@ -45,7 +44,7 @@ class CommandReader extends Thread
             $this->readline = false;
         }
         $this->logger = $logger;
-        $this->buffer = new Threaded();
+        $this->buffer = new \Threaded;
         $this->start();
     }
 

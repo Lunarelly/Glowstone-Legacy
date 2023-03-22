@@ -25,8 +25,6 @@
 namespace pocketmine\plugin;
 
 use pocketmine\command\CommandExecutor;
-use pocketmine\Server;
-use pocketmine\utils\Config;
 
 
 /**
@@ -87,7 +85,7 @@ interface Plugin extends CommandExecutor
     public function getResources();
 
     /**
-     * @return Config
+     * @return \pocketmine\utils\Config
      */
     public function getConfig();
 
@@ -98,7 +96,7 @@ interface Plugin extends CommandExecutor
     public function reloadConfig();
 
     /**
-     * @return Server
+     * @return \pocketmine\Server
      */
     public function getServer();
 

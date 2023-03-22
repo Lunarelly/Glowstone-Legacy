@@ -2,25 +2,24 @@
 
 namespace pocketmine\network\proxy;
 
-class RedirectPacket extends ProxyPacket
-{
+use pocketmine\network\proxy\Info;
 
-    const NETWORK_ID = Info::REDIRECT_PACKET;
+class RedirectPacket extends ProxyPacket {
 
-    public $ip;
-    public $port;
+	const NETWORK_ID = Info::REDIRECT_PACKET;
 
-    public function decode()
-    {
-        $this->ip = $this->getString();
-        $this->port = $this->getInt();
-    }
+	public $ip;
+	public $port;
 
-    public function encode()
-    {
-        $this->reset();
-        $this->putString($this->ip);
-        $this->putInt($this->port);
-    }
+	public function decode() {
+		$this->ip = $this->getString();
+		$this->port = $this->getInt();
+	}
+
+	public function encode() {
+		$this->reset();
+		$this->putString($this->ip);
+		$this->putInt($this->port);
+	}
 
 }

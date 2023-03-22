@@ -467,7 +467,7 @@ class CreeperAI
                                     }
 
 
-                                    $pk3 = new SetEntityMotionPacket();
+                                    $pk3 = new SetEntityMotionPacket;
                                     $pk3->entities = [
                                         [$zo->getID(), $zom['xxx'] / 10, -$zom['swim'] / 100 + $zom['jump'] - $drop, $zom['zzz'] / 10]
                                     ];
@@ -506,7 +506,7 @@ class CreeperAI
 
                             } else {
                                 //echo ".";
-                                $pk3 = new SetEntityMotionPacket();
+                                $pk3 = new SetEntityMotionPacket;
                                 $pk3->entities = [
                                     [$zo->getID(), $zom['motionx'] / 10, 0, $zom['motionz'] / 10]
                                 ];

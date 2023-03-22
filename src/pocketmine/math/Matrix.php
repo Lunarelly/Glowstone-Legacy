@@ -21,9 +21,7 @@
 namespace pocketmine\math;
 
 
-use ArrayAccess;
-
-class Matrix implements ArrayAccess
+class Matrix implements \ArrayAccess
 {
     private $matrix = [];
     private $rows = 0;

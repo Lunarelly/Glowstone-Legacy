@@ -75,7 +75,7 @@ class Potion extends Item
     const HARMING = 23;
     const HARMING_TWO = 24;
 
-    static public $POTION_LIST = [
+    static $POTION_LIST = [
         self::WATER_BOTTLE => self::WATER_BOTTLE,
         self::MUNDANE => self::MUNDANE,
         self::MUNDANE_EXTENDED => self::MUNDANE_EXTENDED,

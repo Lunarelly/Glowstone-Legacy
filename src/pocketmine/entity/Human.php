@@ -20,8 +20,6 @@
 
 namespace pocketmine\entity;
 
-use InvalidArgumentException;
-use InvalidStateException;
 use pocketmine\event\player\PlayerExhaustEvent;
 use pocketmine\inventory\InventoryHolder;
 use pocketmine\inventory\PlayerInventory;
@@ -38,7 +36,6 @@ use pocketmine\network\protocol\AddPlayerPacket;
 use pocketmine\network\protocol\RemovePlayerPacket;
 use pocketmine\Player;
 use pocketmine\utils\UUID;
-use ReflectionClass;
 
 class Human extends Creature implements ProjectileSource, InventoryHolder
 {
@@ -116,7 +113,7 @@ class Human extends Creature implements ProjectileSource, InventoryHolder
      *
      * @param float $new
      *
-     * @throws InvalidArgumentException
+     * @throws \InvalidArgumentException
      */
     public function setFood(float $new)
     {
@@ -159,7 +156,7 @@ class Human extends Creature implements ProjectileSource, InventoryHolder
      *
      * @param float $saturation
      *
-     * @throws InvalidArgumentException
+     * @throws \InvalidArgumentException
      */
     public function setSaturation(float $saturation)
     {
@@ -487,7 +484,7 @@ class Human extends Creature implements ProjectileSource, InventoryHolder
             $this->hasSpawned[$player->getLoaderId()] = $player;
 
             if (strlen($this->skin) < 64 * 32 * 4) {
-                throw new InvalidStateException((new ReflectionClass($this))->getShortName() . " must have a valid skin set");
+                throw new \InvalidStateException((new \ReflectionClass($this))->getShortName() . " must have a valid skin set");
             }
 
             if (!($this instanceof Player)) {

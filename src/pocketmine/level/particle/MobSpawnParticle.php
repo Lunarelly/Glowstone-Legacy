@@ -38,7 +38,7 @@ class MobSpawnParticle extends Particle
 
     public function encode()
     {
-        $pk = new LevelEventPacket();
+        $pk = new LevelEventPacket;
         $pk->evid = LevelEventPacket::EVENT_PARTICLE_SPAWN;
         $pk->x = $this->x;
         $pk->y = $this->y;

@@ -20,9 +20,7 @@
 
 namespace pocketmine;
 
-use Volatile;
-
-class ThreadManager extends Volatile
+class ThreadManager extends \Volatile
 {
 
     /** @var ThreadManager */

@@ -61,7 +61,7 @@ class MovingObjectPosition
      */
     public static function fromBlock($x, $y, $z, $side, Vector3 $hitVector)
     {
-        $ob = new MovingObjectPosition();
+        $ob = new MovingObjectPosition;
         $ob->typeOfHit = 0;
         $ob->blockX = $x;
         $ob->blockY = $y;
@@ -77,7 +77,7 @@ class MovingObjectPosition
      */
     public static function fromEntity(Entity $entity)
     {
-        $ob = new MovingObjectPosition();
+        $ob = new MovingObjectPosition;
         $ob->typeOfHit = 1;
         $ob->entityHit = $entity;
         $ob->hitVector = new Vector3($entity->x, $entity->y, $entity->z);

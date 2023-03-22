@@ -20,10 +20,8 @@
 
 namespace pocketmine\event;
 
-use InvalidStateException;
 use pocketmine\plugin\Plugin;
 use pocketmine\plugin\RegisteredListener;
-use Throwable;
 
 class HandlerList
 {
@@ -88,7 +86,7 @@ class HandlerList
     /**
      * @param RegisteredListener $listener
      *
-     * @throws Throwable
+     * @throws \Throwable
      */
     public function register(RegisteredListener $listener)
     {
@@ -96,7 +94,7 @@ class HandlerList
             return;
         }
         if (isset($this->handlerSlots[$listener->getPriority()][spl_object_hash($listener)])) {
-            throw new InvalidStateException("This listener is already registered to priority " . $listener->getPriority());
+            throw new \InvalidStateException("This listener is already registered to priority " . $listener->getPriority());
         }
         $this->handlers = null;
         $this->handlerSlots[$listener->getPriority()][spl_object_hash($listener)] = $listener;

@@ -25,11 +25,10 @@
 namespace pocketmine\event\player;
 
 use pocketmine\event\Event;
-use pocketmine\Player;
 
 abstract class PlayerEvent extends Event
 {
-    /** @var Player */
+    /** @var \pocketmine\Player */
     protected $player;
 
     public function getPlayer()

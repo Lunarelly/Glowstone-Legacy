@@ -2,22 +2,21 @@
 
 namespace pocketmine\network\proxy;
 
-class DisconnectPacket extends ProxyPacket
-{
+use pocketmine\network\proxy\Info;
 
-    const NETWORK_ID = Info::DISCONNECT_PACKET;
+class DisconnectPacket extends ProxyPacket {
 
-    public $reason;
+	const NETWORK_ID = Info::DISCONNECT_PACKET;
 
-    public function decode()
-    {
-        $this->reason = $this->getString();
-    }
+	public $reason;
 
-    public function encode()
-    {
-        $this->reset();
-        $this->putString($this->reason);
-    }
+	public function decode() {
+		$this->reason = $this->getString();
+	}
+
+	public function encode() {
+		$this->reset();
+		$this->putString($this->reason);
+	}
 
 }

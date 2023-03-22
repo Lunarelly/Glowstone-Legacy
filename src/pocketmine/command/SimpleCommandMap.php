@@ -48,9 +48,9 @@ use pocketmine\command\defaults\MakePluginCommand;
 use pocketmine\command\defaults\MakeServerCommand;
 use pocketmine\command\defaults\MeCommand;
 use pocketmine\command\defaults\OpCommand;
-use pocketmine\command\defaults\PardonCidCommand;
 use pocketmine\command\defaults\PardonCommand;
 use pocketmine\command\defaults\PardonIpCommand;
+use pocketmine\command\defaults\PardonCidCommand;
 use pocketmine\command\defaults\ParticleCommand;
 use pocketmine\command\defaults\PingCommand;
 use pocketmine\command\defaults\PluginsCommand;
@@ -80,7 +80,6 @@ use pocketmine\command\defaults\XpCommand;
 use pocketmine\event\TranslationContainer;
 use pocketmine\Server;
 use pocketmine\utils\TextFormat;
-use Throwable;
 
 class SimpleCommandMap implements CommandMap
 {
@@ -234,7 +233,7 @@ class SimpleCommandMap implements CommandMap
         $target->timings->startTiming();
         try {
             $target->execute($sender, $sentCommandLabel, $args);
-        } catch (Throwable $e) {
+        } catch (\Throwable $e) {
             $sender->sendMessage(new TranslationContainer(TextFormat::RED . "%commands.generic.exception"));
             $this->server->getLogger()->critical($this->server->getLanguage()->translateString("pocketmine.command.exception", [$commandLine, (string)$target, $e->getMessage()]));
             $sender->getServer()->getLogger()->logException($e);

@@ -32,8 +32,6 @@ use raklib\RakLib;
 use raklib\server\RakLibServer;
 use raklib\server\ServerHandler;
 use raklib\server\ServerInstance;
-use Throwable;
-use const pocketmine\DEBUG;
 
 class RakLibInterface implements ServerInstance, AdvancedSourceInterface
 {
@@ -88,7 +86,7 @@ class RakLibInterface implements ServerInstance, AdvancedSourceInterface
 
         if ($this->rakLib->isTerminated()) {
             $this->network->unregisterInterface($this);
-            throw new Exception("RakLib Thread crashed");
+            throw new \Exception("RakLib Thread crashed");
         }
 
         return $work;
@@ -156,9 +154,9 @@ class RakLibInterface implements ServerInstance, AdvancedSourceInterface
                         $this->players[$identifier]->handleDataPacket($pk);
                     }
                 }
-            } catch (Throwable $e) {
+            } catch (\Throwable $e) {
                 $logger = $this->server->getLogger();
-                if (DEBUG > 1 and isset($pk)) {
+                if (\pocketmine\DEBUG > 1 and isset($pk)) {
                     $logger->debug("Exception in packet " . get_class($pk) . " 0x" . bin2hex($packet->buffer));
                 }
                 $logger->logException($e);

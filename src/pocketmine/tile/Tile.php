@@ -24,9 +24,7 @@
 
 namespace pocketmine\tile;
 
-use pocketmine\block\Block;
 use pocketmine\event\Timings;
-use pocketmine\event\TimingsHandler;
 use pocketmine\level\format\Chunk;
 use pocketmine\level\format\FullChunk;
 use pocketmine\level\Level;
@@ -35,7 +33,6 @@ use pocketmine\nbt\tag\CompoundTag;
 use pocketmine\nbt\tag\IntTag;
 use pocketmine\nbt\tag\StringTag;
 use pocketmine\utils\ChunkException;
-use ReflectionClass;
 
 abstract class Tile extends Position
 {
@@ -74,7 +71,7 @@ abstract class Tile extends Position
     protected $server;
     protected $timings;
 
-    /** @var TimingsHandler */
+    /** @var \pocketmine\event\TimingsHandler */
     public $tickTimer;
 
     /**
@@ -102,7 +99,7 @@ abstract class Tile extends Position
      */
     public static function registerTile($className)
     {
-        $class = new ReflectionClass($className);
+        $class = new \ReflectionClass($className);
         if (is_a($className, Tile::class, true) and !$class->isAbstract()) {
             self::$knownTiles[$class->getShortName()] = $className;
             self::$shortNames[$className] = $class->getShortName();
@@ -160,7 +157,7 @@ abstract class Tile extends Position
     }
 
     /**
-     * @return Block
+     * @return \pocketmine\block\Block
      */
     public function getBlock()
     {

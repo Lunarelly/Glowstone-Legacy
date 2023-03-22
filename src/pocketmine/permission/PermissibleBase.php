@@ -20,13 +20,10 @@
 
 namespace pocketmine\permission;
 
-use InvalidStateException;
-use LogicException;
 use pocketmine\event\Timings;
 use pocketmine\plugin\Plugin;
 use pocketmine\Server;
 use pocketmine\utils\PluginException;
-use Throwable;
 
 class PermissibleBase implements Permissible
 {
@@ -78,12 +75,12 @@ class PermissibleBase implements Permissible
     /**
      * @param bool $value
      *
-     * @throws Throwable
+     * @throws \Throwable
      */
     public function setOp($value)
     {
         if ($this->opable === null) {
-            throw new LogicException("Cannot change op value as no ServerOperator is set");
+            throw new \LogicException("Cannot change op value as no ServerOperator is set");
         } else {
             $this->opable->setOp($value);
         }
@@ -157,12 +154,12 @@ class PermissibleBase implements Permissible
     /**
      * @param PermissionAttachment $attachment
      *
-     * @throws Throwable
+     * @throws \Throwable
      */
     public function removeAttachment(PermissionAttachment $attachment)
     {
         if ($attachment === null) {
-            throw new InvalidStateException("Attachment cannot be null");
+            throw new \InvalidStateException("Attachment cannot be null");
         }
 
         if (isset($this->attachments[spl_object_hash($attachment)])) {

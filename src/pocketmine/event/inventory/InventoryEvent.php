@@ -24,7 +24,6 @@
 
 namespace pocketmine\event\inventory;
 
-use pocketmine\entity\Human;
 use pocketmine\event\Event;
 use pocketmine\inventory\Inventory;
 
@@ -48,7 +47,7 @@ abstract class InventoryEvent extends Event
     }
 
     /**
-     * @return Human[]
+     * @return \pocketmine\entity\Human[]
      */
     public function getViewers()
     {

@@ -26,7 +26,6 @@ use pocketmine\entity\Human;
 use pocketmine\entity\Item;
 use pocketmine\entity\Projectile;
 use pocketmine\entity\Vehicle;
-use pocketmine\level\Position;
 
 /**
  * Called when a entity is spawned
@@ -47,7 +46,7 @@ class EntitySpawnEvent extends EntityEvent
     }
 
     /**
-     * @return Position
+     * @return \pocketmine\level\Position
      */
     public function getPosition()
     {

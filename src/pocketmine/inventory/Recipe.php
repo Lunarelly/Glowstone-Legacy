@@ -20,14 +20,13 @@
 
 namespace pocketmine\inventory;
 
-use pocketmine\item\Item;
 use pocketmine\utils\UUID;
 
 interface Recipe
 {
 
     /**
-     * @return Item
+     * @return \pocketmine\item\Item
      */
     public function getResult();
 

@@ -31,7 +31,7 @@ class SignChangeEvent extends BlockEvent implements Cancellable
 {
     public static $handlerList = null;
 
-    /** @var Player */
+    /** @var \pocketmine\Player */
     private $player;
     /** @var string[] */
     private $lines = [];

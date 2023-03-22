@@ -24,8 +24,6 @@
 
 namespace pocketmine\event;
 
-use BadMethodCallException;
-
 abstract class Event
 {
 
@@ -53,12 +51,12 @@ abstract class Event
     /**
      * @return bool
      *
-     * @throws BadMethodCallException
+     * @throws \BadMethodCallException
      */
     public function isCancelled()
     {
         if (!($this instanceof Cancellable)) {
-            throw new BadMethodCallException("Event is not Cancellable");
+            throw new \BadMethodCallException("Event is not Cancellable");
         }
 
         /** @var Event $this */
@@ -70,12 +68,12 @@ abstract class Event
      *
      * @return bool
      *
-     * @throws BadMethodCallException
+     * @throws \BadMethodCallException
      */
     public function setCancelled($value = true)
     {
         if (!($this instanceof Cancellable)) {
-            throw new BadMethodCallException("Event is not Cancellable");
+            throw new \BadMethodCallException("Event is not Cancellable");
         }
 
         /** @var Event $this */

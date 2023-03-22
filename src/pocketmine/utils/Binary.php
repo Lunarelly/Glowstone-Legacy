@@ -32,48 +32,39 @@ class Binary
     const LITTLE_ENDIAN = 0x01;
 
 
-    public static function signByte(int $value): int
-    {
+    public static function signByte(int $value) : int{
         return $value << 56 >> 56;
     }
 
-    public static function unsignByte(int $value): int
-    {
+    public static function unsignByte(int $value) : int{
         return $value & 0xff;
     }
 
-    public static function signShort(int $value): int
-    {
+    public static function signShort(int $value) : int{
         return $value << 48 >> 48;
     }
 
-    public static function unsignShort(int $value): int
-    {
+    public static function unsignShort(int $value) : int{
         return $value & 0xffff;
     }
 
-    public static function signInt(int $value): int
-    {
+    public static function signInt(int $value) : int{
         return $value << 32 >> 32;
     }
 
-    public static function unsignInt(int $value): int
-    {
+    public static function unsignInt(int $value) : int{
         return $value & 0xffffffff;
     }
 
-    public static function flipShortEndianness(int $value): int
-    {
+    public static function flipShortEndianness(int $value) : int{
         return self::readLShort(self::writeShort($value));
     }
 
-    public static function flipIntEndianness(int $value): int
-    {
+    public static function flipIntEndianness(int $value) : int{
         return self::readLInt(self::writeInt($value));
     }
 
-    public static function flipLongEndianness(int $value): int
-    {
+    public static function flipLongEndianness(int $value) : int{
         return self::readLLong(self::writeLong($value));
     }
 

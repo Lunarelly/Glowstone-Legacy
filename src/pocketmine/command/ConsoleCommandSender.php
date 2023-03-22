@@ -22,9 +22,7 @@ namespace pocketmine\command;
 
 use pocketmine\event\TextContainer;
 use pocketmine\permission\PermissibleBase;
-use pocketmine\permission\Permission;
 use pocketmine\permission\PermissionAttachment;
-use pocketmine\permission\PermissionAttachmentInfo;
 use pocketmine\plugin\Plugin;
 use pocketmine\Server;
 use pocketmine\utils\MainLogger;
@@ -40,7 +38,7 @@ class ConsoleCommandSender implements CommandSender
     }
 
     /**
-     * @param Permission|string $name
+     * @param \pocketmine\permission\Permission|string $name
      *
      * @return bool
      */
@@ -50,7 +48,7 @@ class ConsoleCommandSender implements CommandSender
     }
 
     /**
-     * @param Permission|string $name
+     * @param \pocketmine\permission\Permission|string $name
      *
      * @return bool
      */
@@ -64,7 +62,7 @@ class ConsoleCommandSender implements CommandSender
      * @param string $name
      * @param bool $value
      *
-     * @return PermissionAttachment
+     * @return \pocketmine\permission\PermissionAttachment
      */
     public function addAttachment(Plugin $plugin, $name = null, $value = null)
     {
@@ -87,7 +85,7 @@ class ConsoleCommandSender implements CommandSender
     }
 
     /**
-     * @return PermissionAttachmentInfo[]
+     * @return \pocketmine\permission\PermissionAttachmentInfo[]
      */
     public function getEffectivePermissions()
     {
@@ -103,7 +101,7 @@ class ConsoleCommandSender implements CommandSender
     }
 
     /**
-     * @return Server
+     * @return \pocketmine\Server
      */
     public function getServer()
     {

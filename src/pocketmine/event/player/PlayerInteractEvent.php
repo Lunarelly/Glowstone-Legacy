@@ -41,7 +41,7 @@ class PlayerInteractEvent extends PlayerEvent implements Cancellable
     const PHYSICAL = 4;
 
     /**
-     * @var Block;
+     * @var \pocketmine\block\Block;
      */
     protected $blockTouched;
 
@@ -50,7 +50,7 @@ class PlayerInteractEvent extends PlayerEvent implements Cancellable
     /** @var int */
     protected $blockFace;
 
-    /** @var Item */
+    /** @var \pocketmine\item\Item */
     protected $item;
 
     protected $action;

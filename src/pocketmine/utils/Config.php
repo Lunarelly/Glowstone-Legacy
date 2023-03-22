@@ -22,8 +22,6 @@ namespace pocketmine\utils;
 
 use pocketmine\scheduler\FileWriteTask;
 use pocketmine\Server;
-use Throwable;
-use const pocketmine\DEBUG;
 
 
 /**
@@ -50,9 +48,9 @@ class Config
 
     /** @var string */
     private $file;
-    /** @var bool */
+    /** @var boolean */
     private $correct = false;
-    /** @var int */
+    /** @var integer */
     private $type = Config::DETECT;
 
     public static $formats = [
@@ -175,7 +173,7 @@ class Config
     }
 
     /**
-     * @return bool
+     * @return boolean
      */
     public function check()
     {
@@ -185,7 +183,7 @@ class Config
     /**
      * @param bool $async
      *
-     * @return bool
+     * @return boolean
      */
     public function save($async = false)
     {
@@ -216,10 +214,10 @@ class Config
                 } else {
                     file_put_contents($this->file, $content);
                 }
-            } catch (Throwable $e) {
+            } catch (\Throwable $e) {
                 $logger = Server::getInstance()->getLogger();
                 $logger->critical("Could not save Config " . $this->file . ": " . $e->getMessage());
-                if (DEBUG > 1 and $logger instanceof MainLogger) {
+                if (\pocketmine\DEBUG > 1 and $logger instanceof MainLogger) {
                     $logger->logException($e);
                 }
             }
@@ -233,7 +231,7 @@ class Config
     /**
      * @param $k
      *
-     * @return bool|mixed
+     * @return boolean|mixed
      */
     public function __get($k)
     {
@@ -252,7 +250,7 @@ class Config
     /**
      * @param $k
      *
-     * @return bool
+     * @return boolean
      */
     public function __isset($k)
     {
@@ -330,7 +328,7 @@ class Config
      * @param       $k
      * @param mixed $default
      *
-     * @return bool|mixed
+     * @return boolean|mixed
      */
     public function get($k, $default = false)
     {
@@ -405,7 +403,7 @@ class Config
      * @param      $k
      * @param bool $lowercase If set, searches Config in single-case / lowercase.
      *
-     * @return bool
+     * @return boolean
      */
     public function exists($k, $lowercase = false)
     {
@@ -448,7 +446,7 @@ class Config
      * @param $default
      * @param $data
      *
-     * @return int
+     * @return integer
      */
     private function fillDefaults($default, &$data)
     {

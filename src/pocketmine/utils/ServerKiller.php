@@ -21,7 +21,6 @@
 namespace pocketmine\utils;
 
 use pocketmine\Thread;
-use function pocketmine\kill;
 
 class ServerKiller extends Thread
 {
@@ -41,7 +40,7 @@ class ServerKiller extends Thread
         });
         if (time() - $start >= $this->time) {
             echo "\nTook too long to stop, server was killed forcefully!\n";
-            @kill(getmypid());
+            @\pocketmine\kill(getmypid());
         }
     }
 

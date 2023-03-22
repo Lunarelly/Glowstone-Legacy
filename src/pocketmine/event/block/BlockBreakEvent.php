@@ -29,10 +29,10 @@ class BlockBreakEvent extends BlockEvent implements Cancellable
 {
     public static $handlerList = null;
 
-    /** @var Player */
+    /** @var \pocketmine\Player */
     protected $player;
 
-    /** @var Item */
+    /** @var \pocketmine\item\Item */
     protected $item;
 
     /** @var bool */
@@ -86,7 +86,7 @@ class BlockBreakEvent extends BlockEvent implements Cancellable
     }
 
     /**
-     * @param bool $instaBreak
+     * @param boolean $instaBreak
      */
     public function setInstaBreak($instaBreak)
     {

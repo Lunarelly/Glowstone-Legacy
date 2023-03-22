@@ -24,7 +24,6 @@
 
 namespace pocketmine\level;
 
-use InvalidStateException;
 use pocketmine\block\Air;
 use pocketmine\block\Beetroot;
 use pocketmine\block\Block;
@@ -117,10 +116,6 @@ use pocketmine\utils\LevelException;
 use pocketmine\utils\MainLogger;
 use pocketmine\utils\Random;
 use pocketmine\utils\ReversePriorityQueue;
-use SplFixedArray;
-use SplPriorityQueue;
-use SplQueue;
-use Throwable;
 
 #include <rules/Level.h>
 
@@ -236,7 +231,7 @@ class Level implements ChunkManager, Metadatable
     /** @var Vector3 */
     private $temporalVector;
 
-    /** @var SplFixedArray */
+    /** @var \SplFixedArray */
     private $blockStates;
 
     public $sleepTicks = 0;
@@ -373,7 +368,7 @@ class Level implements ChunkManager, Metadatable
         if ($loader->getLoaderId() === 0 or $loader->getLoaderId() === null or $loader->getLoaderId() === null) {
             return self::$chunkLoaderCounter++;
         } else {
-            throw new InvalidStateException("ChunkLoader has a loader id already assigned: " . $loader->getLoaderId());
+            throw new \InvalidStateException("ChunkLoader has a loader id already assigned: " . $loader->getLoaderId());
         }
     }
 
@@ -385,7 +380,7 @@ class Level implements ChunkManager, Metadatable
      * @param string $path
      * @param string $provider Class that extends LevelProvider
      *
-     * @throws Throwable
+     * @throws \Throwable
      */
     public function __construct(Server $server, $name, $path, $provider)
     {
@@ -410,7 +405,7 @@ class Level implements ChunkManager, Metadatable
 
         $this->folderName = $name;
         $this->updateQueue = new ReversePriorityQueue();
-        $this->updateQueue->setExtractFlags(SplPriorityQueue::EXTR_BOTH);
+        $this->updateQueue->setExtractFlags(\SplPriorityQueue::EXTR_BOTH);
         $this->time = (int)$this->provider->getTime();
 
         $this->chunkTickRadius = min($this->server->getViewDistance(), max(1, (int)$this->server->getProperty("chunk-ticking.tick-radius", 4)));
@@ -937,7 +932,7 @@ class Level implements ChunkManager, Metadatable
 
     public function sendBlockExtraData($x, $y, $z, $id, $data, array $targets = null)
     {
-        $pk = new LevelEventPacket();
+        $pk = new LevelEventPacket;
         $pk->evid = LevelEventPacket::EVENT_SET_DATA;
         $pk->x = $x + 0.5;
         $pk->y = $y + 0.5;
@@ -1273,7 +1268,7 @@ class Level implements ChunkManager, Metadatable
     /**
      * @param Entity $entity
      * @param AxisAlignedBB $bb
-     * @param bool $entities
+     * @param boolean $entities
      *
      * @return AxisAlignedBB[]
      */
@@ -1411,7 +1406,7 @@ class Level implements ChunkManager, Metadatable
      * Gets the Block object on the Vector3 location
      *
      * @param Vector3 $pos
-     * @param bool $cached
+     * @param boolean $cached
      *
      * @return Block
      */
@@ -1450,8 +1445,8 @@ class Level implements ChunkManager, Metadatable
 
     public function updateBlockLight($x, $y, $z)
     {
-        $lightPropagationQueue = new SplQueue();
-        $lightRemovalQueue = new SplQueue();
+        $lightPropagationQueue = new \SplQueue();
+        $lightRemovalQueue = new \SplQueue();
         $visited = [];
         $removalVisited = [];
 
@@ -1501,7 +1496,7 @@ class Level implements ChunkManager, Metadatable
         }
     }
 
-    private function computeRemoveBlockLight($x, $y, $z, $currentLight, SplQueue $queue, SplQueue $spreadQueue, array &$visited, array &$spreadVisited)
+    private function computeRemoveBlockLight($x, $y, $z, $currentLight, \SplQueue $queue, \SplQueue $spreadQueue, array &$visited, array &$spreadVisited)
     {
         $current = $this->getBlockLightAt($x, $y, $z);
 
@@ -1522,7 +1517,7 @@ class Level implements ChunkManager, Metadatable
         }
     }
 
-    private function computeSpreadBlockLight($x, $y, $z, $currentLight, SplQueue $queue, array &$visited)
+    private function computeSpreadBlockLight($x, $y, $z, $currentLight, \SplQueue $queue, array &$visited)
     {
         $current = $this->getBlockLightAt($x, $y, $z);
 
@@ -1655,7 +1650,7 @@ class Level implements ChunkManager, Metadatable
      * @param Player $player
      * @param bool $createParticles
      *
-     * @return bool
+     * @return boolean
      */
     public function useBreakOn(Vector3 $vector, Item &$item = null, Player $player = null, $createParticles = false)
     {
@@ -1824,7 +1819,7 @@ class Level implements ChunkManager, Metadatable
      * @param float $fz default 0.0
      * @param Player $player default null
      *
-     * @return bool
+     * @return boolean
      */
     public function useItemOn(Vector3 $vector, Item &$item, $face, $fx = 0.0, $fy = 0.0, $fz = 0.0, Player $player = null)
     {
@@ -2885,7 +2880,7 @@ class Level implements ChunkManager, Metadatable
         $chunk = $this->provider->getChunk($x, $z, $generate);
         if ($chunk === null) {
             if ($generate) {
-                throw new InvalidStateException("Could not create new Chunk");
+                throw new \InvalidStateException("Could not create new Chunk");
             }
             return false;
         }
@@ -2999,7 +2994,7 @@ class Level implements ChunkManager, Metadatable
                 }
             }
             $this->provider->unloadChunk($x, $z, $safe);
-        } catch (Throwable $e) {
+        } catch (\Throwable $e) {
             $logger = $this->server->getLogger();
             $logger->error($this->server->getLanguage()->translateString("pocketmine.level.chunkUnloadError", [$e->getMessage()]));
             if ($logger instanceof MainLogger) {

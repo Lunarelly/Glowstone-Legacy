@@ -22,8 +22,6 @@ namespace pocketmine\event;
 
 
 use InvalidArgumentException;
-use function constant;
-use function defined;
 
 /**
  * List of event priorities
@@ -83,12 +81,12 @@ abstract class EventPriority
      *
      * @throws InvalidArgumentException
      */
-    public static function fromString(string $name): int
+    public static function fromString(string $name) : int
     {
         $name = strtoupper($name);
         $const = self::class . "::" . $name;
-        if ($name !== "ALL" and defined($const)) {
-            return constant($const);
+        if($name !== "ALL" and \defined($const)){
+            return \constant($const);
         }
 
         throw new InvalidArgumentException("Unable to resolve priority \"$name\"");

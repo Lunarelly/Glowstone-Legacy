@@ -32,11 +32,11 @@ class CraftItemEvent extends Event implements Cancellable
     private $input = [];
     /** @var Recipe */
     private $recipe;
-    /** @var Player */
+    /** @var \pocketmine\Player */
     private $player;
 
     /**
-     * @param Player $player
+     * @param \pocketmine\Player $player
      * @param Item[] $input
      * @param Recipe $recipe
      */
@@ -68,7 +68,7 @@ class CraftItemEvent extends Event implements Cancellable
     }
 
     /**
-     * @return Player
+     * @return \pocketmine\Player
      */
     public function getPlayer()
     {

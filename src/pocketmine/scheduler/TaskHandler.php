@@ -21,7 +21,6 @@
 namespace pocketmine\scheduler;
 
 use pocketmine\event\Timings;
-use pocketmine\event\TimingsHandler;
 
 class TaskHandler
 {
@@ -44,7 +43,7 @@ class TaskHandler
     /** @var bool */
     protected $cancelled = false;
 
-    /** @var TimingsHandler */
+    /** @var \pocketmine\event\TimingsHandler */
     public $timings;
 
     public $timingName = null;

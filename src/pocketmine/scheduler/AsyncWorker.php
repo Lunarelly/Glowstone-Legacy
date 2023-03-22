@@ -21,8 +21,6 @@
 namespace pocketmine\scheduler;
 
 use pocketmine\Worker;
-use ThreadedLogger;
-use Throwable;
 
 class AsyncWorker extends Worker
 {
@@ -30,7 +28,7 @@ class AsyncWorker extends Worker
     private $logger;
     private $id;
 
-    public function __construct(ThreadedLogger $logger, $id)
+    public function __construct(\ThreadedLogger $logger, $id)
     {
         $this->logger = $logger;
         $this->id = $id;
@@ -46,7 +44,7 @@ class AsyncWorker extends Worker
         $store = [];
     }
 
-    public function handleException(Throwable $e)
+    public function handleException(\Throwable $e)
     {
         $this->logger->logException($e);
     }

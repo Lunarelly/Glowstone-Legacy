@@ -34,7 +34,6 @@ use pocketmine\nbt\tag\LongTag;
 use pocketmine\Player;
 use pocketmine\utils\Binary;
 use pocketmine\utils\BinaryStream;
-use Throwable;
 
 class Chunk extends BaseChunk
 {
@@ -190,7 +189,7 @@ class Chunk extends BaseChunk
             }
 
             return new Chunk($provider instanceof LevelProvider ? $provider : Anvil::class, $chunk->Level);
-        } catch (Throwable $e) {
+        } catch (\Throwable $e) {
             return null;
         }
     }
@@ -214,7 +213,7 @@ class Chunk extends BaseChunk
             }
 
             return new Chunk($provider instanceof LevelProvider ? $provider : Anvil::class, $chunk->Level);
-        } catch (Throwable $e) {
+        } catch (\Throwable $e) {
             return null;
         }
     }
@@ -375,7 +374,7 @@ class Chunk extends BaseChunk
             $chunk->nbt->LightPopulated = new ByteTag("LightPopulated", 0);
 
             return $chunk;
-        } catch (Throwable $e) {
+        } catch (\Throwable $e) {
             return null;
         }
     }

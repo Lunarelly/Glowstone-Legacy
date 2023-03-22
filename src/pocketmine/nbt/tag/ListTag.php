@@ -20,14 +20,12 @@
 
 namespace pocketmine\nbt\tag;
 
-use ArrayAccess;
-use Countable;
 use pocketmine\nbt\NBT;
 use pocketmine\nbt\tag\ListTag as TagEnum;
 
 #include <rules/NBT.h>
 
-class ListTag extends NamedTag implements ArrayAccess, Countable
+class ListTag extends NamedTag implements \ArrayAccess, \Countable
 {
 
     private $tagType;
@@ -72,7 +70,7 @@ class ListTag extends NamedTag implements ArrayAccess, Countable
     public function offsetGet($offset)
     {
         if (isset($this->{$offset}) and $this->{$offset} instanceof Tag) {
-            if ($this->{$offset} instanceof ArrayAccess) {
+            if ($this->{$offset} instanceof \ArrayAccess) {
                 return $this->{$offset};
             } else {
                 return $this->{$offset}->getValue();
@@ -103,7 +101,7 @@ class ListTag extends NamedTag implements ArrayAccess, Countable
                 return $i;
             }
             if ($mode === COUNT_RECURSIVE) {
-                if ($this->{$i} instanceof Countable) {
+                if ($this->{$i} instanceof \Countable) {
                     $i += count($this->{$i});
                 }
             }

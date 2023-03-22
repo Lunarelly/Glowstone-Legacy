@@ -20,26 +20,23 @@
 
 namespace pocketmine\plugin;
 
-use AttachableLogger;
-use LoggerAttachment;
 use LogLevel;
 use pocketmine\Server;
-use Throwable;
 
-class PluginLogger implements AttachableLogger
+class PluginLogger implements \AttachableLogger
 {
 
     private $pluginName;
 
-    /** @var LoggerAttachment[] */
+    /** @var \LoggerAttachment[] */
     private $attachments = [];
 
-    public function addAttachment(LoggerAttachment $attachment)
+    public function addAttachment(\LoggerAttachment $attachment)
     {
         $this->attachments[spl_object_hash($attachment)] = $attachment;
     }
 
-    public function removeAttachment(LoggerAttachment $attachment)
+    public function removeAttachment(\LoggerAttachment $attachment)
     {
         unset($this->attachments[spl_object_hash($attachment)]);
     }
@@ -103,7 +100,7 @@ class PluginLogger implements AttachableLogger
         $this->log(LogLevel::DEBUG, $message);
     }
 
-    public function logException(Throwable $e, $trace = null)
+    public function logException(\Throwable $e, $trace = null)
     {
         Server::getInstance()->getLogger()->logException($e, $trace);
     }

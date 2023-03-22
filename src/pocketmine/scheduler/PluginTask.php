@@ -42,7 +42,7 @@ abstract class PluginTask extends Task
     /**
      * @return Plugin
      */
-    final public function getOwner()
+    public final function getOwner()
     {
         return $this->owner;
     }

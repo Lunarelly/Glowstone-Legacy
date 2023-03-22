@@ -25,8 +25,6 @@ use pocketmine\command\CommandSender;
 use pocketmine\command\PluginIdentifiableCommand;
 use pocketmine\Server;
 use pocketmine\utils\Config;
-use RecursiveDirectoryIterator;
-use RecursiveIteratorIterator;
 
 abstract class PluginBase implements Plugin
 {
@@ -34,7 +32,7 @@ abstract class PluginBase implements Plugin
     /** @var PluginLoader */
     private $loader;
 
-    /** @var Server */
+    /** @var \pocketmine\Server */
     private $server;
 
     /** @var bool */
@@ -77,7 +75,7 @@ abstract class PluginBase implements Plugin
     /**
      * @return bool
      */
-    final public function isEnabled()
+    public final function isEnabled()
     {
         return $this->isEnabled === true;
     }
@@ -85,7 +83,7 @@ abstract class PluginBase implements Plugin
     /**
      * @param bool $boolean
      */
-    final public function setEnabled($boolean = true)
+    public final function setEnabled($boolean = true)
     {
         if ($this->isEnabled !== $boolean) {
             $this->isEnabled = $boolean;
@@ -100,22 +98,22 @@ abstract class PluginBase implements Plugin
     /**
      * @return bool
      */
-    final public function isDisabled()
+    public final function isDisabled()
     {
         return $this->isEnabled === false;
     }
 
-    final public function getDataFolder()
+    public final function getDataFolder()
     {
         return $this->dataFolder;
     }
 
-    final public function getDescription()
+    public final function getDescription()
     {
         return $this->description;
     }
 
-    final public function init(PluginLoader $loader, Server $server, PluginDescription $description, $dataFolder, $file)
+    public final function init(PluginLoader $loader, Server $server, PluginDescription $description, $dataFolder, $file)
     {
         if ($this->initialized === false) {
             $this->initialized = true;
@@ -140,7 +138,7 @@ abstract class PluginBase implements Plugin
     /**
      * @return bool
      */
-    final public function isInitialized()
+    public final function isInitialized()
     {
         return $this->initialized;
     }
@@ -244,7 +242,7 @@ abstract class PluginBase implements Plugin
     {
         $resources = [];
         if (is_dir($this->file . "resources/")) {
-            foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($this->file . "resources/")) as $resource) {
+            foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->file . "resources/")) as $resource) {
                 $resources[] = $resource;
             }
         }
@@ -290,7 +288,7 @@ abstract class PluginBase implements Plugin
     /**
      * @return Server
      */
-    final public function getServer()
+    public final function getServer()
     {
         return $this->server;
     }
@@ -298,7 +296,7 @@ abstract class PluginBase implements Plugin
     /**
      * @return string
      */
-    final public function getName()
+    public final function getName()
     {
         return $this->description->getName();
     }
@@ -306,7 +304,7 @@ abstract class PluginBase implements Plugin
     /**
      * @return string
      */
-    final public function getFullName()
+    public final function getFullName()
     {
         return $this->description->getFullName();
     }
