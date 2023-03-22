@@ -175,14 +175,14 @@ use SplObjectStorage;
 class Player extends Human implements CommandSender, InventoryHolder, ChunkLoader, IPlayer
 {
 
-    public const SURVIVAL = 0;
-    public const CREATIVE = 1;
-    public const ADVENTURE = 2;
-    public const SPECTATOR = 3;
-    public const VIEW = Player::SPECTATOR;
+    const SURVIVAL = 0;
+    const CREATIVE = 1;
+    const ADVENTURE = 2;
+    const SPECTATOR = 3;
+    const VIEW = Player::SPECTATOR;
 
-    public const SURVIVAL_SLOTS = 36;
-    public const CREATIVE_SLOTS = 112;
+    const SURVIVAL_SLOTS = 36;
+    const CREATIVE_SLOTS = 112;
 
     /** @var SourceInterface */
     protected $interface;
@@ -4149,7 +4149,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                     $pk->message = $reason;
                     $this->directDataPacket($pk);
                 }
-            } elseif ($reason == "Change Server") {
+            } elseif ($reason == "Changing server") {
                 $notify = false;
                 $this->server->despawnEntitiesForPlayer($this);
             }
