@@ -175,7 +175,7 @@ class RakLibInterface implements ServerInstance, AdvancedSourceInterface
     {
         if (strlen($packet) > 2 && substr($packet, 0, 2) === "\xfe\xfd" && $this->server->getDefaultSocket() !== false) {
             $offset = 2;
-            $packetType = ord($packet{$offset++});
+            $packetType = ord($packet[$offset++]);
             $sessionID = Binary::readInt(substr($packet, $offset, 4));
             $offset += 4;
             $payload = substr($packet, $offset);

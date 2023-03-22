@@ -152,7 +152,7 @@ class Network
                     return;
                 }
                 $offset += $pkLen;
-                $pid = ord($buf{0});
+                $pid = ord($buf[0]);
                 $originBuf = $buf;
                 $buf = substr($buf, 1);
                 if (($pk = $this->getPacket($pid)) !== null) {

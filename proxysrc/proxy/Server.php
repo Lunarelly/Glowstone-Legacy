@@ -318,7 +318,7 @@ class Server
 
     private function getProxyPacket($buffer)
     {
-        $pid = ord($buffer{0});
+        $pid = ord($buffer[0]);
         if (($data = $this->getNetwork()->getProxyPacket($pid)) === null) {
             return null;
         }

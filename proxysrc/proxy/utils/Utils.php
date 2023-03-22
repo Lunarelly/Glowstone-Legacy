@@ -38,7 +38,7 @@ class Utils
         }
 
         $hex = bin2hex($data);
-        return substr($hex, 0, 8) . "-" . substr($hex, 8, 4) . "-" . hexdec($version) . substr($hex, 13, 3) . "-" . $fixed{0} . substr($hex, 17, 3) . "-" . substr($hex, 20, 12);
+        return substr($hex, 0, 8) . "-" . substr($hex, 8, 4) . "-" . hexdec($version) . substr($hex, 13, 3) . "-" . $fixed[0] . substr($hex, 17, 3) . "-" . substr($hex, 20, 12);
     }
 
     public static function getOS($recalculate = false)
@@ -262,7 +262,7 @@ class Utils
         $secureValue = "";
         $rounds = 0;
         $drop = 0;
-        while (!isset($output{$length - 1})) {
+        while (!isset($output[$length - 1])) {
             $weakEntropy = [
                 is_array($startEntropy) ? implode($startEntropy) : $startEntropy,
                 __DIR__,
@@ -318,7 +318,7 @@ class Utils
                     is_array($startEntropy) ? hash("sha512", $startEntropy[($rounds + $drop) % count($startEntropy)], true) : hash("sha512", $startEntropy, true),
                     $systemRandom,
                     function_exists("openssl_random_pseudo_bytes") ? openssl_random_pseudo_bytes(64) : str_repeat("\x00", 64),
-                    function_exists("mcrypt_create_iv") ? mcrypt_create_iv(64, MCRYPT_DEV_URANDOM) : str_repeat("\x00", 64),
+                    str_repeat("\x00", 64),
                     $value,
                 ];
                 $strongEntropy = array_pop($strongEntropyValues);
@@ -328,7 +328,7 @@ class Utils
                 $value = "";
                 $bitcnt = 0;
                 for ($j = 0; $j < 64; ++$j) {
-                    $a = ord($strongEntropy{$j});
+                    $a = ord($strongEntropy[$j]);
                     for ($i = 0; $i < 8; $i += 2) {
                         $b = ($a & (1 << $i)) > 0 ? 1 : 0;
                         if ($b != (($a & (1 << ($i + 1))) > 0 ? 1 : 0)) {

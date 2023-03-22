@@ -153,21 +153,21 @@ class ProxySocket
         if ($buffer === false) {
             return false;
         }
-        $packetType = ord($buffer{0});
+        $packetType = ord($buffer[0]);
         $buffer = substr($buffer, 1);
         if ($packetType == Server::PLAYER_PACKET_ID) {
             $id = unpack('N', substr($buffer, 0, 4));
             $id = $id[1];
             $buffer = substr($buffer, 4);
-            $type = ord($buffer{0});
+            $type = ord($buffer[0]);
             $buffer = substr($buffer, 1);
             $this->server->checkPacket($id, $buffer, $type);
         } else if ($packetType == Server::SYSTEM_PACKET_ID) {
             $offset = 0;
-            $id = ord($buffer{$offset});
+            $id = ord($buffer[$offset]);
             $offset++;
             if ($id = RakLib::PACKET_RAW) {
-                $len = ord($buffer{$offset++});
+                $len = ord($buffer[$offset++]);
                 $address = substr($buffer, $offset, $len);
                 $offset += $len;
                 $port = Binary::readShort(substr($buffer, $offset, 2));
@@ -177,7 +177,7 @@ class ProxySocket
             }
         } else if ($packetType == Server::SYSTEM_DATA_PACKET_ID) {
             $offset = 0;
-            $id = ord($buffer{$offset});
+            $id = ord($buffer[$offset]);
             $offset++;
             if ($id == 0x02) {
                 $len = unpack('N', substr($buffer, $offset, 4))[1];
