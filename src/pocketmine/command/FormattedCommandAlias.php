@@ -20,10 +20,12 @@
 
 namespace pocketmine\command;
 
+use InvalidArgumentException;
 use pocketmine\event\TranslationContainer;
 use pocketmine\Server;
 use pocketmine\utils\MainLogger;
 use pocketmine\utils\TextFormat;
+use Throwable;
 
 class FormattedCommandAlias extends Command
 {
@@ -48,8 +50,8 @@ class FormattedCommandAlias extends Command
         foreach ($this->formatStrings as $formatString) {
             try {
                 $commands[] = $this->buildCommand($formatString, $args);
-            } catch (\Throwable $e) {
-                if ($e instanceof \InvalidArgumentException) {
+            } catch (Throwable $e) {
+                if ($e instanceof InvalidArgumentException) {
                     $sender->sendMessage(TextFormat::RED . $e->getMessage());
                 } else {
                     $sender->sendMessage(new TranslationContainer(TextFormat::RED . "%commands.generic.exception"));
@@ -75,7 +77,7 @@ class FormattedCommandAlias extends Command
      * @param array $args
      *
      * @return string
-     * @throws \InvalidArgumentException
+     * @throws InvalidArgumentException
      */
     private function buildCommand($formatString, array $args)
     {
@@ -104,13 +106,13 @@ class FormattedCommandAlias extends Command
             }
 
             if ($argStart === $index) {
-                throw new \InvalidArgumentException("Invalid replacement token");
+                throw new InvalidArgumentException("Invalid replacement token");
             }
 
             $position = intval(substr($formatString, $argStart, $index));
 
             if ($position === 0) {
-                throw new \InvalidArgumentException("Invalid replacement token");
+                throw new InvalidArgumentException("Invalid replacement token");
             }
 
             --$position;
@@ -125,7 +127,7 @@ class FormattedCommandAlias extends Command
             $end = $index;
 
             if ($required and $position >= count($args)) {
-                throw new \InvalidArgumentException("Missing required argument " . ($position + 1));
+                throw new InvalidArgumentException("Missing required argument " . ($position + 1));
             }
 
             $replacement = "";

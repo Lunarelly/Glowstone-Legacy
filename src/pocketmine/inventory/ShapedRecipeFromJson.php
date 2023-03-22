@@ -20,6 +20,8 @@
 
 namespace pocketmine\inventory;
 
+use Exception;
+use InvalidStateException;
 use pocketmine\item\Item;
 use pocketmine\math\Vector2;
 use pocketmine\Server;
@@ -45,13 +47,13 @@ class ShapedRecipeFromJson extends ShapedRecipe
      * @param int $height
      * @param int $width
      *
-     * @throws \Exception
+     * @throws Exception
      */
     public function __construct(Item $result, $height, $width)
     {
         for ($h = 0; $h < $height; $h++) {
             if ($width === 0 or $width > 3) {
-                throw new \InvalidStateException("Crafting rows should be 1, 2, 3 wide, not $width");
+                throw new InvalidStateException("Crafting rows should be 1, 2, 3 wide, not $width");
             }
             $this->ingredients[] = array_fill(0, $width, null);
         }
@@ -82,7 +84,7 @@ class ShapedRecipeFromJson extends ShapedRecipe
     public function setId(UUID $id)
     {
         if ($this->id !== null) {
-            throw new \InvalidStateException("Id is already set");
+            throw new InvalidStateException("Id is already set");
         }
 
         $this->id = $id;
@@ -99,12 +101,12 @@ class ShapedRecipeFromJson extends ShapedRecipe
      * @param Item $item
      *
      * @return $this
-     * @throws \Exception
+     * @throws Exception
      */
     public function setIngredient($key, Item $item)
     {
         if (!array_key_exists($key, $this->shape)) {
-            throw new \Exception("Symbol does not appear in the shape: " . $key);
+            throw new Exception("Symbol does not appear in the shape: " . $key);
         }
 
         $this->fixRecipe($key, $item);

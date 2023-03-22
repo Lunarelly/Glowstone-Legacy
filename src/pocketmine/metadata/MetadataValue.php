@@ -21,15 +21,16 @@
 namespace pocketmine\metadata;
 
 use pocketmine\plugin\Plugin;
+use WeakRef;
 
 abstract class MetadataValue
 {
-    /** @var \WeakRef<Plugin> */
+    /** @var WeakRef<Plugin> */
     protected $owningPlugin;
 
     protected function __construct(Plugin $owningPlugin)
     {
-        $this->owningPlugin = new \WeakRef($owningPlugin);
+        $this->owningPlugin = new WeakRef($owningPlugin);
     }
 
     /**
@@ -45,11 +46,11 @@ abstract class MetadataValue
      *
      * @return mixed
      */
-    public abstract function value();
+    abstract public function value();
 
     /**
      * Invalidates this metadata item, forcing it to recompute when next
      * accessed.
      */
-    public abstract function invalidate();
+    abstract public function invalidate();
 }

@@ -20,14 +20,18 @@
 
 namespace pocketmine\utils;
 
+use InvalidStateException;
+use Iterator;
+use OutOfBoundsException;
 use pocketmine\block\Block;
 use pocketmine\level\Level;
 use pocketmine\math\Vector3;
+use SplFixedArray;
 
 /**
  * This class performs ray tracing and iterates along blocks on a line
  */
-class BlockIterator implements \Iterator
+class BlockIterator implements Iterator
 {
 
     /** @var Level */
@@ -38,7 +42,7 @@ class BlockIterator implements \Iterator
 
     private $end = false;
 
-    /** @var \SplFixedArray<Block>[3] */
+    /** @var SplFixedArray<Block>[3] */
     private $blockQueue;
     private $currentBlock = 0;
     /** @var Block */
@@ -60,7 +64,7 @@ class BlockIterator implements \Iterator
     {
         $this->level = $level;
         $this->maxDistance = (int)$maxDistance;
-        $this->blockQueue = new \SplFixedArray(3);
+        $this->blockQueue = new SplFixedArray(3);
 
         $startClone = new Vector3($start->x, $start->y, $start->z);
         $startClone->y += $yOffset;
@@ -167,7 +171,7 @@ class BlockIterator implements \Iterator
         }
 
         if (!$startBlockFound) {
-            throw new \InvalidStateException("Start block missed in BlockIterator");
+            throw new InvalidStateException("Start block missed in BlockIterator");
         }
 
         $this->maxDistanceInt = round($maxDistance / (sqrt($mainDirection ** 2 + $secondDirection ** 2 + $thirdDirection ** 2) / $mainDirection));
@@ -233,7 +237,7 @@ class BlockIterator implements \Iterator
         $this->scan();
 
         if ($this->currentBlock <= -1) {
-            throw new \OutOfBoundsException;
+            throw new OutOfBoundsException();
         } else {
             $this->currentBlockObject = $this->blockQueue[$this->currentBlock--];
         }
@@ -242,19 +246,19 @@ class BlockIterator implements \Iterator
     /**
      * @return Block
      *
-     * @throws \OutOfBoundsException
+     * @throws OutOfBoundsException
      */
     public function current()
     {
         if ($this->currentBlockObject === null) {
-            throw new \OutOfBoundsException;
+            throw new OutOfBoundsException();
         }
         return $this->currentBlockObject;
     }
 
     public function rewind()
     {
-        throw new \InvalidStateException("BlockIterator doesn't support rewind()");
+        throw new InvalidStateException("BlockIterator doesn't support rewind()");
     }
 
     public function key()

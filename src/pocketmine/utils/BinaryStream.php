@@ -22,8 +22,9 @@ namespace pocketmine\utils;
 #ifndef COMPILE
 #endif
 use pocketmine\item\Item;
+use stdClass;
 
-class BinaryStream extends \stdClass
+class BinaryStream extends stdClass
 {
     public $offset;
     public $buffer;

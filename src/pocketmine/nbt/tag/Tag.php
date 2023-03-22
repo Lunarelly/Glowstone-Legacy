@@ -25,8 +25,9 @@
 namespace pocketmine\nbt\tag;
 
 use pocketmine\nbt\NBT;
+use stdClass;
 
-abstract class Tag extends \stdClass
+abstract class Tag extends stdClass
 {
 
     protected $value;
@@ -36,7 +37,7 @@ abstract class Tag extends \stdClass
         return $this->value;
     }
 
-    public abstract function getType();
+    abstract public function getType();
 
     public function setValue($value)
     {

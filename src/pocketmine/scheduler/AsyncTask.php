@@ -20,14 +20,17 @@
 
 namespace pocketmine\scheduler;
 
+use Collectable;
 use pocketmine\Server;
+use Threaded;
+use Throwable;
 
 /**
  * Class used to run async tasks in other threads.
  *
  * WARNING: Do not call PocketMine-MP API methods, or save objects from/on other Threads!!
  */
-abstract class AsyncTask extends \Threaded implements \Collectable
+abstract class AsyncTask extends Threaded implements Collectable
 {
 
     /** @var AsyncWorker $worker */
@@ -68,7 +71,7 @@ abstract class AsyncTask extends \Threaded implements \Collectable
         if ($this->cancelRun !== true) {
             try {
                 $this->onRun();
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 $this->crashed = true;
                 $this->worker->handleException($e);
             }
@@ -162,7 +165,7 @@ abstract class AsyncTask extends \Threaded implements \Collectable
      *
      * @return void
      */
-    public abstract function onRun();
+    abstract public function onRun();
 
     /**
      * Actions to execute when completed (on main thread)
@@ -180,7 +183,7 @@ abstract class AsyncTask extends \Threaded implements \Collectable
     public function cleanObject()
     {
         foreach ($this as $p => $v) {
-            if (!($v instanceof \Threaded) and !in_array($p, ["isFinished", "isGarbage", "cancelRun"])) {
+            if (!($v instanceof Threaded) and !in_array($p, ["isFinished", "isGarbage", "cancelRun"])) {
                 $this->{$p} = null;
             }
         }

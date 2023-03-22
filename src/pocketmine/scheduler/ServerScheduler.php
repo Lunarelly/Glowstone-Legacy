@@ -29,6 +29,7 @@ use pocketmine\Server;
 use pocketmine\utils\MainLogger;
 use pocketmine\utils\PluginException;
 use pocketmine\utils\ReversePriorityQueue;
+use Throwable;
 
 class ServerScheduler
 {
@@ -264,7 +265,7 @@ class ServerScheduler
                 $task->timings->startTiming();
                 try {
                     $task->run($this->currentTick);
-                } catch (\Throwable $e) {
+                } catch (Throwable $e) {
                     Server::getInstance()->getLogger()->critical("Could not execute task " . $task->getTaskName() . ": " . $e->getMessage());
                     $logger = Server::getInstance()->getLogger();
                     if ($logger instanceof MainLogger) {

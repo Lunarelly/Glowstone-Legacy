@@ -38,6 +38,7 @@ use pocketmine\event\entity\EntityRegainHealthEvent;
 use pocketmine\event\entity\EntitySpawnEvent;
 use pocketmine\event\entity\EntityTeleportEvent;
 use pocketmine\event\Timings;
+use pocketmine\event\TimingsHandler;
 use pocketmine\level\format\Chunk;
 use pocketmine\level\format\FullChunk;
 use pocketmine\level\Level;
@@ -65,6 +66,7 @@ use pocketmine\network\protocol\SetEntityLinkPacket;
 use pocketmine\Player;
 use pocketmine\plugin\Plugin;
 use pocketmine\Server;
+use ReflectionClass;
 
 abstract class Entity extends Location implements Metadatable
 {
@@ -207,7 +209,7 @@ abstract class Entity extends Location implements Metadatable
 
     public $closed = false;
 
-    /** @var \pocketmine\event\TimingsHandler */
+    /** @var TimingsHandler */
     protected $timings;
     protected $isPlayer = false;
 
@@ -296,7 +298,7 @@ abstract class Entity extends Location implements Metadatable
         $this->scheduleUpdate();
 
     }
-    
+
     /**
      * @return int
      */
@@ -368,13 +370,15 @@ abstract class Entity extends Location implements Metadatable
             $attr->setValue($value ? ($attr->getValue() * 1.3) : ($attr->getValue() / 1.3));
         }
     }
-	//add proxy
-	public function isSpawned(Player $player){
-		if(isset($this->hasSpawned[$player->getId()])){
-			return true;
-		}
-		return false;
-	}
+
+    //add proxy
+    public function isSpawned(Player $player)
+    {
+        if (isset($this->hasSpawned[$player->getId()])) {
+            return true;
+        }
+        return false;
+    }
 
     /**
      * @return Effect[]
@@ -488,7 +492,7 @@ abstract class Entity extends Location implements Metadatable
 
     public static function registerEntity($className, $force = false)
     {
-        $class = new \ReflectionClass($className);
+        $class = new ReflectionClass($className);
         if (is_a($className, Entity::class, true) and !$class->isAbstract()) {
             if ($className::NETWORK_ID !== -1) {
                 self::$knownEntities[$className::NETWORK_ID] = $className;
@@ -1045,7 +1049,7 @@ abstract class Entity extends Location implements Metadatable
         //return !($this instanceof Player);
     }
 
-    public final function scheduleUpdate()
+    final public function scheduleUpdate()
     {
         $this->level->updateEntities[$this->id] = $this;
     }
@@ -1493,7 +1497,7 @@ abstract class Entity extends Location implements Metadatable
         }
 
         if ($this->getLevel()->getServer()->redstoneEnabled and !$this->isPlayer) {
-            /** @var \pocketmine\block\PressurePlate $block * */
+            /** @var PressurePlate $block * */
             foreach ($this->activatedPressurePlates as $key => $block) {
                 if (!isset($blocksaround[$key])) $block->checkActivation();
             }
@@ -1726,7 +1730,7 @@ abstract class Entity extends Location implements Metadatable
         }
 
         if ($this->getLevel()->getServer()->redstoneEnabled) {
-            /** @var \pocketmine\block\PressurePlate $block * */
+            /** @var PressurePlate $block * */
             foreach ($this->activatedPressurePlates as $key => $block) {
                 $block->checkActivation();
             }
@@ -1932,7 +1936,7 @@ abstract class Entity extends Location implements Metadatable
 
     public function __toString()
     {
-        return (new \ReflectionClass($this))->getShortName() . "(" . $this->getId() . ")";
+        return (new ReflectionClass($this))->getShortName() . "(" . $this->getId() . ")";
     }
 
 }

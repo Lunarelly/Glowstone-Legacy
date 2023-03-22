@@ -20,7 +20,9 @@
 
 namespace pocketmine\utils;
 
-class ServerException extends \RuntimeException
+use RuntimeException;
+
+class ServerException extends RuntimeException
 {
 
 }

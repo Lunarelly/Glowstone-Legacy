@@ -201,7 +201,7 @@ class PigAI
                         }
 
                         //echo ".";
-                        $pk3 = new SetEntityMotionPacket;
+                        $pk3 = new SetEntityMotionPacket();
                         $pk3->entities = [
                             [$zo->getID(), $zom['xxx'], $zom['jump'] - $downly ? 0.04 : 0, $zom['zzz']]
                         ];

@@ -20,7 +20,8 @@
 
 namespace pocketmine\network\protocol;
 
-class ClientboundMapItemDataPacket extends DataPacket {
+class ClientboundMapItemDataPacket extends DataPacket
+{
 
     const NETWORK_ID = Info::CLIENTBOUND_MAP_ITEM_DATA_PACKET;
 

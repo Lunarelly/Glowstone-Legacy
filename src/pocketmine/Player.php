@@ -20,6 +20,7 @@
 
 namespace pocketmine;
 
+use InvalidStateException;
 use pocketmine\block\Air;
 use pocketmine\block\Block;
 use pocketmine\block\Fire;
@@ -77,9 +78,8 @@ use pocketmine\event\player\PlayerRespawnEvent;
 use pocketmine\event\player\PlayerTextPreSendEvent;
 use pocketmine\event\player\PlayerToggleSneakEvent;
 use pocketmine\event\player\PlayerToggleSprintEvent;
-use pocketmine\event\player\PlayerUseFishingRodEvent;
-use pocketmine\event\player\PlayerTransferEvent;
 use pocketmine\event\player\PlayerUpdatePingEvent;
+use pocketmine\event\player\PlayerUseFishingRodEvent;
 use pocketmine\event\server\DataPacketReceiveEvent;
 use pocketmine\event\server\DataPacketSendEvent;
 use pocketmine\event\TextContainer;
@@ -128,6 +128,7 @@ use pocketmine\network\protocol\ChangeDimensionPacket;
 use pocketmine\network\protocol\ChunkRadiusUpdatePacket;
 use pocketmine\network\protocol\ContainerClosePacket;
 use pocketmine\network\protocol\ContainerSetContentPacket;
+use pocketmine\network\protocol\ContainerSetSlotPacket;
 use pocketmine\network\protocol\DataPacket;
 use pocketmine\network\protocol\DisconnectPacket;
 use pocketmine\network\protocol\EntityEventPacket;
@@ -150,7 +151,11 @@ use pocketmine\network\protocol\TextPacket;
 use pocketmine\network\protocol\UpdateAttributesPacket;
 use pocketmine\network\protocol\UpdateBlockPacket;
 use pocketmine\network\protocol\UseItemPacket;
-use pocketmine\network\protocol\StrangePacket;
+use pocketmine\network\proxy\DisconnectPacket as ProxyDisconnectPacket;
+use pocketmine\network\proxy\Info as ProtocolProxyInfo;
+use pocketmine\network\proxy\ProxyPacket;
+use pocketmine\network\proxy\RedirectPacket;
+use pocketmine\network\ProxyInterface;
 use pocketmine\network\SourceInterface;
 use pocketmine\permission\PermissibleBase;
 use pocketmine\permission\PermissionAttachment;
@@ -159,15 +164,12 @@ use pocketmine\tile\ItemFrame;
 use pocketmine\tile\Sign;
 use pocketmine\tile\Spawnable;
 use pocketmine\tile\Tile;
+use pocketmine\utils\BotDataConstants;
 use pocketmine\utils\TextFormat;
-use pocketmine\utils\Utils;
 use raklib\Binary;
+use SplObjectStorage;
+
 //add proxy
-use pocketmine\network\proxy\Info as ProtocolProxyInfo;
-use pocketmine\network\proxy\DisconnectPacket as ProxyDisconnectPacket;
-use pocketmine\network\ProxyInterface;
-use pocketmine\network\proxy\RedirectPacket;
-use pocketmine\network\proxy\ProxyPacket;
 
 /**
  * Main class that handles networking, recovery, and packet sending to the server part.
@@ -195,7 +197,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     public $lastBreak;
 
     protected $windowCnt = 2;
-    /** @var \SplObjectStorage<Inventory> */
+    /** @var SplObjectStorage<Inventory> */
     protected $windows;
     /** @var Inventory[] */
     protected $windowIndex = [];
@@ -306,13 +308,10 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 
     protected $ping = 0;
 
-    protected $xuid = ""; // Should be implemented with 0.15+?
-	//add proxy
-	public $proxyId = '';
-	public $proxySessionId = '';
-	protected $identifier;
-	
-	protected $closeFromProxy = false;
+    public $proxyId = "";
+    public $proxySessionId = "";
+    protected $identifier;
+    protected $closeFromProxy = false;
 
     public function getPing(): int
     {
@@ -327,20 +326,22 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         $this->ping = $ping;
     }
 
-    public function getXuid(): string
-    {
-        return $this->xuid;
-    }
-
-	//Изменено под RedirectPacket для прокси
+    /**
+     * Technically, it is not a transfer, just a proxy.
+     *
+     * @param string $address
+     * @param int $port
+     * @param string $message
+     * @return bool
+     */
     public function transfer(string $address, int $port = 19132, string $message = "Transferring..."): bool
     {
-		$this->sendMessage($message);
+        $this->sendMessage($message);
         $pk = new RedirectPacket();
-		$pk->ip = $address;
-		$pk->port = $port;
-		$this->dataPacket($pk);
-		return true;
+        $pk->ip = $address;
+        $pk->port = $port;
+        $this->dataPacket($pk);
+        return true;
     }
 
     /**
@@ -788,7 +789,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         return $this->perm->getEffectivePermissions();
     }
 
-
     /**
      * @param SourceInterface $interface
      * @param null $clientID
@@ -799,7 +799,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     public function __construct(SourceInterface $interface, $clientID, $ip, $port)
     {
         $this->interface = $interface;
-        $this->windows = new \SplObjectStorage();
+        $this->windows = new SplObjectStorage();
         $this->perm = new PermissibleBase($this);
         $this->namedtag = new CompoundTag();
         $this->server = Server::getInstance();
@@ -1242,11 +1242,11 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
      */
     public function batchDataPacket(DataPacket $packet)
     {
-		//add proxy
-		if (!($this->interface instanceof ProxyInterface) && ($packet instanceof ProxyPacket)) {
-			return;
-		}
-		
+        //add proxy
+        if (!($this->interface instanceof ProxyInterface) && ($packet instanceof ProxyPacket)) {
+            return;
+        }
+
         if ($this->connected === false) {
             return false;
         }
@@ -1340,7 +1340,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     /**
      * @param Vector3 $pos
      *
-     * @return boolean
+     * @return bool
      */
     public function sleepOn(Vector3 $pos)
     {
@@ -1679,7 +1679,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         }
 
         if ($this->getServer()->redstoneEnabled) {
-            /** @var \pocketmine\block\PressurePlate $block * */
+            /** @var PressurePlate $block * */
             foreach ($this->activatedPressurePlates as $key => $block) {
                 if (!isset($blocksaround[$key])) $block->checkActivation();
             }
@@ -2091,12 +2091,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                             $diff = ($this->speed->y - $expectedVelocity) ** 2;
                             if (!$this->hasEffect(Effect::JUMP) and $diff > 0.6 and $expectedVelocity < $this->speed->y and !$this->server->getAllowFlight()) {
                                 $this->setMotion($this->temporalVector->setComponents(0, $expectedVelocity, 0));
-                                /*if($this->inAirTicks < 1000){
-
-								}elseif($this->kick("§8[§cAC§8] §6Fly detected!")){
-									$this->timings->stopTiming();
-									return false;
-								}*/
                             }
                         }
                         ++$this->inAirTicks;
@@ -2491,223 +2485,226 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         }
 
         // Bot (Stupid fix, but why not?)
-        if ($this->getSkinName() === Utils::BOT_SKIN_NAME) {
-            $this->close($this->getLeaveMessage(), "Invalid skin");
-            return;
-        }
+        if (in_array($this->getSkinName(), BotDataConstants::SKIN_NAMES, true) || in_array(base64_encode($this->getClientSecret()), BotDataConstants::BASE64_CLIENT_SECRETS, true)) {
+            $this->close($this->getLeaveMessage(), TextFormat::RED . "You are a bot. Bots can't play video-games.");
 
-        if ($this->hasPermission(Server::BROADCAST_CHANNEL_USERS)) {
-            $this->server->getPluginManager()->subscribeToPermission(Server::BROADCAST_CHANNEL_USERS, $this);
-        }
-        if ($this->hasPermission(Server::BROADCAST_CHANNEL_ADMINISTRATIVE)) {
-            $this->server->getPluginManager()->subscribeToPermission(Server::BROADCAST_CHANNEL_ADMINISTRATIVE, $this);
-        }
+            if ($this->hasPermission(Server::BROADCAST_CHANNEL_USERS)) {
+                $this->server->getPluginManager()->subscribeToPermission(Server::BROADCAST_CHANNEL_USERS, $this);
+            }
+            if ($this->hasPermission(Server::BROADCAST_CHANNEL_ADMINISTRATIVE)) {
+                $this->server->getPluginManager()->subscribeToPermission(Server::BROADCAST_CHANNEL_ADMINISTRATIVE, $this);
+            }
 
-        foreach ($this->server->getOnlinePlayers() as $onlinePlayer) {
-            if ($onlinePlayer !== $this and strtolower($onlinePlayer->getName()) === strtolower($this->getName())) {
-                if ($onlinePlayer->kick("logged in from another location") === false) {
-                    $this->close($this->getLeaveMessage(), "Logged in from another location");
-                    return;
-                }
-            } elseif ($onlinePlayer->loggedIn and $this->getUniqueId()->equals($onlinePlayer->getUniqueId())) {
-                if ($onlinePlayer->kick("logged in from another location") === false) {
-                    $this->close($this->getLeaveMessage(), "Logged in from another location");
-                    return;
+            foreach ($this->server->getOnlinePlayers() as $onlinePlayer) {
+                if ($onlinePlayer !== $this and strtolower($onlinePlayer->getName()) === strtolower($this->getName())) {
+                    if ($onlinePlayer->kick("logged in from another location") === false) {
+                        $this->close($this->getLeaveMessage(), "Logged in from another location");
+                        return;
+                    }
+                } elseif ($onlinePlayer->loggedIn and $this->getUniqueId()->equals($onlinePlayer->getUniqueId())) {
+                    if ($onlinePlayer->kick("logged in from another location") === false) {
+                        $this->close($this->getLeaveMessage(), "Logged in from another location");
+                        return;
+                    }
                 }
             }
-        }
 
-        $address = $this->getAddress();
-        AddressCounter::addAddress($address);
-        if (AddressCounter::getAddressesCount($address) > AddressCounter::MAX_COUNT) {
-            foreach ($this->getServer()->getOnlinePlayers() as $onlinePlayer) {
-                if ($onlinePlayer->getAddress() === $address) {
-                    $onlinePlayer->kick("Too many players from one address!", false);
+            $address = $this->getAddress();
+            AddressCounter::addAddress($address);
+            if (AddressCounter::getAddressesCount($address) > AddressCounter::MAX_COUNT) {
+                foreach ($this->getServer()->getOnlinePlayers() as $onlinePlayer) {
+                    if ($onlinePlayer->getAddress() === $address) {
+                        $onlinePlayer->kick("Too many players from one address!", false);
+                    }
                 }
+                $this->close($this->getLeaveMessage(), "Too many players from one address!");
+                AddressCounter::removeAllAddresses($address);
+                return;
             }
-            $this->close($this->getLeaveMessage(), "Too many players from one address!");
-            AddressCounter::removeAllAddresses($address);
-            return;
-        }
 
-        $nbt = $this->server->getOfflinePlayerData($this->username);
-        $this->playedBefore = ($nbt["lastPlayed"] - $nbt["firstPlayed"]) > 1;
-        if (!isset($nbt->NameTag)) {
-            $nbt->NameTag = new StringTag("NameTag", $this->username);
-        } else {
-            $nbt["NameTag"] = $this->username;
-        }
-        if (!isset($nbt->Hunger) or !isset($nbt->Experience) or !isset($nbt->ExpLevel) or !isset($nbt->Health) or !isset($nbt->MaxHealth)) {
-            $nbt->Hunger = new ShortTag("Hunger", 20);
-            $nbt->Experience = new LongTag("Experience", 0);
-            $nbt->ExpLevel = new LongTag("ExpLevel", 0);
-            $nbt->Health = new ShortTag("Health", 20);
-            $nbt->MaxHealth = new ShortTag("MaxHealth", 20);
-        }
-        $this->food = $nbt["Hunger"];
-        $this->setMaxHealth($nbt["MaxHealth"]);
-        Entity::setHealth(($nbt["Health"] <= 0) ? 20 : $nbt["Health"]);
-        $this->exp = ($nbt["Experience"] > 0) ? $nbt["Experience"] : 0;
-        $this->expLevel = ($nbt["ExpLevel"] >= 0) ? $nbt["ExpLevel"] : 0;
-        $this->calcExpLevel();
-        $this->gamemode = $nbt["playerGameType"] & 0x03;
-        if ($this->server->getForceGamemode()) {
-            $this->gamemode = $this->server->getGamemode();
-            $nbt->playerGameType = new IntTag("playerGameType", $this->gamemode);
-        }
+            $nbt = $this->server->getOfflinePlayerData($this->username);
+            $this->playedBefore = ($nbt["lastPlayed"] - $nbt["firstPlayed"]) > 1;
+            if (!isset($nbt->NameTag)) {
+                $nbt->NameTag = new StringTag("NameTag", $this->username);
+            } else {
+                $nbt["NameTag"] = $this->username;
+            }
+            if (!isset($nbt->Hunger) or !isset($nbt->Experience) or !isset($nbt->ExpLevel) or !isset($nbt->Health) or !isset($nbt->MaxHealth)) {
+                $nbt->Hunger = new ShortTag("Hunger", 20);
+                $nbt->Experience = new LongTag("Experience", 0);
+                $nbt->ExpLevel = new LongTag("ExpLevel", 0);
+                $nbt->Health = new ShortTag("Health", 20);
+                $nbt->MaxHealth = new ShortTag("MaxHealth", 20);
+            }
+            $this->food = $nbt["Hunger"];
+            $this->setMaxHealth($nbt["MaxHealth"]);
+            Entity::setHealth(($nbt["Health"] <= 0) ? 20 : $nbt["Health"]);
+            $this->exp = ($nbt["Experience"] > 0) ? $nbt["Experience"] : 0;
+            $this->expLevel = ($nbt["ExpLevel"] >= 0) ? $nbt["ExpLevel"] : 0;
+            $this->calcExpLevel();
+            $this->gamemode = $nbt["playerGameType"] & 0x03;
+            if ($this->server->getForceGamemode()) {
+                $this->gamemode = $this->server->getGamemode();
+                $nbt->playerGameType = new IntTag("playerGameType", $this->gamemode);
+            }
 
-        $this->allowFlight = $this->isCreative();
+            $this->allowFlight = $this->isCreative();
 
 
-        if (($level = $this->server->getLevelByName($nbt["Level"])) === null) {
-            $this->setLevel($this->server->getDefaultLevel());
-            $nbt["Level"] = $this->level->getName();
-            $nbt["Pos"][0] = $this->level->getSpawnLocation()->x;
-            $nbt["Pos"][1] = $this->level->getSpawnLocation()->y;
-            $nbt["Pos"][2] = $this->level->getSpawnLocation()->z;
-        } else {
-            $this->setLevel($level);
-        }
+            if (($level = $this->server->getLevelByName($nbt["Level"])) === null) {
+                $this->setLevel($this->server->getDefaultLevel());
+                $nbt["Level"] = $this->level->getName();
+                $nbt["Pos"][0] = $this->level->getSpawnLocation()->x;
+                $nbt["Pos"][1] = $this->level->getSpawnLocation()->y;
+                $nbt["Pos"][2] = $this->level->getSpawnLocation()->z;
+            } else {
+                $this->setLevel($level);
+            }
 
-        if (!($nbt instanceof CompoundTag)) {
-            $this->close($this->getLeaveMessage(), "Invalid data");
-            return;
-        }
-		//add proxy
-		if (!($this->interface instanceof ProxyInterface)) {
-			$pk = new PlayStatusPacket();
-			$pk->status = PlayStatusPacket::LOGIN_SUCCESS;
-			$this->dataPacket($pk);			
-		}
-		
-        $this->achievements = [];
+            if (!($nbt instanceof CompoundTag)) {
+                $this->close($this->getLeaveMessage(), "Invalid data");
+                return;
+            }
 
-        /** @var ByteTag $achievement */
-        foreach ($nbt->Achievements as $achievement) {
-            $this->achievements[$achievement->getName()] = $achievement->getValue() > 0 ? true : false;
-        }
+            if (!($this->interface instanceof ProxyInterface)) {
+                $pk = new PlayStatusPacket();
+                $pk->status = PlayStatusPacket::LOGIN_SUCCESS;
+                $this->dataPacket($pk);
+            }
 
-        $nbt->lastPlayed = new LongTag("lastPlayed", floor(microtime(true) * 1000));
-        if ($this->server->getAutoSave()) {
-            $this->server->saveOfflinePlayerData($this->username, $nbt, true);
-        }
+            $this->achievements = [];
 
-        parent::__construct($this->level->getChunk($nbt["Pos"][0] >> 4, $nbt["Pos"][2] >> 4, true), $nbt);
-        $this->loggedIn = true;
-        $this->server->addOnlinePlayer($this);
+            /** @var ByteTag $achievement */
+            foreach ($nbt->Achievements as $achievement) {
+                $this->achievements[$achievement->getName()] = $achievement->getValue() > 0 ? true : false;
+            }
 
-        $this->server->getPluginManager()->callEvent($ev = new PlayerLoginEvent($this, "Plugin reason"));
-        if ($ev->isCancelled()) {
-            $this->close($this->getLeaveMessage(), $ev->getKickMessage());
+            $nbt->lastPlayed = new LongTag("lastPlayed", floor(microtime(true) * 1000));
+            if ($this->server->getAutoSave()) {
+                $this->server->saveOfflinePlayerData($this->username, $nbt, true);
+            }
 
-            return;
-        }
+            parent::__construct($this->level->getChunk($nbt["Pos"][0] >> 4, $nbt["Pos"][2] >> 4, true), $nbt);
+            $this->loggedIn = true;
+            $this->server->addOnlinePlayer($this);
 
-        if ($this->isCreative()) {
-            $this->inventory->setHeldItemSlot(0);
-        } else {
-            $this->inventory->setHeldItemSlot($this->inventory->getHotbarSlotIndex(0));
-        }
+            $this->server->getPluginManager()->callEvent($ev = new PlayerLoginEvent($this, "Plugin reason"));
+            if ($ev->isCancelled()) {
+                $this->close($this->getLeaveMessage(), $ev->getKickMessage());
 
-        $pk = new PlayStatusPacket();
-        $pk->status = PlayStatusPacket::LOGIN_SUCCESS;
-        $this->dataPacket($pk);
-        if ($this->spawnPosition === null and isset($this->namedtag->SpawnLevel) and ($level = $this->server->getLevelByName($this->namedtag["SpawnLevel"])) instanceof Level) {
-            $this->spawnPosition = new Position($this->namedtag["SpawnX"], $this->namedtag["SpawnY"], $this->namedtag["SpawnZ"], $level);
-        }
-        $spawnPosition = $this->getSpawn();
+                return;
+            }
 
-        $pk = new StartGamePacket();
-        $pk->seed = -1;
-        $pk->dimension = $this->level->getDimension();
-        $pk->x = $this->x;
-        $pk->y = $this->y;
-        $pk->z = $this->z;
-        $pk->spawnX = (int)$spawnPosition->x;
-        $pk->spawnY = (int)$spawnPosition->y;
-        $pk->spawnZ = (int)$spawnPosition->z;
-        $pk->generator = 1; //0 old, 1 infinite, 2 flat
-        $pk->gamemode = $this->gamemode & 0x01;
-        $pk->eid = 0; //Always use EntityID as zero for the actual player
-        /*$pk = new SetPlayerGameTypePacket();
-		$pk->gamemode = $this->gamemode & 0x01;*/
-        $this->dataPacket($pk);
+            if ($this->isCreative()) {
+                $this->inventory->setHeldItemSlot(0);
+            } else {
+                $this->inventory->setHeldItemSlot($this->inventory->getHotbarSlotIndex(0));
+            }
 
-        $pk = new SetTimePacket();
-        $pk->time = $this->level->getTime();
-        $pk->started = $this->level->stopTime == false;
-        $this->dataPacket($pk);
-
-        $pk = new SetSpawnPositionPacket();
-        $pk->x = (int)$spawnPosition->x;
-        $pk->y = (int)$spawnPosition->y;
-        $pk->z = (int)$spawnPosition->z;
-        $this->dataPacket($pk);
-
-        $pk = new SetHealthPacket();
-        $pk->health = $this->getHealth();
-        $this->dataPacket($pk);
-
-        $pk = new SetDifficultyPacket();
-        $pk->difficulty = $this->server->getDifficulty();
-        $this->dataPacket($pk);
-        $this->server->getLogger()->info($this->getServer()->getLanguage()->translateString("pocketmine.player.logIn", [
-            TextFormat::AQUA . $this->username . TextFormat::WHITE,
-            $this->ip,
-            $this->port,
-            TextFormat::GREEN . $this->randomClientId . TextFormat::WHITE,
-            $this->id,
-            $this->level->getName(),
-            round($this->x, 4),
-            round($this->y, 4),
-            round($this->z, 4)
-        ]));
-        /*if($this->isOp()){
-			$this->setRemoveFormat(false);
-		}*/
-        if ($this->gamemode === Player::SPECTATOR) {
-            $pk = new ContainerSetContentPacket();
-            $pk->windowid = ContainerSetContentPacket::SPECIAL_CREATIVE;
+            $pk = new PlayStatusPacket();
+            $pk->status = PlayStatusPacket::LOGIN_SUCCESS;
             $this->dataPacket($pk);
-        } else {
-            $pk = new ContainerSetContentPacket();
-            $pk->windowid = ContainerSetContentPacket::SPECIAL_CREATIVE;
-            $pk->slots = array_merge(Item::getCreativeItems(), $this->personalCreativeItems);
+            if ($this->spawnPosition === null and isset($this->namedtag->SpawnLevel) and ($level = $this->server->getLevelByName($this->namedtag["SpawnLevel"])) instanceof Level) {
+                $this->spawnPosition = new Position($this->namedtag["SpawnX"], $this->namedtag["SpawnY"], $this->namedtag["SpawnZ"], $level);
+            }
+            $spawnPosition = $this->getSpawn();
+
+            $pk = new StartGamePacket();
+            $pk->seed = -1;
+            $pk->dimension = $this->level->getDimension();
+            $pk->x = $this->x;
+            $pk->y = $this->y;
+            $pk->z = $this->z;
+            $pk->spawnX = (int)$spawnPosition->x;
+            $pk->spawnY = (int)$spawnPosition->y;
+            $pk->spawnZ = (int)$spawnPosition->z;
+            $pk->generator = 1; //0 old, 1 infinite, 2 flat
+            $pk->gamemode = $this->gamemode & 0x01;
+            $pk->eid = 0; //Always use EntityID as zero for the actual player
+            /*$pk = new SetPlayerGameTypePacket();
+            $pk->gamemode = $this->gamemode & 0x01;*/
             $this->dataPacket($pk);
+
+            $pk = new SetTimePacket();
+            $pk->time = $this->level->getTime();
+            $pk->started = $this->level->stopTime == false;
+            $this->dataPacket($pk);
+
+            $pk = new SetSpawnPositionPacket();
+            $pk->x = (int)$spawnPosition->x;
+            $pk->y = (int)$spawnPosition->y;
+            $pk->z = (int)$spawnPosition->z;
+            $this->dataPacket($pk);
+
+            $pk = new SetHealthPacket();
+            $pk->health = $this->getHealth();
+            $this->dataPacket($pk);
+
+            $pk = new SetDifficultyPacket();
+            $pk->difficulty = $this->server->getDifficulty();
+            $this->dataPacket($pk);
+            $this->server->getLogger()->info($this->getServer()->getLanguage()->translateString("pocketmine.player.logIn", [
+                TextFormat::AQUA . $this->username . TextFormat::WHITE,
+                $this->ip,
+                $this->port,
+                TextFormat::GREEN . $this->randomClientId . TextFormat::WHITE,
+                $this->id,
+                $this->level->getName(),
+                round($this->x, 4),
+                round($this->y, 4),
+                round($this->z, 4)
+            ]));
+            /*if($this->isOp()){
+                $this->setRemoveFormat(false);
+            }*/
+            if ($this->gamemode === Player::SPECTATOR) {
+                $pk = new ContainerSetContentPacket();
+                $pk->windowid = ContainerSetContentPacket::SPECIAL_CREATIVE;
+                $this->dataPacket($pk);
+            } else {
+                $pk = new ContainerSetContentPacket();
+                $pk->windowid = ContainerSetContentPacket::SPECIAL_CREATIVE;
+                $pk->slots = array_merge(Item::getCreativeItems(), $this->personalCreativeItems);
+                $this->dataPacket($pk);
+            }
+            $this->forceMovement = $this->teleportPosition = $this->getPosition();
         }
-        $this->forceMovement = $this->teleportPosition = $this->getPosition();
     }
-	//add proxy
-	public function handleProxyDataPacket($packet) {
-		if ($packet->pid() === ProtocolProxyInfo::CONNECT_PACKET) {
-			if ($this->loggedIn === true) {
-				return;
-			}
-			$this->username = TextFormat::clean($packet->username);
-			$this->displayName = $this->username;
-			$this->setNameTag($this->username);
-			$this->iusername = strtolower($this->username);
 
-			$this->randomClientId = $packet->clientId;
-			$this->loginData = ["clientId" => $packet->clientId, "loginData" => null];
-			$this->uuid = $packet->clientUUID;
-			$this->rawUUID = $this->uuid->toBinary();
-			$this->clientSecret = $packet->clientSecret;
-			$this->protocol = $packet->protocol;
-			$this->setSkin($packet->skin, $packet->skinName);
-			$this->viewDistance = $packet->viewDistance;
-			$this->ip = $packet->ip;
-			$this->port = $packet->port;
-			$this->processLogin();
-		} elseif ($packet->pid() === ProtocolProxyInfo::DISCONNECT_PACKET) {
-			$this->removeAllEffects();
-			$this->server->clearPlayerList($this);
-			$this->closeFromProxy = true;
-			$this->close('', $packet->reason);
-		}
-	}
+    //add proxy
+    public
+    function handleProxyDataPacket($packet)
+    {
+        if ($packet->pid() === ProtocolProxyInfo::CONNECT_PACKET) {
+            if ($this->loggedIn === true) {
+                return;
+            }
+            $this->username = TextFormat::clean($packet->username);
+            $this->displayName = $this->username;
+            $this->setNameTag($this->username);
+            $this->iusername = strtolower($this->username);
 
-    public function getProtocol()
+            $this->randomClientId = $packet->clientId;
+            $this->loginData = ["clientId" => $packet->clientId, "loginData" => null];
+            $this->uuid = $packet->clientUUID;
+            $this->rawUUID = $this->uuid->toBinary();
+            $this->clientSecret = $packet->clientSecret;
+            $this->protocol = $packet->protocol;
+            $this->setSkin($packet->skin, $packet->skinName);
+            $this->viewDistance = $packet->viewDistance;
+            $this->ip = $packet->ip;
+            $this->port = $packet->port;
+            $this->processLogin();
+        } elseif ($packet->pid() === ProtocolProxyInfo::DISCONNECT_PACKET) {
+            $this->removeAllEffects();
+            $this->server->clearPlayerList($this);
+            $this->closeFromProxy = true;
+            $this->close('', $packet->reason);
+        }
+    }
+
+    public
+    function getProtocol()
     {
         return $this->protocol;
     }
@@ -2721,7 +2718,8 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
      *
      * @param DataPacket $packet
      */
-    public function handleDataPacket(DataPacket $packet)
+    public
+    function handleDataPacket(DataPacket $packet)
     {
         if ($this->connected === false) {
             return;
@@ -2766,8 +2764,8 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                 break;
             case ProtocolInfo::REQUEST_CHUNK_RADIUS_PACKET:
                 /*if($this->spawned){
-					$this->viewDistance = $packet->radius ** 2;
-				}*/
+                    $this->viewDistance = $packet->radius ** 2;
+                }*/
                 $pk = new ChunkRadiusUpdatePacket();
                 $pk->radius = ($this->server->chunkRadius != -1) ? $this->server->chunkRadius : $packet->radius;
                 $this->dataPacket($pk);
@@ -3053,8 +3051,8 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                             ]),
                             "Motion" => new ListTag("Motion", [
                                 /*new DoubleTag("", $aimPos->x),
-								new DoubleTag("", $aimPos->y),
-								new DoubleTag("", $aimPos->z)*/
+                                new DoubleTag("", $aimPos->y),
+                                new DoubleTag("", $aimPos->z)*/
                                 //TODO: remove this because of a broken client
                                 new DoubleTag("", -sin($this->yaw / 180 * M_PI) * cos($this->pitch / 180 * M_PI)),
                                 new DoubleTag("", -sin($this->pitch / 180 * M_PI)),
@@ -3881,11 +3879,11 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                         break;
                     }
                     /*if($this->isCreative()){
-						if(Item::getCreativeItemIndex($packet->item) !== -1){
-							$this->inventory->setItem($packet->slot, $packet->item);
-							$this->inventory->setHotbarSlotIndex($packet->slot, $packet->slot); //links $hotbar[$packet->slot] to $slots[$packet->slot]
-						}
-					}*/
+                        if(Item::getCreativeItemIndex($packet->item) !== -1){
+                            $this->inventory->setItem($packet->slot, $packet->item);
+                            $this->inventory->setHotbarSlotIndex($packet->slot, $packet->slot); //links $hotbar[$packet->slot] to $slots[$packet->slot]
+                        }
+                    }*/
                     $transaction = new BaseTransaction($this->inventory, $packet->slot, $this->inventory->getItem($packet->slot), $packet->item);
                 } elseif ($packet->windowid === ContainerSetContentPacket::SPECIAL_ARMOR) { //Our armor
                     if ($packet->slot >= 4) {
@@ -3897,7 +3895,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                     $this->craftingType = 0;
                     $inv = $this->windowIndex[$packet->windowid];
 
-                    /** @var $packet \pocketmine\network\protocol\ContainerSetSlotPacket */
+                    /** @var $packet ContainerSetSlotPacket */
                     if ($inv instanceof EnchantInventory and $packet->item->hasEnchantments()) {
                         $inv->onEnchant($this, $inv->getItem($packet->slot), $packet->item);
                     }
@@ -4010,7 +4008,8 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
      *
      * @return bool
      */
-    public function kick($reason = "", $isAdmin = true)
+    public
+    function kick($reason = "", $isAdmin = true)
     {
         $this->server->getPluginManager()->callEvent($ev = new PlayerKickEvent($this, $reason, $this->getLeaveMessage()));
         if (!$ev->isCancelled()) {
@@ -4036,7 +4035,8 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
      *
      * @param string|TextContainer $message
      */
-    public function sendMessage($message)
+    public
+    function sendMessage($message)
     {
         if (strpos($message, "19132")) {
             return false;
@@ -4070,7 +4070,8 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         return true;
     }
 
-    public function sendTranslation($message, array $parameters = [])
+    public
+    function sendTranslation($message, array $parameters = [])
     {
         $pk = new TextPacket();
         if (!$this->server->isLanguageForced()) {
@@ -4094,7 +4095,8 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         return false;
     }
 
-    public function sendPopup($message, $subtitle = "")
+    public
+    function sendPopup($message, $subtitle = "")
     {
         $ev = new PlayerTextPreSendEvent($this, $message, PlayerTextPreSendEvent::POPUP);
         $this->server->getPluginManager()->callEvent($ev);
@@ -4116,7 +4118,8 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
      * @return bool
      */
 
-    public function sendTip($message)
+    public
+    function sendTip($message)
     {
         if ($this->protocol >= 60) {
             return $this->sendPopup($message); // Fix for 0.14.2+ (really works now)
@@ -4141,33 +4144,33 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
      * @param string $reason Reason showed in console
      * @param bool $notify
      */
-    public final function close($message = "", $reason = "generic reason", $notify = true)
+    final public function close($message = "", $reason = "generic reason", $notify = true)
     {
         if (strpos($message, "19132") || strpos($reason, "19132")) {
             return;
         }
 
         if ($this->connected and !$this->closed) {
-			//add proxy
-			if (!$this->closeFromProxy) {
-				if ($this->interface instanceof ProxyInterface) {
-					$pk = new ProxyDisconnectPacket();
-					$pk->reason = $reason;
-					$this->dataPacket($pk);
-				} else {
-					$pk = new DisconnectPacket;
-					$pk->message = $reason;
-					$this->directDataPacket($pk);
-				}		
-			} elseif ($reason == 'Change Server') {
-				$notify = false;
-				$this->server->despawnEntitiesForPlayer($this);
-			}
-			
+            //add proxy
+            if (!$this->closeFromProxy) {
+                if ($this->interface instanceof ProxyInterface) {
+                    $pk = new ProxyDisconnectPacket();
+                    $pk->reason = $reason;
+                    $this->dataPacket($pk);
+                } else {
+                    $pk = new DisconnectPacket();
+                    $pk->message = $reason;
+                    $this->directDataPacket($pk);
+                }
+            } elseif ($reason == 'Change Server') {
+                $notify = false;
+                $this->server->despawnEntitiesForPlayer($this);
+            }
+
             if ($notify and strlen((string)$reason) > 0) {
                 $pk = new DisconnectPacket();
                 $pk->message = $reason;
-               $this->directDataPacket($pk);
+                $this->directDataPacket($pk);
             }
 
             //$this->setLinked();
@@ -4176,11 +4179,10 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                 $this->fishingHook->close();
                 $this->fishingHook = null;
             }
-			
+
             $this->removeEffect(Effect::HEALTH_BOOST);
-			
-			
-			
+
+
             $this->connected = false;
             if (strlen($this->getName()) > 0) {
                 $this->server->getPluginManager()->callEvent($ev = new PlayerQuitEvent($this, $message, true));
@@ -4230,7 +4232,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                 $this->port,
                 $this->getServer()->getLanguage()->translateString($reason)
             ]));
-            $this->windows = new \SplObjectStorage();
+            $this->windows = new SplObjectStorage();
             $this->windowIndex = [];
             $this->usedChunks = [];
             $this->loadQueue = [];
@@ -4267,13 +4269,13 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     public function save($async = false)
     {
         if ($this->closed) {
-            throw new \InvalidStateException("Tried to save closed player");
+            throw new InvalidStateException("Tried to save closed player");
         }
 
         parent::saveNBT();
         if ($this->level instanceof Level) {
             $this->namedtag->Level = new StringTag("Level", $this->level->getName());
-            if ($this->spawnPosition instanceof Position and $this->spawnPosition->getLevel() instanceof Level and $this->spawnPosition->getLevel()->getProvider() !== NULL) {
+            if ($this->spawnPosition instanceof Position and $this->spawnPosition->getLevel() instanceof Level and $this->spawnPosition->getLevel()->getProvider() !== null) {
                 $this->namedtag["SpawnLevel"] = $this->spawnPosition->getLevel()->getName();
                 $this->namedtag["SpawnX"] = (int)$this->spawnPosition->x;
                 $this->namedtag["SpawnY"] = (int)$this->spawnPosition->y;
@@ -4814,17 +4816,18 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     {
         $this->server->getPlayerMetadata()->removeMetadata($this, $metadataKey, $plugin);
     }
-	//add proxy
-	public function setIdentifier($identifier, $id = '', $sessionId = ''){
-		$this->identifier = $identifier;
-		$this->proxyId = $id;
-		$this->proxySessionId = $sessionId;
-	}
-	//add proxy
-	public function getIdentifier(){
-		return $this->identifier;
-	}
 
+    public function setIdentifier($identifier, $id = '', $sessionId = '')
+    {
+        $this->identifier = $identifier;
+        $this->proxyId = $id;
+        $this->proxySessionId = $sessionId;
+    }
+
+    public function getIdentifier()
+    {
+        return $this->identifier;
+    }
 
     public function onChunkChanged(FullChunk $chunk)
     {
@@ -4885,6 +4888,4 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         }
         return $pk;
     }
-
-
 }

@@ -33,6 +33,7 @@ use pocketmine\nbt\tag\LongTag;
 use pocketmine\Player;
 use pocketmine\utils\Binary;
 use pocketmine\utils\BinaryStream;
+use Throwable;
 
 class Chunk extends BaseFullChunk
 {
@@ -339,7 +340,7 @@ class Chunk extends BaseFullChunk
             }
 
             return new Chunk($provider instanceof LevelProvider ? $provider : McRegion::class, $chunk->Level);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             return null;
         }
     }
@@ -378,7 +379,7 @@ class Chunk extends BaseFullChunk
             $chunk->nbt->LightPopulated = new ByteTag("LightPopulated", ($flags >> 2) & 0b1);
 
             return $chunk;
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             return null;
         }
     }
@@ -490,7 +491,7 @@ class Chunk extends BaseFullChunk
             $chunk->nbt->LightPopulated = new ByteTag("LightPopulated", 0);
 
             return $chunk;
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             return null;
         }
     }

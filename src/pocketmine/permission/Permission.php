@@ -24,7 +24,9 @@
 
 namespace pocketmine\permission;
 
+use InvalidStateException;
 use pocketmine\Server;
+use Throwable;
 
 /**
  * Represents a permission
@@ -229,7 +231,7 @@ class Permission
      *
      * @return Permission
      *
-     * @throws \Throwable
+     * @throws Throwable
      */
     public static function loadPermission($name, array $data, $default = self::DEFAULT_OP, &$output = [])
     {
@@ -240,7 +242,7 @@ class Permission
             if ($value !== null) {
                 $default = $value;
             } else {
-                throw new \InvalidStateException("'default' key contained unknown value");
+                throw new InvalidStateException("'default' key contained unknown value");
             }
         }
 
@@ -255,7 +257,7 @@ class Permission
                     $children[$k] = true;
                 }
             } else {
-                throw new \InvalidStateException("'children' key is of wrong type");
+                throw new InvalidStateException("'children' key is of wrong type");
             }
         }
 

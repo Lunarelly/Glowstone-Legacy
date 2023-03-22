@@ -22,6 +22,7 @@ namespace pocketmine\level\format;
 
 use pocketmine\level\Level;
 use pocketmine\math\Vector3;
+use pocketmine\scheduler\AsyncTask;
 
 interface LevelProvider
 {
@@ -58,7 +59,7 @@ interface LevelProvider
      * @param int $x
      * @param int $z
      *
-     * @return \pocketmine\scheduler\AsyncTask|null
+     * @return AsyncTask|null
      */
     public function requestChunkTask($x, $z);
 

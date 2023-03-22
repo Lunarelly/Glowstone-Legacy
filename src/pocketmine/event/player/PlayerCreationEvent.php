@@ -23,6 +23,7 @@ namespace pocketmine\event\player;
 use pocketmine\event\Event;
 use pocketmine\network\SourceInterface;
 use pocketmine\Player;
+use RuntimeException;
 
 /**
  * Allows the creation of players overriding the base Player class
@@ -47,8 +48,8 @@ class PlayerCreationEvent extends Event
 
     /**
      * @param SourceInterface $interface
-     * @param Player::class   $baseClass
-     * @param Player::class   $playerClass
+     * @param Player::class $baseClass
+     * @param Player::class $playerClass
      * @param mixed $clientId
      * @param string $address
      * @param int $port
@@ -61,13 +62,13 @@ class PlayerCreationEvent extends Event
         $this->port = $port;
 
         if (!is_a($baseClass, Player::class, true)) {
-            throw new \RuntimeException("Base class $baseClass must extend " . Player::class);
+            throw new RuntimeException("Base class $baseClass must extend " . Player::class);
         }
 
         $this->baseClass = $baseClass;
 
         if (!is_a($playerClass, Player::class, true)) {
-            throw new \RuntimeException("Class $playerClass must extend " . Player::class);
+            throw new RuntimeException("Class $playerClass must extend " . Player::class);
         }
 
         $this->playerClass = $playerClass;
@@ -119,7 +120,7 @@ class PlayerCreationEvent extends Event
     public function setBaseClass($class)
     {
         if (!is_a($class, $this->baseClass, true)) {
-            throw new \RuntimeException("Base class $class must extend " . $this->baseClass);
+            throw new RuntimeException("Base class $class must extend " . $this->baseClass);
         }
 
         $this->baseClass = $class;
@@ -139,7 +140,7 @@ class PlayerCreationEvent extends Event
     public function setPlayerClass($class)
     {
         if (!is_a($class, $this->baseClass, true)) {
-            throw new \RuntimeException("Class $class must extend " . $this->baseClass);
+            throw new RuntimeException("Class $class must extend " . $this->baseClass);
         }
 
         $this->playerClass = $class;

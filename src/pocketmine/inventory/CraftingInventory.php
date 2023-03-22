@@ -20,6 +20,9 @@
 
 namespace pocketmine\inventory;
 
+use InvalidStateException;
+use Throwable;
+
 /**
  * Manages crafting operations
  * This class includes future methods for shaped crafting
@@ -37,12 +40,12 @@ class CraftingInventory extends BaseInventory
      * @param Inventory $resultInventory
      * @param InventoryType $inventoryType
      *
-     * @throws \Throwable
+     * @throws Throwable
      */
     public function __construct(InventoryHolder $holder, Inventory $resultInventory, InventoryType $inventoryType)
     {
         if ($inventoryType->getDefaultTitle() !== "Crafting") {
-            throw new \InvalidStateException("Invalid Inventory type, expected CRAFTING or WORKBENCH");
+            throw new InvalidStateException("Invalid Inventory type, expected CRAFTING or WORKBENCH");
         }
         $this->resultInventory = $resultInventory;
         parent::__construct($holder, $inventoryType);

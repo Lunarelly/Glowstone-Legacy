@@ -50,7 +50,7 @@ abstract class Spawnable extends Tile
     /**
      * @return CompoundTag
      */
-    public abstract function getSpawnCompound();
+    abstract public function getSpawnCompound();
 
     public function __construct(FullChunk $chunk, CompoundTag $nbt)
     {

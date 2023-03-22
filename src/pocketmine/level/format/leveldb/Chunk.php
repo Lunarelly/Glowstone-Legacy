@@ -26,6 +26,7 @@ use pocketmine\nbt\NBT;
 use pocketmine\Player;
 use pocketmine\utils\Binary;
 use pocketmine\utils\BinaryStream;
+use Throwable;
 
 class Chunk extends BaseFullChunk
 {
@@ -329,7 +330,7 @@ class Chunk extends BaseFullChunk
                 $chunk->setLightPopulated();
             }
             return $chunk;
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             return null;
         }
     }
@@ -420,7 +421,7 @@ class Chunk extends BaseFullChunk
             $chunk = new Chunk($provider instanceof LevelProvider ? $provider : LevelDB::class, $chunkX, $chunkZ, str_repeat("\x00", self::DATA_LENGTH));
             $chunk->skyLight = str_repeat("\xff", 16384);
             return $chunk;
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             return null;
         }
     }

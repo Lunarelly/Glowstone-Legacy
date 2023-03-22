@@ -20,6 +20,7 @@
 
 namespace pocketmine\item;
 
+use InvalidArgumentException;
 use pocketmine\block\Block;
 use pocketmine\block\Fence;
 use pocketmine\block\Flower;
@@ -37,6 +38,8 @@ use pocketmine\Player;
 use pocketmine\Server;
 use pocketmine\utils\Binary;
 use pocketmine\utils\Config;
+use RuntimeException;
+use SplFixedArray;
 
 class Item
 {
@@ -546,7 +549,7 @@ class Item
     const ENCHANTING_GOLDEN_APPLE = 466;
 
 
-    /** @var \SplFixedArray */
+    /** @var SplFixedArray */
     public static $list = null;
     protected $block;
     protected $id;
@@ -565,7 +568,7 @@ class Item
     public static function init($readFromJson = false)
     {
         if (self::$list === null) {
-            self::$list = new \SplFixedArray(65536);
+            self::$list = new SplFixedArray(65536);
             self::$list[self::SUGARCANE] = Sugarcane::class;
             self::$list[self::WHEAT_SEEDS] = WheatSeeds::class;
             self::$list[self::PUMPKIN_SEEDS] = PumpkinSeeds::class;
@@ -1260,7 +1263,7 @@ class Item
             } else {
                 return (new $class($meta, $count))->setCompoundTag($tags);
             }
-        } catch (\RuntimeException $e) {
+        } catch (RuntimeException $e) {
             return (new Item($id, $meta, $count))->setCompoundTag($tags);
         }
     }
@@ -1481,16 +1484,16 @@ class Item
 
         if ($tag->id instanceof ShortTag) {
             $item = Item::get(Binary::unsignShort($tag->id->getValue()), $meta, $count);
-        } elseif($tag->id instanceof StringTag) {
+        } elseif ($tag->id instanceof StringTag) {
             try {
                 $item = Item::fromString($tag->id->getValue());
-            } catch(\InvalidArgumentException $e) {
+            } catch (InvalidArgumentException $e) {
                 return Item::get(Item::AIR, 0, 0);
             }
             $item->setDamage($meta);
             $item->setCount($count);
         } else {
-            throw new \InvalidArgumentException("Item CompoundTag ID must be an instance of StringTag or ShortTag, " . get_class($tag->id) . " given");
+            throw new InvalidArgumentException("Item CompoundTag ID must be an instance of StringTag or ShortTag, " . get_class($tag->id) . " given");
         }
 
         if (isset($tag->tag) and $tag->tag instanceof CompoundTag) {
@@ -1873,12 +1876,12 @@ class Item
         return false;
     }
 
-    public final function equals(Item $item, bool $checkDamage = true, bool $checkCompound = true, bool $checkCount = false): bool
+    final public function equals(Item $item, bool $checkDamage = true, bool $checkCompound = true, bool $checkCount = false): bool
     {
         return $this->id === $item->getId() and ($checkCount === false or $this->getCount() === $item->getCount()) and ($checkDamage === false or $this->getDamage() === $item->getDamage()) and ($checkCompound === false or $this->getCompoundTag() === $item->getCompoundTag());
     }
 
-    public final function deepEquals(Item $item, bool $checkDamage = true, bool $checkCompound = true, bool $checkCount = false): bool
+    final public function deepEquals(Item $item, bool $checkDamage = true, bool $checkCompound = true, bool $checkCount = false): bool
     {
         if ($this->equals($item, $checkDamage, $checkCompound, $checkCount)) {
             return true;

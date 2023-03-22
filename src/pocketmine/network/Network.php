@@ -24,6 +24,7 @@
 
 namespace pocketmine\network;
 
+use InvalidStateException;
 use pocketmine\network\protocol\AddEntityPacket;
 use pocketmine\network\protocol\AddItemEntityPacket;
 use pocketmine\network\protocol\AddPaintingPacket;
@@ -79,19 +80,23 @@ use pocketmine\network\protocol\SetPlayerGameTypePacket;
 use pocketmine\network\protocol\SetSpawnPositionPacket;
 use pocketmine\network\protocol\SetTimePacket;
 use pocketmine\network\protocol\StartGamePacket;
+use pocketmine\network\protocol\StrangePacket;
 use pocketmine\network\protocol\TakeItemEntityPacket;
 use pocketmine\network\protocol\TextPacket;
-use pocketmine\network\protocol\StrangePacket;
 use pocketmine\network\protocol\UpdateBlockPacket;
 use pocketmine\network\protocol\UseItemPacket;
+use pocketmine\network\proxy\ConnectPacket;
+use pocketmine\network\proxy\DisconnectPacket as ProxyDisconnectPacket;
+use pocketmine\network\proxy\Info as ProtocolProxyInfo;
 use pocketmine\Player;
 use pocketmine\Server;
 use pocketmine\utils\Binary;
 use pocketmine\utils\MainLogger;
+use SplFixedArray;
+use Throwable;
+use const pocketmine\DEBUG;
+
 //add proxy
-use pocketmine\network\proxy\ConnectPacket; 
-use pocketmine\network\proxy\DisconnectPacket as ProxyDisconnectPacket;
-use pocketmine\network\proxy\Info as ProtocolProxyInfo;
 
 class Network
 {
@@ -108,12 +113,12 @@ class Network
     const CHANNEL_TEXT = 7; //Chat and other text stuff
     const CHANNEL_END = 31;
 
-    /** @var \SplFixedArray */
+    /** @var SplFixedArray */
     private $packetPool;
-	
-	//add proxy
-	private $proxyPacketPool;
-	
+
+    //add proxy
+    private $proxyPacketPool;
+
     /** @var Server */
     private $server;
 
@@ -131,8 +136,8 @@ class Network
     public function __construct(Server $server)
     {
         $this->registerPackets();
-		//add proxy
-		$this->registerProxyPackets();
+        //add proxy
+        $this->registerProxyPackets();
         $this->server = $server;
     }
 
@@ -171,9 +176,9 @@ class Network
         foreach ($this->interfaces as $interface) {
             try {
                 $interface->process();
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 $logger = $this->server->getLogger();
-                if (\pocketmine\DEBUG > 1) {
+                if (DEBUG > 1) {
                     if ($logger instanceof MainLogger) {
                         $logger->logException($e);
                     }
@@ -239,13 +244,14 @@ class Network
      */
     public function registerPacket(int $id, $class)
     {
-        $this->packetPool[$id] = new $class;
+        $this->packetPool[$id] = new $class();
     }
-	
-	//add proxy
-	public function registerProxyPacket($id, $class){
-		$this->proxyPacketPool[$id] = new $class;
-	}
+
+    //add proxy
+    public function registerProxyPacket($id, $class)
+    {
+        $this->proxyPacketPool[$id] = new $class();
+    }
 
     public function getServer(): Server
     {
@@ -267,7 +273,7 @@ class Network
 
                 if (($pk = $this->getPacket(ord($buf[1]))) !== null) {
                     if ($pk::NETWORK_ID === Info::BATCH_PACKET) {
-                        throw new \InvalidStateException("Invalid BatchPacket inside BatchPacket");
+                        throw new InvalidStateException("Invalid BatchPacket inside BatchPacket");
                     }
 
                     $pk->setBuffer($buf, 2);
@@ -280,8 +286,8 @@ class Network
                     }
                 }
             }
-        } catch (\Throwable $e) {
-            if (\pocketmine\DEBUG > 1) {
+        } catch (Throwable $e) {
+            if (DEBUG > 1) {
                 $logger = $this->server->getLogger();
                 if ($logger instanceof MainLogger) {
                     $logger->debug("BatchPacket " . " 0x" . bin2hex($packet->payload));
@@ -305,16 +311,17 @@ class Network
         }
         return null;
     }
-	
-	//add proxy
-	public function getProxyPacket($id){
-		/** @var DataPacket $class */
-		$class = $this->proxyPacketPool[$id];
-		if($class !== null){
-			return clone $class;
-		}
-		return null;
-	}
+
+    //add proxy
+    public function getProxyPacket($id)
+    {
+        /** @var DataPacket $class */
+        $class = $this->proxyPacketPool[$id];
+        if ($class !== null) {
+            return clone $class;
+        }
+        return null;
+    }
 
     /**
      * @param string $address
@@ -343,7 +350,7 @@ class Network
 
     private function registerPackets()
     {
-        $this->packetPool = new \SplFixedArray(256);
+        $this->packetPool = new SplFixedArray(256);
 
         $this->registerPacket(ProtocolInfo::LOGIN_PACKET, LoginPacket::class);
         $this->registerPacket(ProtocolInfo::PLAY_STATUS_PACKET, PlayStatusPacket::class);
@@ -404,12 +411,13 @@ class Network
         $this->registerPacket(ProtocolInfo::MAP_INFO_REQUEST_PACKET, MapInfoRequestPacket::class);
         $this->registerPacket(ProtocolInfo::CLIENTBOUND_MAP_ITEM_DATA_PACKET, ClientboundMapItemDataPacket::class);
     }
-	
-	//add proxy 
-	private function registerProxyPackets(){
-		$this->proxyPacketPool = new \SplFixedArray(256);
-		$this->registerProxyPacket(ProtocolProxyInfo::CONNECT_PACKET, ConnectPacket::class);
-		$this->registerProxyPacket(ProtocolProxyInfo::DISCONNECT_PACKET, ProxyDisconnectPacket::class);
-		
-	}
+
+    //add proxy
+    private function registerProxyPackets()
+    {
+        $this->proxyPacketPool = new SplFixedArray(256);
+        $this->registerProxyPacket(ProtocolProxyInfo::CONNECT_PACKET, ConnectPacket::class);
+        $this->registerProxyPacket(ProtocolProxyInfo::DISCONNECT_PACKET, ProxyDisconnectPacket::class);
+
+    }
 }

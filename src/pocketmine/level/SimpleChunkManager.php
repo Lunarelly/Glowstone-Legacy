@@ -25,6 +25,7 @@ namespace pocketmine\level;
 use pocketmine\block\Block;
 use pocketmine\level\format\FullChunk;
 use pocketmine\math\Vector3;
+use SplQueue;
 
 class SimpleChunkManager implements ChunkManager
 {
@@ -151,8 +152,8 @@ class SimpleChunkManager implements ChunkManager
      */
     public function updateBlockLight($x, $y, $z)
     {
-        $lightPropagationQueue = new \SplQueue();
-        $lightRemovalQueue = new \SplQueue();
+        $lightPropagationQueue = new SplQueue();
+        $lightRemovalQueue = new SplQueue();
         $visited = [];
         $removalVisited = [];
 
@@ -202,7 +203,7 @@ class SimpleChunkManager implements ChunkManager
         }
     }
 
-    private function computeRemoveBlockLight($x, $y, $z, $currentLight, \SplQueue $queue, \SplQueue $spreadQueue, array &$visited, array &$spreadVisited)
+    private function computeRemoveBlockLight($x, $y, $z, $currentLight, SplQueue $queue, SplQueue $spreadQueue, array &$visited, array &$spreadVisited)
     {
         $current = $this->getBlockLightAt($x, $y, $z);
 
@@ -223,7 +224,7 @@ class SimpleChunkManager implements ChunkManager
         }
     }
 
-    private function computeSpreadBlockLight($x, $y, $z, $currentLight, \SplQueue $queue, array &$visited)
+    private function computeSpreadBlockLight($x, $y, $z, $currentLight, SplQueue $queue, array &$visited)
     {
         $current = $this->getBlockLightAt($x, $y, $z);
 

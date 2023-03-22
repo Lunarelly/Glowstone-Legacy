@@ -20,6 +20,7 @@
 
 namespace pocketmine\event\entity;
 
+use InvalidArgumentException;
 use pocketmine\entity\Entity;
 use pocketmine\item\Food;
 use pocketmine\item\Item;
@@ -42,7 +43,7 @@ class EntityEatItemEvent extends EntityEatEvent
     public function setResidue($residue)
     {
         if (!($residue instanceof Item)) {
-            throw new \InvalidArgumentException("Eating an Item can only result in an Item residue");
+            throw new InvalidArgumentException("Eating an Item can only result in an Item residue");
         }
         parent::setResidue($residue);
     }

@@ -20,7 +20,10 @@
 
 namespace pocketmine\entity;
 
-class AttributeMap implements \ArrayAccess
+use ArrayAccess;
+use RuntimeException;
+
+class AttributeMap implements ArrayAccess
 {
     /** @var Attribute[] */
     private $attributes = [];
@@ -67,6 +70,6 @@ class AttributeMap implements \ArrayAccess
 
     public function offsetUnset($offset)
     {
-        throw new \RuntimeException("Could not unset an attribute from an attribute map");
+        throw new RuntimeException("Could not unset an attribute from an attribute map");
     }
 }

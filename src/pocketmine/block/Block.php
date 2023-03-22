@@ -36,6 +36,8 @@ use pocketmine\metadata\Metadatable;
 use pocketmine\metadata\MetadataValue;
 use pocketmine\Player;
 use pocketmine\plugin\Plugin;
+use RuntimeException;
+use SplFixedArray;
 
 
 class Block extends Position implements Metadatable
@@ -331,20 +333,20 @@ class Block extends Position implements Metadatable
 
     const RAIL = 66;
 
-    /** @var \SplFixedArray */
+    /** @var SplFixedArray */
     public static $list = null;
-    /** @var \SplFixedArray */
+    /** @var SplFixedArray */
     public static $fullList = null;
 
-    /** @var \SplFixedArray */
+    /** @var SplFixedArray */
     public static $light = null;
-    /** @var \SplFixedArray */
+    /** @var SplFixedArray */
     public static $lightFilter = null;
-    /** @var \SplFixedArray */
+    /** @var SplFixedArray */
     public static $solid = null;
-    /** @var \SplFixedArray */
+    /** @var SplFixedArray */
     public static $hardness = null;
-    /** @var \SplFixedArray */
+    /** @var SplFixedArray */
     public static $transparent = null;
 
     protected $id;
@@ -383,13 +385,13 @@ class Block extends Position implements Metadatable
     public static function init()
     {
         if (self::$list === null) {
-            self::$list = new \SplFixedArray(256);
-            self::$fullList = new \SplFixedArray(4096);
-            self::$light = new \SplFixedArray(256);
-            self::$lightFilter = new \SplFixedArray(256);
-            self::$solid = new \SplFixedArray(256);
-            self::$hardness = new \SplFixedArray(256);
-            self::$transparent = new \SplFixedArray(256);
+            self::$list = new SplFixedArray(256);
+            self::$fullList = new SplFixedArray(4096);
+            self::$light = new SplFixedArray(256);
+            self::$lightFilter = new SplFixedArray(256);
+            self::$solid = new SplFixedArray(256);
+            self::$hardness = new SplFixedArray(256);
+            self::$transparent = new SplFixedArray(256);
             self::$list[self::AIR] = Air::class;
             self::$list[self::STONE] = Stone::class;
             self::$list[self::GRASS] = Grass::class;
@@ -655,7 +657,7 @@ class Block extends Position implements Metadatable
             } else {
                 $block = new Block($id, $meta);
             }
-        } catch (\RuntimeException $e) {
+        } catch (RuntimeException $e) {
             $block = new Block($id, $meta);
         }
 

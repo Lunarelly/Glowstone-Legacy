@@ -20,8 +20,10 @@
 
 namespace pocketmine\scheduler;
 
+use InvalidArgumentException;
 use pocketmine\event\Timings;
 use pocketmine\Server;
+use ReflectionClass;
 
 class AsyncPool
 {
@@ -81,7 +83,7 @@ class AsyncPool
 
         $worker = (int)$worker;
         if ($worker < 0 or $worker >= $this->size) {
-            throw new \InvalidArgumentException("Invalid worker $worker");
+            throw new InvalidArgumentException("Invalid worker $worker");
         }
 
         $this->tasks[$task->getTaskId()] = $task;
@@ -161,7 +163,7 @@ class AsyncPool
 
                 $this->removeTask($task);
             } elseif ($task->isTerminated() or $task->isCrashed()) {
-                $this->server->getLogger()->critical("Could not execute asynchronous task " . (new \ReflectionClass($task))->getShortName() . ": Task crashed");
+                $this->server->getLogger()->critical("Could not execute asynchronous task " . (new ReflectionClass($task))->getShortName() . ": Task crashed");
                 $this->removeTask($task, true);
             }
         }

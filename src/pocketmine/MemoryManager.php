@@ -20,10 +20,13 @@
 
 namespace pocketmine;
 
+use InvalidArgumentException;
 use pocketmine\event\server\LowMemoryEvent;
 use pocketmine\event\Timings;
 use pocketmine\scheduler\GarbageCollectionTask;
 use pocketmine\utils\Utils;
+use ReflectionObject;
+use WeakRef;
 
 
 class MemoryManager
@@ -55,7 +58,7 @@ class MemoryManager
     private $chunkCache;
     private $cacheTrigger;
 
-    /** @var \WeakRef[] */
+    /** @var WeakRef[] */
     private $leakWatch = [];
 
     private $leakInfo = [];
@@ -234,7 +237,7 @@ class MemoryManager
     public function addObjectWatcher($object)
     {
         if (!is_object($object)) {
-            throw new \InvalidArgumentException("Not an object!");
+            throw new InvalidArgumentException("Not an object!");
         }
 
 
@@ -251,7 +254,7 @@ class MemoryManager
         ];
         $this->leakInfo[$id] = $this->leakInfo[$identifier];
 
-        $this->leakWatch[$id] = new \WeakRef($object);
+        $this->leakWatch[$id] = new WeakRef($object);
 
         return $id;
     }
@@ -345,7 +348,7 @@ class MemoryManager
 
                 $objects[$hash] = true;
 
-                $reflection = new \ReflectionObject($object);
+                $reflection = new ReflectionObject($object);
 
                 $info = [
                     "information" => "$hash@$className",

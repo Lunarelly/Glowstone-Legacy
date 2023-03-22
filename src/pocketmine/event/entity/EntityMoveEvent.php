@@ -31,7 +31,7 @@ class EntityMoveEvent extends EntityEvent implements Cancellable
 {
     public static $handlerList = null;
 
-    /** @var \pocketmine\math\Vector3 */
+    /** @var Vector3 */
     private $pos;
 
     public function __construct(Entity $entity, Vector3 $pos)
