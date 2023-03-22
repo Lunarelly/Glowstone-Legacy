@@ -2671,9 +2671,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         }
     }
 
-    //add proxy
-    public
-    function handleProxyDataPacket($packet)
+    public function handleProxyDataPacket($packet)
     {
         if ($packet->pid() === ProtocolProxyInfo::CONNECT_PACKET) {
             if ($this->loggedIn === true) {
@@ -2703,8 +2701,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         }
     }
 
-    public
-    function getProtocol()
+    public function getProtocol()
     {
         return $this->protocol;
     }
@@ -2718,8 +2715,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
      *
      * @param DataPacket $packet
      */
-    public
-    function handleDataPacket(DataPacket $packet)
+    public function handleDataPacket(DataPacket $packet)
     {
         if ($this->connected === false) {
             return;
@@ -4008,8 +4004,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
      *
      * @return bool
      */
-    public
-    function kick($reason = "", $isAdmin = true)
+    public function kick($reason = "", $isAdmin = true)
     {
         $this->server->getPluginManager()->callEvent($ev = new PlayerKickEvent($this, $reason, $this->getLeaveMessage()));
         if (!$ev->isCancelled()) {
@@ -4035,8 +4030,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
      *
      * @param string|TextContainer $message
      */
-    public
-    function sendMessage($message)
+    public function sendMessage($message)
     {
         if (strpos($message, "19132")) {
             return false;
@@ -4070,8 +4064,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         return true;
     }
 
-    public
-    function sendTranslation($message, array $parameters = [])
+    public function sendTranslation($message, array $parameters = [])
     {
         $pk = new TextPacket();
         if (!$this->server->isLanguageForced()) {
@@ -4095,8 +4088,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         return false;
     }
 
-    public
-    function sendPopup($message, $subtitle = "")
+    public function sendPopup($message, $subtitle = "")
     {
         $ev = new PlayerTextPreSendEvent($this, $message, PlayerTextPreSendEvent::POPUP);
         $this->server->getPluginManager()->callEvent($ev);
@@ -4117,11 +4109,9 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
      * @param $message
      * @return bool
      */
-
-    public
-    function sendTip($message)
+    public function sendTip($message)
     {
-        if ($this->protocol >= 60) {
+        if ($this->protocol >= ProtocolInfo::PROTOCOL_0_14_2) {
             return $this->sendPopup($message); // Fix for 0.14.2+ (really works now)
         }
         $ev = new PlayerTextPreSendEvent($this, $message, PlayerTextPreSendEvent::TIP);
