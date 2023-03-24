@@ -1,8 +1,10 @@
 <?php
 
 /*
- * RakLib network library
- *
+ *  ___	  _   _	_ _
+ * | _ \__ _| |_| |  (_) |__
+ * |   / _` | / / |__| | '_ \
+ * |_|_\__,_|_\_\____|_|_.__/
  *
  * This project is not affiliated with Jenkins Software LLC nor RakNet.
  *
@@ -11,25 +13,18 @@
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
+ * @author Glowstone (Lunarelly)
+ * @link https://github.com/Lunarelly
+ *
  */
 
 namespace raklib\server;
 
-
-use ClassLoader;
-use Exception;
-use Phar;
-use ReflectionClass;
-use Thread;
-use Threaded;
-use ThreadedLogger;
-use function getcwd;
-
-class RakLibServer extends Thread
+class RakLibServer extends \Thread
 {
     protected $port;
     protected $interface;
-    /** @var ThreadedLogger */
+    /** @var \ThreadedLogger */
     protected $logger;
     protected $loader;
 
@@ -37,55 +32,55 @@ class RakLibServer extends Thread
 
     protected $shutdown;
 
-    /** @var Threaded */
+    /** @var \Threaded */
     protected $externalQueue;
-    /** @var Threaded */
+    /** @var \Threaded */
     protected $internalQueue;
 
     protected $mainPath;
 
     /**
-     * @param ThreadedLogger $logger
-     * @param ClassLoader $loader
+     * @param \ThreadedLogger $logger
+     * @param \ClassLoader $loader
      * @param int $port
      * @param string $interface
      *
-     * @throws Exception
+     * @throws \Exception
      */
-    public function __construct(ThreadedLogger $logger, ClassLoader $loader, $port, $interface = "0.0.0.0")
+    public function __construct(\ThreadedLogger $logger, \ClassLoader $loader, $port, $interface = "0.0.0.0")
     {
         $this->port = (int)$port;
         if ($port < 1 or $port > 65536) {
-            throw new Exception("Invalid port range");
+            throw new \Exception("Invalid port range");
         }
 
         $this->interface = $interface;
         $this->logger = $logger;
         $this->loader = $loader;
         $loadPaths = [];
-        $this->addDependency($loadPaths, new ReflectionClass($logger));
-        $this->addDependency($loadPaths, new ReflectionClass($loader));
+        $this->addDependency($loadPaths, new \ReflectionClass($logger));
+        $this->addDependency($loadPaths, new \ReflectionClass($loader));
         $this->loadPaths = array_reverse($loadPaths);
         $this->shutdown = false;
 
-        $this->externalQueue = new Threaded();
-        $this->internalQueue = new Threaded();
+        $this->externalQueue = new \Threaded;
+        $this->internalQueue = new \Threaded;
 
-        if (Phar::running(true) !== "") {
-            $this->mainPath = Phar::running(true);
+        if (\Phar::running(true) !== "") {
+            $this->mainPath = \Phar::running(true);
         } else {
-            $this->mainPath = getcwd() . DIRECTORY_SEPARATOR;
+            $this->mainPath = \getcwd() . DIRECTORY_SEPARATOR;
         }
         $this->start();
     }
 
-    protected function addDependency(array &$loadPaths, ReflectionClass $dep)
+    protected function addDependency(array &$loadPaths, \ReflectionClass $dep)
     {
         if ($dep->getFileName() !== false) {
             $loadPaths[$dep->getName()] = $dep->getFileName();
         }
 
-        if ($dep->getParentClass() instanceof ReflectionClass) {
+        if ($dep->getParentClass() instanceof \ReflectionClass) {
             $this->addDependency($loadPaths, $dep->getParentClass());
         }
 
@@ -115,7 +110,7 @@ class RakLibServer extends Thread
     }
 
     /**
-     * @return ThreadedLogger
+     * @return \ThreadedLogger
      */
     public function getLogger()
     {
@@ -123,7 +118,7 @@ class RakLibServer extends Thread
     }
 
     /**
-     * @return Threaded
+     * @return \Threaded
      */
     public function getExternalQueue()
     {
@@ -131,7 +126,7 @@ class RakLibServer extends Thread
     }
 
     /**
-     * @return Threaded
+     * @return \Threaded
      */
     public function getInternalQueue()
     {
@@ -165,7 +160,7 @@ class RakLibServer extends Thread
         }
     }
 
-    public function errorHandler($errno, $errstr, $errfile, $errline, $context, $trace = null)
+    public function errorHandler($errno, $errstr, $errfile, $errline, $trace = null)
     {
         if (error_reporting() === 0) {
             return false;
@@ -187,7 +182,7 @@ class RakLibServer extends Thread
             E_DEPRECATED => "E_DEPRECATED",
             E_USER_DEPRECATED => "E_USER_DEPRECATED",
         ];
-        $errno = isset($errorConversion[$errno]) ? $errorConversion[$errno] : $errno;
+        $errno = $errorConversion[$errno] ?? $errno;
         if (($pos = strpos($errstr, "\n")) !== false) {
             $errstr = substr($errstr, 0, $pos);
         }
@@ -206,10 +201,10 @@ class RakLibServer extends Thread
     public function getTrace($start = 1, $trace = null)
     {
         if ($trace === null) {
-            if (function_exists("xdebug_get_function_stack")) {
+            if (function_exists("xdebug_get_function_stack") && ini_get("xdebug.mode") === "develop") {
                 $trace = array_reverse(xdebug_get_function_stack());
             } else {
-                $e = new Exception();
+                $e = new \Exception();
                 $trace = $e->getTrace();
             }
         }
@@ -236,12 +231,12 @@ class RakLibServer extends Thread
 
     public function cleanPath($path)
     {
-        return rtrim(str_replace(["\\", ".php", "phar://", rtrim(str_replace(["\\", "phar://"], ["/", ""], $this->mainPath), "/")], ["/", "", "", ""], $path), "/");
+        return rtrim(str_replace(["\\", ".php", "phar:// ", rtrim(str_replace(["\\", "phar:// "], ["/", ""], $this->mainPath), "/")], ["/", "", "", ""], $path), "/");
     }
 
     public function run()
     {
-        //Load removed dependencies, can't use require_once()
+        // Load removed dependencies, can't use require_once()
         foreach ($this->loadPaths as $name => $path) {
             if (!class_exists($name, false) and !interface_exists($name, false)) {
                 require($path);
@@ -257,9 +252,7 @@ class RakLibServer extends Thread
         set_error_handler([$this, "errorHandler"], E_ALL);
         register_shutdown_function([$this, "shutdownHandler"]);
 
-
         $socket = new UDPServerSocket($this->getLogger(), $this->port, $this->interface);
         new SessionManager($this, $socket);
     }
-
 }

@@ -1,45 +1,41 @@
 <?php
 
 /*
+ *  ___	  _   _	_ _
+ * | _ \__ _| |_| |  (_) |__
+ * |   / _` | / / |__| | '_ \
+ * |_|_\__,_|_\_\____|_|_.__/
  *
- *  ____            _        _   __  __ _                  __  __ ____  
- * |  _ \ ___   ___| | _____| |_|  \/  (_)_ __   ___      |  \/  |  _ \ 
- * | |_) / _ \ / __| |/ / _ \ __| |\/| | | '_ \ / _ \_____| |\/| | |_) |
- * |  __/ (_) | (__|   <  __/ |_| |  | | | | | |  __/_____| |  | |  __/ 
- * |_|   \___/ \___|_|\_\___|\__|_|  |_|_|_| |_|\___|     |_|  |_|_| 
+ * This project is not affiliated with Jenkins Software LLC nor RakNet.
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Lesser General Public License as published by
+ * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
- * @author PocketMine Team
- * @link http://www.pocketmine.net/
- * 
+ * @author Glowstone (Lunarelly)
+ * @link https://github.com/Lunarelly
  *
-*/
+ */
 
 namespace raklib\server;
 
-use Logger;
-use ThreadedLogger;
-
 class UDPServerSocket
 {
-    /** @var Logger */
+    /** @var \Logger */
     protected $logger;
     protected $socket;
 
-    public function __construct(ThreadedLogger $logger, $port = 19132, $interface = "0.0.0.0")
+    public function __construct(\ThreadedLogger $logger, $port = 19132, $interface = "0.0.0.0")
     {
         $this->socket = socket_create(AF_INET, SOCK_DGRAM, SOL_UDP);
-        //socket_set_option($this->socket, SOL_SOCKET, SO_BROADCAST, 1); //Allow sending broadcast messages
+        // socket_set_option($this->socket, SOL_SOCKET, SO_BROADCAST, 1); // Allow sending broadcast messages
         if (@socket_bind($this->socket, $interface, $port) === true) {
             socket_set_option($this->socket, SOL_SOCKET, SO_REUSEADDR, 0);
             $this->setSendBuffer(1024 * 1024 * 8)->setRecvBuffer(1024 * 1024 * 8);
         } else {
-            $logger->critical("**** FAILED TO BIND TO " . $interface . ":" . $port . "!", true, true, 0);
-            $logger->critical("Perhaps a server is already running on that port?", true, true, 0);
+            $logger->critical("Server is already running at: " . $interface . ":" . $port . "!", true, true, 0);
+            $logger->critical("Can't start the server", true, true, 0);
             exit(1);
         }
         socket_set_nonblock($this->socket);
@@ -102,7 +98,4 @@ class UDPServerSocket
 
         return $this;
     }
-
 }
-
-?>

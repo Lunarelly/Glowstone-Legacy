@@ -1,8 +1,10 @@
 <?php
 
 /*
- * RakLib network library
- *
+ *  ___	  _   _	_ _
+ * | _ \__ _| |_| |  (_) |__
+ * |   / _` | / / |__| | '_ \
+ * |_|_\__,_|_\_\____|_|_.__/
  *
  * This project is not affiliated with Jenkins Software LLC nor RakNet.
  *
@@ -10,6 +12,9 @@
  * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
+ *
+ * @author Glowstone (Lunarelly)
+ * @link https://github.com/Lunarelly
  *
  */
 
@@ -54,7 +59,7 @@ class Session
     private $address;
     private $port;
     private $state = self::STATE_UNCONNECTED;
-    private $mtuSize = 508; //(Max IP Header Size) — (UDP Header Size) = 576 — 60 — 8 = 508
+    private $mtuSize = 508;
     private $id = 0;
     private $splitID = 0;
 
@@ -96,6 +101,8 @@ class Session
     private $reliableWindowEnd;
     private $reliableWindow = [];
     private $lastReliableIndex = -1;
+
+    private $pingAverage = [0.025];
 
     public function __construct(SessionManager $sessionManager, $address, $port)
     {
@@ -235,7 +242,8 @@ class Session
         if ($pk->needACK and $pk->messageIndex !== null) {
             $this->needACK[$pk->identifierACK][$pk->messageIndex] = $pk->messageIndex;
         }
-        if ($priority === RakLib::PRIORITY_IMMEDIATE) { //Skip queues
+        if ($priority === RakLib::PRIORITY_IMMEDIATE) {
+            // Skip queues
             $packet = new DATA_PACKET_0();
             $packet->seqNumber = $this->sendSeqNumber++;
             if ($pk->needACK) {
@@ -270,7 +278,6 @@ class Session
      */
     public function addEncapsulatedToQueue(EncapsulatedPacket $packet, $flags = RakLib::PRIORITY_NORMAL)
     {
-
         if (($packet->needACK = ($flags & RakLib::FLAG_NEED_ACK) > 0) === true) {
             $this->needACK[$packet->identifierACK] = [];
         }
@@ -321,7 +328,6 @@ class Session
         if ($packet->splitCount >= self::MAX_SPLIT_SIZE or $packet->splitIndex >= self::MAX_SPLIT_SIZE or $packet->splitIndex < 0) {
             return;
         }
-
 
         if (!isset($this->splitPackets[$packet->splitID])) {
             if (count($this->splitPackets) >= self::MAX_SPLIT_COUNT) {
@@ -379,7 +385,6 @@ class Session
                 $this->reliableWindow[$packet->messageIndex] = $packet;
             }
         }
-
     }
 
     public function getState()
@@ -405,14 +410,16 @@ class Session
             return;
         }
 
-        $id = ord($packet->buffer[0]);
-        if ($id < 0x80) { //internal data packet
+        $id = ord($packet->buffer[
+        0]);
+        if ($id < 0x80) {
+            // internal data packet
             if ($this->state === self::STATE_CONNECTING_2) {
                 if ($id === CLIENT_CONNECT_DataPacket::$ID) {
-                    $dataPacket = new CLIENT_CONNECT_DataPacket();
+                    $dataPacket = new CLIENT_CONNECT_DataPacket;
                     $dataPacket->buffer = $packet->buffer;
                     $dataPacket->decode();
-                    $pk = new SERVER_HANDSHAKE_DataPacket();
+                    $pk = new SERVER_HANDSHAKE_DataPacket;
                     $pk->address = $this->address;
                     $pk->port = $this->port;
                     $pk->sendPing = $dataPacket->sendPing;
@@ -424,12 +431,12 @@ class Session
                     $sendPacket->buffer = $pk->buffer;
                     $this->addToQueue($sendPacket, RakLib::PRIORITY_IMMEDIATE);
                 } elseif ($id === CLIENT_HANDSHAKE_DataPacket::$ID) {
-                    $dataPacket = new CLIENT_HANDSHAKE_DataPacket();
+                    $dataPacket = new CLIENT_HANDSHAKE_DataPacket;
                     $dataPacket->buffer = $packet->buffer;
                     $dataPacket->decode();
 
                     if ($dataPacket->port === $this->sessionManager->getPort() or !$this->sessionManager->portChecking) {
-                        $this->state = self::STATE_CONNECTED; //FINALLY!
+                        $this->state = self::STATE_CONNECTED; // FINALLY!
                         $this->isTemporal = false;
                         $this->sessionManager->openSession($this);
                     }
@@ -437,11 +444,11 @@ class Session
             } elseif ($id === CLIENT_DISCONNECT_DataPacket::$ID) {
                 $this->disconnect("client disconnect");
             } elseif ($id === PING_DataPacket::$ID) {
-                $dataPacket = new PING_DataPacket();
+                $dataPacket = new PING_DataPacket;
                 $dataPacket->buffer = $packet->buffer;
                 $dataPacket->decode();
 
-                $pk = new PONG_DataPacket();
+                $pk = new PONG_DataPacket;
                 $pk->pingID = $dataPacket->pingID;
                 $pk->encode();
 
@@ -449,13 +456,13 @@ class Session
                 $sendPacket->reliability = 0;
                 $sendPacket->buffer = $pk->buffer;
                 $this->addToQueue($sendPacket);
-            }//TODO: add PING/PONG (0x00/0x03) automatic latency measure
+            }// TODO: add PING/PONG (0x00/0x03) automatic latency measure
         } elseif ($this->state === self::STATE_CONNECTED) {
             $this->sessionManager->streamEncapsulated($this, $packet);
 
-            //TODO: stream channels
+            // TODO: stream channels
         } else {
-            //$this->sessionManager->getLogger()->notice("Received packet before connection: " . bin2hex($packet->buffer));
+            // $this->sessionManager->getLogger()->notice("Received packet before connection: " . bin2hex($packet->buffer));
         }
     }
 
@@ -464,7 +471,8 @@ class Session
         $this->isActive = true;
         $this->lastUpdate = microtime(true);
         if ($this->state === self::STATE_CONNECTED or $this->state === self::STATE_CONNECTING_2) {
-            if ($packet::$ID >= 0x80 and $packet::$ID <= 0x8f and $packet instanceof DataPacket) { //Data packet
+            if ($packet::$ID >= 0x80 and $packet::$ID <= 0x8f and $packet instanceof DataPacket) {
+                // Data packet
                 $packet->decode();
 
                 if ($packet->seqNumber < $this->windowStart or $packet->seqNumber > $this->windowEnd or isset($this->receivedWindow[$packet->seqNumber])) {
@@ -499,6 +507,12 @@ class Session
                     $packet->decode();
                     foreach ($packet->packets as $seq) {
                         if (isset($this->recoveryQueue[$seq])) {
+                            $this->pingAverage[] = microtime(true) - $this->recoveryQueue[$seq]->sendTime;
+
+                            if (count($this->pingAverage) > 20) {
+                                array_shift($this->pingAverage);
+                            }
+
                             foreach ($this->recoveryQueue[$seq]->packets as $pk) {
                                 if ($pk instanceof EncapsulatedPacket and $pk->needACK and $pk->messageIndex !== null) {
                                     unset($this->needACK[$pk->identifierACK][$pk->messageIndex]);
@@ -520,10 +534,11 @@ class Session
                 }
             }
 
-        } elseif ($packet::$ID > 0x00 and $packet::$ID < 0x80) { //Not Data packet :)
+        } elseif ($packet::$ID > 0x00 and $packet::$ID < 0x80) {
+            // Not Data packet :)
             $packet->decode();
             if ($packet instanceof OPEN_CONNECTION_REQUEST_1) {
-                $packet->protocol; //TODO: check protocol number and refuse connections
+                // TODO: check protocol number and refuse connections
                 $pk = new OPEN_CONNECTION_REPLY_1();
                 $pk->mtuSize = $packet->mtuSize;
                 $pk->serverID = $this->sessionManager->getID();
@@ -532,7 +547,7 @@ class Session
             } elseif ($this->state === self::STATE_CONNECTING_1 and $packet instanceof OPEN_CONNECTION_REQUEST_2) {
                 $this->id = $packet->clientID;
                 if ($packet->serverPort === $this->sessionManager->getPort() or !$this->sessionManager->portChecking) {
-                    $this->mtuSize = min(abs($packet->mtuSize), 1432);  //MTU — (Max IP Header Size) — (UDP Header Size) = 1500 — 60 — 8 = 1432 
+                    $this->mtuSize = min(abs($packet->mtuSize), 1432);
                     $pk = new OPEN_CONNECTION_REPLY_2();
                     $pk->mtuSize = $this->mtuSize;
                     $pk->serverID = $this->sessionManager->getID();
@@ -545,10 +560,15 @@ class Session
         }
     }
 
+    public function getPing()
+    {
+        return round((array_sum($this->pingAverage) / count($this->pingAverage)) * 1000);
+    }
+
     public function close()
     {
         $data = "\x00\x00\x08\x15";
-        $this->addEncapsulatedToQueue(EncapsulatedPacket::fromBinary($data), RakLib::PRIORITY_IMMEDIATE); //CLIENT_DISCONNECT packet 0x15
+        $this->addEncapsulatedToQueue(EncapsulatedPacket::fromBinary($data), RakLib::PRIORITY_IMMEDIATE); // CLIENT_DISCONNECT packet 0x15
         $this->sessionManager = null;
     }
 }

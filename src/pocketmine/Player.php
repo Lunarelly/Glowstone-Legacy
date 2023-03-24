@@ -2670,31 +2670,39 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 
     public function handleProxyDataPacket($packet)
     {
-        if ($packet->pid() === ProtocolProxyInfo::CONNECT_PACKET) {
-            if ($this->loggedIn === true) {
-                return;
-            }
-            $this->username = TextFormat::clean($packet->username);
-            $this->displayName = $this->username;
-            $this->setNameTag($this->username);
-            $this->iusername = strtolower($this->username);
+		switch($packet->pid()){	
+			case ProtocolProxyInfo::CONNECT_PACKET:
+				if ($this->loggedIn === true) {
+					return;
+				}
+				$this->username = TextFormat::clean($packet->username);
+				$this->displayName = $this->username;
+				$this->setNameTag($this->username);
+				$this->iusername = strtolower($this->username);
 
-            $this->randomClientId = $packet->clientId;
-            $this->loginData = ["clientId" => $packet->clientId, "loginData" => null];
-            $this->uuid = $packet->clientUUID;
-            $this->rawUUID = $this->uuid->toBinary();
-            $this->clientSecret = $packet->clientSecret;
-            $this->protocol = $packet->protocol;
-            $this->setSkin($packet->skin, $packet->skinName);
-            $this->viewDistance = $packet->viewDistance;
-            $this->ip = $packet->ip;
-            $this->port = $packet->port;
-            $this->processLogin();
-        } elseif ($packet->pid() === ProtocolProxyInfo::DISCONNECT_PACKET) {
-            $this->removeAllEffects();
-            $this->server->clearPlayerList($this);
-            $this->closeFromProxy = true;
-            $this->close('', $packet->reason);
+				$this->randomClientId = $packet->clientId;
+				$this->loginData = ["clientId" => $packet->clientId, "loginData" => null];
+				$this->uuid = $packet->clientUUID;
+				$this->rawUUID = $this->uuid->toBinary();
+				$this->clientSecret = $packet->clientSecret;
+				$this->protocol = $packet->protocol;
+				$this->setSkin($packet->skin, $packet->skinName);
+				$this->viewDistance = $packet->viewDistance;
+				$this->ip = $packet->ip;
+				$this->port = $packet->port;
+				$this->processLogin();
+			break;
+			
+			case ProtocolProxyInfo::DISCONNECT_PACKET:
+				$this->removeAllEffects();
+				$this->server->clearPlayerList($this);
+				$this->closeFromProxy = true;
+				$this->close('', $packet->reason);
+			break;
+			
+			case ProtocolProxyInfo::PING_PACKET:
+				$this->SetPing($packet->ping);
+			break;
         }
     }
 

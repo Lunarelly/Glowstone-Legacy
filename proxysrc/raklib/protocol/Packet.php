@@ -1,8 +1,10 @@
 <?php
 
 /*
- * RakLib network library
- *
+ *  ___	  _   _	_ _
+ * | _ \__ _| |_| |  (_) |__
+ * |   / _` | / / |__| | '_ \
+ * |_|_\__,_|_\_\____|_|_.__/
  *
  * This project is not affiliated with Jenkins Software LLC nor RakNet.
  *
@@ -10,6 +12,9 @@
  * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
+ *
+ * @author Glowstone (Lunarelly)
+ * @link https://github.com/Lunarelly
  *
  */
 
@@ -42,7 +47,8 @@ abstract class Packet
 
         $buffer = "";
         for (; $len > 0; --$len, ++$this->offset) {
-            $buffer .= $this->buffer[$this->offset];
+            $buffer .= $this->buffer[
+            $this->offset];
         }
 
         return $buffer;
@@ -75,7 +81,8 @@ abstract class Packet
 
     protected function getByte()
     {
-        return ord($this->buffer[$this->offset++]);
+        return ord($this->buffer[
+        $this->offset++]);
     }
 
     protected function getString()
@@ -90,13 +97,14 @@ abstract class Packet
             $addr = ((~$this->getByte()) & 0xff) . "." . ((~$this->getByte()) & 0xff) . "." . ((~$this->getByte()) & 0xff) . "." . ((~$this->getByte()) & 0xff);
             $port = $this->getShort(false);
         } else {
-            //TODO: IPv6
+            // TODO: IPv6
         }
     }
 
     protected function feof()
     {
-        return !isset($this->buffer[$this->offset]);
+        return !isset($this->buffer[
+            $this->offset]);
     }
 
     protected function put($str)
@@ -149,7 +157,7 @@ abstract class Packet
             }
             $this->putShort($port);
         } else {
-            //IPv6
+            // IPv6
         }
     }
 

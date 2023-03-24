@@ -9,6 +9,7 @@ use proxy\network\protocol\Info as ProtocolInfo;
 use proxy\network\protocol\PlayStatusPacket;
 use proxy\network\proxy\ConnectPacket;
 use proxy\network\proxy\DisconnectPacket as ProxyDisconnectPacket;
+use proxy\network\proxy\PingPacket as ProxyPingPacket;
 use proxy\network\proxy\Info as ProtocolProxyInfo;
 use proxy\network\SourceInterface;
 use proxy\utils\TextFormat;
@@ -24,6 +25,7 @@ class Player
     private $ip;
     private $port;
     private $username = '';
+	protected $ping = 0;
     public $protocol;
     private $clientId = null;
     private $viewDistance = 64;
@@ -67,7 +69,15 @@ class Player
     {
         return $this->username;
     }
-
+	
+	public function sendPing(int $ping)
+    {
+		$pk = new ProxyPingPacket();
+		$pk->ping = $ping;
+		$pk->encode();
+		$this->sendProxyPacket(chr(Server::PROXY_PACKET_ID) . $pk->buffer);
+    }
+	
     public function dataPacket(DataPacket $packet, $needACK = false, $direct = false)
     {
         $this->interface->putPacket($this, $packet, $needACK, $direct);
@@ -263,13 +273,18 @@ class Player
 
     public function handleProxyDataPacket($packet)
     {
-        if ($packet->pid() === ProtocolProxyInfo::DISCONNECT_PACKET) {
-            $this->kick($packet->reason);
-        } elseif ($packet->pid() === ProtocolProxyInfo::REDIRECT_PACKET) {
-            if ($this->socket->getIdentifier() == $packet->ip . $packet->port) {
-                return;
-            }
-            $this->server->checkRedirect($packet->ip, $packet->port, $this);
+		switch($packet->pid()){
+			
+			case ProtocolProxyInfo::DISCONNECT_PACKET:
+				$this->kick($packet->reason);
+			break;
+			
+			case ProtocolProxyInfo::REDIRECT_PACKET:
+				if ($this->socket->getIdentifier() == $packet->ip . $packet->port) {
+					return;
+				}
+				$this->server->checkRedirect($packet->ip, $packet->port, $this);
+			break;
         }
     }
 

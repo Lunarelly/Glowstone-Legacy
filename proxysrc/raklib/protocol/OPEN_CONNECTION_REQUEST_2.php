@@ -1,8 +1,10 @@
 <?php
 
 /*
- * RakLib network library
- *
+ *  ___	  _   _	_ _
+ * | _ \__ _| |_| |  (_) |__
+ * |   / _` | / / |__| | '_ \
+ * |_|_\__,_|_\_\____|_|_.__/
  *
  * This project is not affiliated with Jenkins Software LLC nor RakNet.
  *
@@ -11,12 +13,14 @@
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
+ * @author Glowstone (Lunarelly)
+ * @link https://github.com/Lunarelly
+ *
  */
 
 namespace raklib\protocol;
 
 #include <rules/RakLibPacket.h>
-
 
 use raklib\RakLib;
 
@@ -41,7 +45,7 @@ class OPEN_CONNECTION_REQUEST_2 extends Packet
     public function decode()
     {
         parent::decode();
-        $this->offset += 16; //Magic
+        $this->offset += 16; // Magic
         $this->getAddress($this->serverAddress, $this->serverPort);
         $this->mtuSize = $this->getShort();
         $this->clientID = $this->getLong();

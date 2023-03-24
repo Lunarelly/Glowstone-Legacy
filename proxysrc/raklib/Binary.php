@@ -1,8 +1,10 @@
 <?php
 
 /*
- * RakLib network library
- *
+ *  ___	  _   _	_ _
+ * | _ \__ _| |_| |  (_) |__
+ * |   / _` | / / |__| | '_ \
+ * |_|_\__,_|_\_\____|_|_.__/
  *
  * This project is not affiliated with Jenkins Software LLC nor RakNet.
  *
@@ -10,6 +12,9 @@
  * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
+ *
+ * @author Glowstone (Lunarelly)
+ * @link https://github.com/Lunarelly
  *
  */
 
@@ -23,7 +28,6 @@ class Binary
 {
     const BIG_ENDIAN = 0x00;
     const LITTLE_ENDIAN = 0x01;
-
 
     /**
      * Reads a 3-byte big-endian number
@@ -107,7 +111,8 @@ class Binary
      */
     public static function readByte($c, $signed = true)
     {
-        $b = ord($c[0]);
+        $b = ord($c[
+        0]);
 
         if ($signed) {
             if (PHP_INT_SIZE === 8) {
@@ -325,5 +330,4 @@ class Binary
     {
         return strrev(self::writeLong($value));
     }
-
 }

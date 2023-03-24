@@ -133,6 +133,13 @@ class RakLibInterface implements ServerInstance, AdvancedSourceInterface
             $this->identifiers->detach($player);
         }
     }
+	
+	public function handlePing($identifier, $ping)
+    {
+        if (isset($this->players[$identifier])) {
+            $this->players[$identifier]->sendPing($ping);
+        }
+    }
 
     public function shutdown()
     {

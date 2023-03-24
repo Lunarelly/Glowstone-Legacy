@@ -1,8 +1,10 @@
 <?php
 
 /*
- * RakLib network library
- *
+ *  ___	  _   _	_ _
+ * | _ \__ _| |_| |  (_) |__
+ * |   / _` | / / |__| | '_ \
+ * |_|_\__,_|_\_\____|_|_.__/
  *
  * This project is not affiliated with Jenkins Software LLC nor RakNet.
  *
@@ -10,6 +12,9 @@
  * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
+ *
+ * @author Glowstone (Lunarelly)
+ * @link https://github.com/Lunarelly
  *
  */
 
@@ -42,7 +47,6 @@ use raklib\protocol\OPEN_CONNECTION_REQUEST_1;
 use raklib\protocol\OPEN_CONNECTION_REQUEST_2;
 use raklib\protocol\Packet;
 use raklib\protocol\UNCONNECTED_PING;
-use raklib\protocol\UNCONNECTED_PING_OPEN_CONNECTIONS;
 use raklib\protocol\UNCONNECTED_PONG;
 use raklib\RakLib;
 
@@ -63,7 +67,7 @@ class SessionManager
 
     protected $name = "";
 
-    protected $packetLimit = 1000;
+    protected $packetLimit = 150; // limit will fix some one-thread flooders
 
     protected $shutdown = false;
 
@@ -107,12 +111,12 @@ class SessionManager
 
         while (!$this->shutdown) {
             $start = microtime(true);
-            $max = 10000;
+            $max = 5000;
             while (--$max and $this->receivePacket()) ;
             while ($this->receiveStream()) ;
             $time = microtime(true) - $start;
-            if ($time < 0.025) {
-                time_sleep_until(microtime(true) + 0.025 - $time);
+            if ($time < 0.05) {
+                @time_sleep_until(microtime(true) + 0.05 - $time);
             }
             $this->tick();
         }
@@ -123,6 +127,10 @@ class SessionManager
         $time = microtime(true);
         foreach ($this->sessions as $session) {
             $session->update($time);
+
+            if (($this->ticks % 40) == 0) {
+                $this->streamPing($session);
+            }
         }
 
         foreach ($this->ipSec as $address => $count) {
@@ -162,7 +170,8 @@ class SessionManager
 
     private function receivePacket()
     {
-        if (($len = $this->socket->readPacket($buffer, $source, $port)) > 0) {
+        $len = $this->socket->readPacket($buffer, $source, $port);
+        if ($buffer !== null) {
             $this->receiveBytes += $len;
             if (isset($this->block[$source])) {
                 return true;
@@ -174,34 +183,29 @@ class SessionManager
                 $this->ipSec[$source] = 1;
             }
 
-            $pid = ord($buffer[0]);
+            if ($len > 0) {
+                $pid = ord($buffer[0]);
 
-            if ($pid == UNCONNECTED_PONG::$ID) {
-                return false;
+                if ($pid === UNCONNECTED_PING::$ID) {
+                    // No need to create a session for just pings
+                    $packet = new UNCONNECTED_PING();
+                    $packet->buffer = $buffer;
+                    $packet->decode();
+                    $pk = new UNCONNECTED_PONG();
+                    $pk->serverID = $this->getID();
+                    $pk->pingID = $packet->pingID;
+                    $pk->serverName = $this->getName();
+                    $this->sendPacket($pk, $source, $port);
+                } elseif ($pid === UNCONNECTED_PONG::$ID) {
+                    // Ignore it...
+                } elseif (($packet = $this->getPacketFromPool($pid)) !== null) {
+                    $packet->buffer = $buffer;
+                    $this->getSession($source, $port)->handlePacket($packet);
+                } else {
+                    $this->streamRaw($source, $port, $buffer);
+                }
             }
-
-            if (($packet = $this->getPacketFromPool($pid)) !== null) {
-                $packet->buffer = $buffer;
-                $this->getSession($source, $port)->handlePacket($packet);
-                return true;
-            } elseif ($pid === UNCONNECTED_PING::$ID) {
-                //No need to create a session for just pings
-                $packet = new UNCONNECTED_PING();
-                $packet->buffer = $buffer;
-                $packet->decode();
-
-                $pk = new UNCONNECTED_PONG();
-                $pk->serverID = $this->getID();
-                $pk->pingID = $packet->pingID;
-                $pk->serverName = $this->getName();
-                $this->sendPacket($pk, $source, $port);
-                return true;
-            } elseif ($buffer !== "") {
-                $this->streamRaw($source, $port, $buffer);
-                return true;
-            } else {
-                return true;
-            }
+            return true;
         }
 
         return false;
@@ -223,6 +227,15 @@ class SessionManager
     public function streamRaw($address, $port, $payload)
     {
         $buffer = chr(RakLib::PACKET_RAW) . chr(strlen($address)) . $address . Binary::writeShort($port) . $payload;
+        $this->server->pushThreadToMainPacket($buffer);
+    }
+
+    protected function streamPing(Session $session)
+    {
+        $identifier = $session->getAddress() . ":" . $session->getPort();
+        $ping = $session->getPing();
+
+        $buffer = chr(RakLib::PACKET_PING) . chr(strlen($identifier)) . $identifier . chr(strlen($ping)) . $ping;
         $this->server->pushThreadToMainPacket($buffer);
     }
 
@@ -273,22 +286,26 @@ class SessionManager
 
     public function receiveStream()
     {
-        if (strlen($packet = $this->server->readMainToThreadPacket()) > 0) {
-            $id = ord($packet[0]);
+        if (strlen((string)$packet = $this->server->readMainToThreadPacket()) > 0) {
+            $id = ord($packet[
+            0]);
             $offset = 1;
             if ($id === RakLib::PACKET_ENCAPSULATED) {
-                $len = ord($packet[$offset++]);
+                $len = ord($packet[
+                $offset++]);
                 $identifier = substr($packet, $offset, $len);
                 $offset += $len;
                 if (isset($this->sessions[$identifier])) {
-                    $flags = ord($packet[$offset++]);
+                    $flags = ord($packet[
+                    $offset++]);
                     $buffer = substr($packet, $offset);
                     $this->sessions[$identifier]->addEncapsulatedToQueue(EncapsulatedPacket::fromBinary($buffer, true), $flags);
                 } else {
                     $this->streamInvalid($identifier);
                 }
             } elseif ($id === RakLib::PACKET_RAW) {
-                $len = ord($packet[$offset++]);
+                $len = ord($packet[
+                $offset++]);
                 $address = substr($packet, $offset, $len);
                 $offset += $len;
                 $port = Binary::readShort(substr($packet, $offset, 2));
@@ -296,7 +313,8 @@ class SessionManager
                 $payload = substr($packet, $offset);
                 $this->socket->writePacket($payload, $address, $port);
             } elseif ($id === RakLib::PACKET_CLOSE_SESSION) {
-                $len = ord($packet[$offset++]);
+                $len = ord($packet[
+                $offset++]);
                 $identifier = substr($packet, $offset, $len);
                 if (isset($this->sessions[$identifier])) {
                     $this->removeSession($this->sessions[$identifier]);
@@ -304,13 +322,15 @@ class SessionManager
                     $this->streamInvalid($identifier);
                 }
             } elseif ($id === RakLib::PACKET_INVALID_SESSION) {
-                $len = ord($packet[$offset++]);
+                $len = ord($packet[
+                $offset++]);
                 $identifier = substr($packet, $offset, $len);
                 if (isset($this->sessions[$identifier])) {
                     $this->removeSession($this->sessions[$identifier]);
                 }
             } elseif ($id === RakLib::PACKET_SET_OPTION) {
-                $len = ord($packet[$offset++]);
+                $len = ord($packet[
+                $offset++]);
                 $name = substr($packet, $offset, $len);
                 $offset += $len;
                 $value = substr($packet, $offset);
@@ -326,11 +346,18 @@ class SessionManager
                         break;
                 }
             } elseif ($id === RakLib::PACKET_BLOCK_ADDRESS) {
-                $len = ord($packet[$offset++]);
+                $len = ord($packet[
+                $offset++]);
                 $address = substr($packet, $offset, $len);
                 $offset += $len;
                 $timeout = Binary::readInt(substr($packet, $offset, 4));
                 $this->blockAddress($address, $timeout);
+            } elseif ($id === RakLib::PACKET_UNBLOCK_ADDRESS) {
+                $len = ord($packet[
+                $offset++]);
+                $address = substr($packet, $offset, $len);
+                $offset += $len;
+                $this->unblockAddress($address);
             } elseif ($id === RakLib::PACKET_SHUTDOWN) {
                 foreach ($this->sessions as $session) {
                     $this->removeSession($session);
@@ -357,12 +384,17 @@ class SessionManager
             if ($timeout === -1) {
                 $final = PHP_INT_MAX;
             } else {
-                $this->getLogger()->notice("Blocked $address for $timeout seconds");
+                $this->getLogger()->notice("Blocked IP $address for $timeout seconds");
             }
             $this->block[$address] = $final;
         } elseif ($this->block[$address] < $final) {
             $this->block[$address] = $final;
         }
+    }
+
+    public function unblockAddress($address)
+    {
+        unset($this->block[$address]);
     }
 
     /**
@@ -402,7 +434,7 @@ class SessionManager
         $this->streamACK($session->getAddress() . ":" . $session->getPort(), $identifierACK);
     }
 
-    public function getName()
+    public function getName(): string
     {
         return $this->name;
     }
@@ -414,7 +446,7 @@ class SessionManager
 
     private function registerPacket($id, $class)
     {
-        $this->packetPool[$id] = new $class();
+        $this->packetPool[$id] = new $class;
     }
 
     /**
@@ -433,8 +465,6 @@ class SessionManager
 
     private function registerPackets()
     {
-        //$this->registerPacket(UNCONNECTED_PING::$ID, UNCONNECTED_PING::class);
-        $this->registerPacket(UNCONNECTED_PING_OPEN_CONNECTIONS::$ID, UNCONNECTED_PING_OPEN_CONNECTIONS::class);
         $this->registerPacket(OPEN_CONNECTION_REQUEST_1::$ID, OPEN_CONNECTION_REQUEST_1::class);
         $this->registerPacket(OPEN_CONNECTION_REPLY_1::$ID, OPEN_CONNECTION_REPLY_1::class);
         $this->registerPacket(OPEN_CONNECTION_REQUEST_2::$ID, OPEN_CONNECTION_REQUEST_2::class);

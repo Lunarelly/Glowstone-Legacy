@@ -5,7 +5,7 @@ namespace pocketmine\network\proxy;
 use pocketmine\network\proxy\Info;
 
 class ConnectPacket extends ProxyPacket {
-
+	
 	const NETWORK_ID = Info::CONNECT_PACKET;
 
 	public $identifier;

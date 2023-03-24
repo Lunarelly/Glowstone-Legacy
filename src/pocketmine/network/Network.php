@@ -91,7 +91,9 @@ use pocketmine\utils\MainLogger;
 //add proxy
 use pocketmine\network\proxy\ConnectPacket; 
 use pocketmine\network\proxy\DisconnectPacket as ProxyDisconnectPacket;
+use pocketmine\network\proxy\PingPacket as ProxyPingPacket;
 use pocketmine\network\proxy\Info as ProtocolProxyInfo;
+
 
 class Network
 {
@@ -410,6 +412,6 @@ class Network
 		$this->proxyPacketPool = new \SplFixedArray(256);
 		$this->registerProxyPacket(ProtocolProxyInfo::CONNECT_PACKET, ConnectPacket::class);
 		$this->registerProxyPacket(ProtocolProxyInfo::DISCONNECT_PACKET, ProxyDisconnectPacket::class);
-		
+		$this->registerProxyPacket(ProtocolProxyInfo::PING_PACKET, ProxyPingPacket::class);
 	}
 }

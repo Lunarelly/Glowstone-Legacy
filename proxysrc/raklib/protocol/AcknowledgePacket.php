@@ -1,8 +1,10 @@
 <?php
 
 /*
- * RakLib network library
- *
+ *  ___	  _   _	_ _
+ * | _ \__ _| |_| |  (_) |__
+ * |   / _` | / / |__| | '_ \
+ * |_|_\__,_|_\_\____|_|_.__/
  *
  * This project is not affiliated with Jenkins Software LLC nor RakNet.
  *
@@ -10,6 +12,9 @@
  * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
+ *
+ * @author Glowstone (Lunarelly)
+ * @link https://github.com/Lunarelly
  *
  */
 
@@ -45,7 +50,8 @@ abstract class AcknowledgePacket extends Packet
                 $diff = $current - $last;
                 if ($diff === 1) {
                     $last = $current;
-                } elseif ($diff > 1) { //Forget about duplicated packets (bad queues?)
+                } elseif ($diff > 1) {
+                    // Forget about duplicated packets (bad queues?)
                     if ($start === $last) {
                         $payload .= "\x01";
                         $payload .= Binary::writeLTriad($start);

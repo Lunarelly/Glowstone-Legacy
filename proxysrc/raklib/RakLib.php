@@ -1,8 +1,10 @@
 <?php
 
 /*
- * RakLib network library
- *
+ *  ___	  _   _	_ _
+ * | _ \__ _| |_| |  (_) |__
+ * |   / _` | / / |__| | '_ \
+ * |_|_\__,_|_\_\____|_|_.__/
  *
  * This project is not affiliated with Jenkins Software LLC nor RakNet.
  *
@@ -11,10 +13,12 @@
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
+ * @author Glowstone (Lunarelly)
+ * @link https://github.com/Lunarelly
+ *
  */
 
 namespace raklib;
-
 
 //Dependencies check
 use ClassLoader;
@@ -60,6 +64,8 @@ abstract class RakLib
     const PRIORITY_IMMEDIATE = 1;
 
     const FLAG_NEED_ACK = 0b00001000;
+
+    const PACKET_PING = 0x0a;
 
     /*
      * Internal Packet:
@@ -144,6 +150,14 @@ abstract class RakLib
     const PACKET_BLOCK_ADDRESS = 0x09;
 
     /*
+     * RAW payload:
+     * byte (address length)
+     * byte[] (address)
+     * int (timeout)
+     */
+    const PACKET_UNBLOCK_ADDRESS = 0x10;
+
+    /*
      * No payload
      *
      * Sends the disconnect message, removes sessions correctly, closes sockets.
@@ -157,7 +171,7 @@ abstract class RakLib
      */
     const PACKET_EMERGENCY_SHUTDOWN = 0x7f;
 
-    public static function bootstrap(ClassLoader $loader)
+    public static function bootstrap(\ClassLoader $loader)
     {
         $loader->addPath(dirname(__FILE__) . DIRECTORY_SEPARATOR . "..");
     }
