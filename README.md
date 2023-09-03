@@ -1,9 +1,4 @@
 # Glowstone
-
-<p align="center">
-	<a href="https://app.travis-ci.com/github/Lunarelly/Glowstone"><img src="https://app.travis-ci.com/Lunarelly/Glowstone.svg?token=xVyKoioPR24BZ4Qe4mcB&branch=master" alt="Travis-CI" /></a>
-</p>
-
 ## Installation
 - Download PHP libaries (check releases)
 - Download git
@@ -40,8 +35,8 @@ $player->getPing();
 ## Contacts
 ### Lunarelly
 - VK: https://vk.com/lunarelly
-- Telegram: https://t.me/lunarellyy
-- Discord: Lunarelly#6954
+- Telegram: https://t.me/lunarelly
+- Discord: lunarelly
 
 ### Glowstone
 - VK Group: https://vk.com/glowstonepe
