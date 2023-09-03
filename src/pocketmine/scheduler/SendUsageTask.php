@@ -24,6 +24,7 @@ use pocketmine\network\protocol\Info;
 use pocketmine\Server;
 use pocketmine\utils\Utils;
 use pocketmine\utils\VersionString;
+use Throwable;
 
 class SendUsageTask extends AsyncTask
 {
@@ -145,7 +146,7 @@ class SendUsageTask extends AsyncTask
                 "Content-Type: application/json",
                 "Content-Length: " . strlen($this->data)
             ]);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
 
         }
     }

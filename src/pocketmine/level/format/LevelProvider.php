@@ -22,6 +22,7 @@ namespace pocketmine\level\format;
 
 use pocketmine\level\Level;
 use pocketmine\math\Vector3;
+use pocketmine\scheduler\AsyncTask;
 
 interface LevelProvider
 {
@@ -53,19 +54,6 @@ interface LevelProvider
     public static function usesChunkSection();
 
     /**
-     * Requests a MC: PE network chunk to be sent
-     *
-     * @param int $x
-     * @param int $z
-     *
-     * @return \pocketmine\scheduler\AsyncTask|null
-     */
-    public function requestChunkTask($x, $z);
-
-    /** @return string */
-    public function getPath();
-
-    /**
      * Tells if the path is a valid level.
      * This must tell if the current format supports opening the files in the directory
      *
@@ -85,6 +73,26 @@ interface LevelProvider
      * @param array[] $options
      */
     public static function generate($path, $name, $seed, $generator, array $options = []);
+
+    /**
+     * @param $Y 0-7
+     *
+     * @return ChunkSection
+     */
+    public static function createChunkSection($Y);
+
+    /**
+     * Requests a MC: PE network chunk to be sent
+     *
+     * @param int $x
+     * @param int $z
+     *
+     * @return AsyncTask|null
+     */
+    public function requestChunkTask($x, $z);
+
+    /** @return string */
+    public function getPath();
 
     /**
      * Returns the generator name
@@ -109,13 +117,6 @@ interface LevelProvider
      * @return FullChunk|Chunk
      */
     public function getChunk($X, $Z, $create = false);
-
-    /**
-     * @param $Y 0-7
-     *
-     * @return ChunkSection
-     */
-    public static function createChunkSection($Y);
 
     public function saveChunks();
 

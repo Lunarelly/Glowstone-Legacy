@@ -62,19 +62,6 @@ class WaterLily extends Flowable
         return true;
     }
 
-    protected function recalculateBoundingBox()
-    {
-        return new AxisAlignedBB(
-            $this->x,
-            $this->y,
-            $this->z,
-            $this->x,
-            $this->y + 0.0625,
-            $this->z
-        );
-    }
-
-
     public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)
     {
         if ($target instanceof Water) {
@@ -105,5 +92,17 @@ class WaterLily extends Flowable
         return [
             [$this->id, 0, 1]
         ];
+    }
+
+    protected function recalculateBoundingBox()
+    {
+        return new AxisAlignedBB(
+            $this->x,
+            $this->y,
+            $this->z,
+            $this->x,
+            $this->y + 0.0625,
+            $this->z
+        );
     }
 }

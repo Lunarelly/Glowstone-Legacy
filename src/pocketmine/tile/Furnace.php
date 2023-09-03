@@ -70,84 +70,12 @@ class Furnace extends Spawnable implements InventoryHolder, Container, Nameable
         }
     }
 
-    public function getName(): string
-    {
-        return isset($this->namedtag->CustomName) ? $this->namedtag->CustomName->getValue() : "Furnace";
-    }
-
-    public function hasName()
-    {
-        return isset($this->namedtag->CustomName);
-    }
-
-    public function setName($str)
-    {
-        if ($str === "") {
-            unset($this->namedtag->CustomName);
-            return;
-        }
-
-        $this->namedtag->CustomName = new StringTag("CustomName", $str);
-    }
-
-    public function close()
-    {
-        if ($this->closed === false) {
-            foreach ($this->getInventory()->getViewers() as $player) {
-                $player->removeWindow($this->getInventory());
-            }
-            parent::close();
-        }
-    }
-
-    public function saveNBT()
-    {
-        $this->namedtag->Items = new ListTag("Items", []);
-        $this->namedtag->Items->setTagType(NBT::TAG_Compound);
-        for ($index = 0; $index < $this->getSize(); ++$index) {
-            $this->setItem($index, $this->inventory->getItem($index));
-        }
-    }
-
     /**
      * @return int
      */
     public function getSize()
     {
         return 3;
-    }
-
-    /**
-     * @param $index
-     *
-     * @return int
-     */
-    protected function getSlotIndex($index)
-    {
-        foreach ($this->namedtag->Items as $i => $slot) {
-            if ($slot["Slot"] === $index) {
-                return $i;
-            }
-        }
-
-        return -1;
-    }
-
-    /**
-     * This method should not be used by plugins, use the Inventory
-     *
-     * @param int $index
-     *
-     * @return Item
-     */
-    public function getItem($index)
-    {
-        $i = $this->getSlotIndex($index);
-        if ($i < 0) {
-            return Item::get(Item::AIR, 0, 0);
-        } else {
-            return NBT::getItemHelper($this->namedtag->Items[$i]);
-        }
     }
 
     /**
@@ -183,6 +111,64 @@ class Furnace extends Spawnable implements InventoryHolder, Container, Nameable
     }
 
     /**
+     * @param $index
+     *
+     * @return int
+     */
+    protected function getSlotIndex($index)
+    {
+        foreach ($this->namedtag->Items as $i => $slot) {
+            if ($slot["Slot"] === $index) {
+                return $i;
+            }
+        }
+
+        return -1;
+    }
+
+    /**
+     * This method should not be used by plugins, use the Inventory
+     *
+     * @param int $index
+     *
+     * @return Item
+     */
+    public function getItem($index)
+    {
+        $i = $this->getSlotIndex($index);
+        if ($i < 0) {
+            return Item::get(Item::AIR, 0, 0);
+        } else {
+            return NBT::getItemHelper($this->namedtag->Items[$i]);
+        }
+    }
+
+    public function getName(): string
+    {
+        return isset($this->namedtag->CustomName) ? $this->namedtag->CustomName->getValue() : "Furnace";
+    }
+
+    public function setName($str)
+    {
+        if ($str === "") {
+            unset($this->namedtag->CustomName);
+            return;
+        }
+
+        $this->namedtag->CustomName = new StringTag("CustomName", $str);
+    }
+
+    public function close()
+    {
+        if ($this->closed === false) {
+            foreach ($this->getInventory()->getViewers() as $player) {
+                $player->removeWindow($this->getInventory());
+            }
+            parent::close();
+        }
+    }
+
+    /**
      * @return FurnaceInventory
      */
     public function getInventory()
@@ -190,27 +176,12 @@ class Furnace extends Spawnable implements InventoryHolder, Container, Nameable
         return $this->inventory;
     }
 
-    protected function checkFuel(Item $fuel)
+    public function saveNBT()
     {
-        $this->server->getPluginManager()->callEvent($ev = new FurnaceBurnEvent($this, $fuel, $fuel->getFuelTime()));
-
-        if ($ev->isCancelled()) {
-            return;
-        }
-
-        $this->namedtag->MaxTime = new ShortTag("MaxTime", $ev->getBurnTime());
-        $this->namedtag->BurnTime = new ShortTag("BurnTime", $ev->getBurnTime());
-        $this->namedtag->BurnTicks = new ShortTag("BurnTicks", 0);
-        if ($this->getBlock()->getId() === Item::FURNACE) {
-            $this->getLevel()->setBlock($this, Block::get(Item::BURNING_FURNACE, $this->getBlock()->getDamage()), true);
-        }
-
-        if ($this->namedtag["BurnTime"] > 0 and $ev->isBurning()) {
-            $fuel->setCount($fuel->getCount() - 1);
-            if ($fuel->getCount() === 0) {
-                $fuel = Item::get(Item::AIR, 0, 0);
-            }
-            $this->inventory->setFuel($fuel);
+        $this->namedtag->Items = new ListTag("Items", []);
+        $this->namedtag->Items->setTagType(NBT::TAG_Compound);
+        for ($index = 0; $index < $this->getSize(); ++$index) {
+            $this->setItem($index, $this->inventory->getItem($index));
         }
     }
 
@@ -265,7 +236,6 @@ class Furnace extends Spawnable implements InventoryHolder, Container, Nameable
             }
             $ret = true;
         } else {
-            ;
             if ($this->getBlock()->getId() === Item::BURNING_FURNACE) {
                 $this->getLevel()->setBlock($this, Block::get(Item::FURNACE, $this->getBlock()->getDamage()), true);
             }
@@ -299,6 +269,30 @@ class Furnace extends Spawnable implements InventoryHolder, Container, Nameable
         return $ret;
     }
 
+    protected function checkFuel(Item $fuel)
+    {
+        $this->server->getPluginManager()->callEvent($ev = new FurnaceBurnEvent($this, $fuel, $fuel->getFuelTime()));
+
+        if ($ev->isCancelled()) {
+            return;
+        }
+
+        $this->namedtag->MaxTime = new ShortTag("MaxTime", $ev->getBurnTime());
+        $this->namedtag->BurnTime = new ShortTag("BurnTime", $ev->getBurnTime());
+        $this->namedtag->BurnTicks = new ShortTag("BurnTicks", 0);
+        if ($this->getBlock()->getId() === Item::FURNACE) {
+            $this->getLevel()->setBlock($this, Block::get(Item::BURNING_FURNACE, $this->getBlock()->getDamage()), true);
+        }
+
+        if ($this->namedtag["BurnTime"] > 0 and $ev->isBurning()) {
+            $fuel->setCount($fuel->getCount() - 1);
+            if ($fuel->getCount() === 0) {
+                $fuel = Item::get(Item::AIR, 0, 0);
+            }
+            $this->inventory->setFuel($fuel);
+        }
+    }
+
     public function getSpawnCompound()
     {
         $nbt = new CompoundTag("", [
@@ -315,5 +309,10 @@ class Furnace extends Spawnable implements InventoryHolder, Container, Nameable
             $nbt->CustomName = $this->namedtag->CustomName;
         }
         return $nbt;
+    }
+
+    public function hasName()
+    {
+        return isset($this->namedtag->CustomName);
     }
 }

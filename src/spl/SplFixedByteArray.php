@@ -29,23 +29,6 @@ class SplFixedByteArray extends SplFixedArray
         $this->convert = (bool)$convert;
     }
 
-    public function chunk($start, $size, $normalize = true)
-    {
-        $end = $start + $size;
-        if ($normalize and $this->convert) {
-            $d = "";
-            for ($i = $start; $i < $end; ++$i) {
-                $d .= chr($this[$i]);
-            }
-        } else {
-            $d = [];
-            for ($i = $start; $i < $end; ++$i) {
-                $d[] = $this[$i];
-            }
-        }
-        return $d;
-    }
-
     /**
      * @param string $str
      * @param bool $convert
@@ -95,6 +78,28 @@ class SplFixedByteArray extends SplFixedArray
         return $ob;
     }
 
+    public function chunk($start, $size, $normalize = true)
+    {
+        $end = $start + $size;
+        if ($normalize and $this->convert) {
+            $d = "";
+            for ($i = $start; $i < $end; ++$i) {
+                $d .= chr($this[$i]);
+            }
+        } else {
+            $d = [];
+            for ($i = $start; $i < $end; ++$i) {
+                $d[] = $this[$i];
+            }
+        }
+        return $d;
+    }
+
+    public function __toString()
+    {
+        return $this->toString();
+    }
+
     public function toString()
     {
         $result = "";
@@ -108,10 +113,5 @@ class SplFixedByteArray extends SplFixedArray
             }
         }
         return $result;
-    }
-
-    public function __toString()
-    {
-        return $this->toString();
     }
 }

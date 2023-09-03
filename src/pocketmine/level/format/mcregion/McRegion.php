@@ -112,10 +112,9 @@ class McRegion extends BaseLevelProvider
         file_put_contents($path . "level.dat", $buffer);
     }
 
-    public static function getRegionIndex($chunkX, $chunkZ, &$x, &$z)
+    public static function createChunkSection($Y)
     {
-        $x = $chunkX >> 5;
-        $z = $chunkZ >> 5;
+        return null;
     }
 
     public function requestChunkTask($x, $z)
@@ -165,49 +164,22 @@ class McRegion extends BaseLevelProvider
         return null;
     }
 
-    public function unloadChunks()
+    /**
+     * @param int $chunkX
+     * @param int $chunkZ
+     * @param bool $create
+     *
+     * @return Chunk
+     */
+    public function getChunk($chunkX, $chunkZ, $create = false)
     {
-        foreach ($this->chunks as $chunk) {
-            $this->unloadChunk($chunk->getX(), $chunk->getZ(), false);
-        }
-        $this->chunks = [];
-    }
+        $index = Level::chunkHash($chunkX, $chunkZ);
+        if (isset($this->chunks[$index])) {
+            return $this->chunks[$index];
+        } else {
+            $this->loadChunk($chunkX, $chunkZ, $create);
 
-    public function getGenerator()
-    {
-        return $this->levelData["generatorName"];
-    }
-
-    public function getGeneratorOptions()
-    {
-        return ["preset" => $this->levelData["generatorOptions"]];
-    }
-
-    public function getLoadedChunks()
-    {
-        return $this->chunks;
-    }
-
-    public function isChunkLoaded($x, $z)
-    {
-        return isset($this->chunks[Level::chunkHash($x, $z)]);
-    }
-
-    public function saveChunks()
-    {
-        foreach ($this->chunks as $chunk) {
-            $this->saveChunk($chunk->getX(), $chunk->getZ());
-        }
-    }
-
-    public function doGarbageCollection()
-    {
-        $limit = time() - 300;
-        foreach ($this->regions as $index => $region) {
-            if ($region->lastUsed <= $limit) {
-                $region->close();
-                unset($this->regions[$index]);
-            }
+            return isset($this->chunks[$index]) ? $this->chunks[$index] : null;
         }
     }
 
@@ -235,31 +207,17 @@ class McRegion extends BaseLevelProvider
         }
     }
 
-    public function getEmptyChunk($chunkX, $chunkZ)
+    public static function getRegionIndex($chunkX, $chunkZ, &$x, &$z)
     {
-        return Chunk::getEmptyChunk($chunkX, $chunkZ, $this);
+        $x = $chunkX >> 5;
+        $z = $chunkZ >> 5;
     }
 
-    public function unloadChunk($x, $z, $safe = true)
+    protected function loadRegion($x, $z)
     {
-        $chunk = isset($this->chunks[$index = Level::chunkHash($x, $z)]) ? $this->chunks[$index] : null;
-        if ($chunk instanceof FullChunk and $chunk->unload(false, $safe)) {
-            unset($this->chunks[$index]);
-            return true;
+        if (!isset($this->regions[$index = Level::chunkHash($x, $z)])) {
+            $this->regions[$index] = new RegionLoader($this, $x, $z);
         }
-
-        return false;
-    }
-
-    public function saveChunk($x, $z)
-    {
-        if ($this->isChunkLoaded($x, $z)) {
-            $this->getRegion($x >> 5, $z >> 5)->writeChunk($this->getChunk($x, $z));
-
-            return true;
-        }
-
-        return false;
     }
 
     /**
@@ -273,23 +231,87 @@ class McRegion extends BaseLevelProvider
         return isset($this->regions[$index = Level::chunkHash($x, $z)]) ? $this->regions[$index] : null;
     }
 
-    /**
-     * @param int $chunkX
-     * @param int $chunkZ
-     * @param bool $create
-     *
-     * @return Chunk
-     */
-    public function getChunk($chunkX, $chunkZ, $create = false)
+    public function getEmptyChunk($chunkX, $chunkZ)
     {
-        $index = Level::chunkHash($chunkX, $chunkZ);
-        if (isset($this->chunks[$index])) {
-            return $this->chunks[$index];
-        } else {
-            $this->loadChunk($chunkX, $chunkZ, $create);
+        return Chunk::getEmptyChunk($chunkX, $chunkZ, $this);
+    }
 
-            return isset($this->chunks[$index]) ? $this->chunks[$index] : null;
+    public function getGenerator()
+    {
+        return $this->levelData["generatorName"];
+    }
+
+    public function getGeneratorOptions()
+    {
+        return ["preset" => $this->levelData["generatorOptions"]];
+    }
+
+    public function getLoadedChunks()
+    {
+        return $this->chunks;
+    }
+
+    public function saveChunks()
+    {
+        foreach ($this->chunks as $chunk) {
+            $this->saveChunk($chunk->getX(), $chunk->getZ());
         }
+    }
+
+    public function saveChunk($x, $z)
+    {
+        if ($this->isChunkLoaded($x, $z)) {
+            $this->getRegion($x >> 5, $z >> 5)->writeChunk($this->getChunk($x, $z));
+
+            return true;
+        }
+
+        return false;
+    }
+
+    public function isChunkLoaded($x, $z)
+    {
+        return isset($this->chunks[Level::chunkHash($x, $z)]);
+    }
+
+    public function doGarbageCollection()
+    {
+        $limit = time() - 300;
+        foreach ($this->regions as $index => $region) {
+            if ($region->lastUsed <= $limit) {
+                $region->close();
+                unset($this->regions[$index]);
+            }
+        }
+    }
+
+    public function close()
+    {
+        $this->unloadChunks();
+        foreach ($this->regions as $index => $region) {
+            $region->close();
+            unset($this->regions[$index]);
+        }
+        $this->level = null;
+    }
+
+    public function unloadChunks()
+    {
+        foreach ($this->chunks as $chunk) {
+            $this->unloadChunk($chunk->getX(), $chunk->getZ(), false);
+        }
+        $this->chunks = [];
+    }
+
+    public function unloadChunk($x, $z, $safe = true)
+    {
+        $chunk = isset($this->chunks[$index = Level::chunkHash($x, $z)]) ? $this->chunks[$index] : null;
+        if ($chunk instanceof FullChunk and $chunk->unload(false, $safe)) {
+            unset($this->chunks[$index]);
+            return true;
+        }
+
+        return false;
     }
 
     public function setChunk($chunkX, $chunkZ, FullChunk $chunk)
@@ -314,11 +336,6 @@ class McRegion extends BaseLevelProvider
         $this->chunks[$index] = $chunk;
     }
 
-    public static function createChunkSection($Y)
-    {
-        return null;
-    }
-
     public function isChunkGenerated($chunkX, $chunkZ)
     {
         if (($region = $this->getRegion($chunkX >> 5, $chunkZ >> 5)) !== null) {
@@ -336,22 +353,5 @@ class McRegion extends BaseLevelProvider
         } else {
             return false;
         }
-    }
-
-    protected function loadRegion($x, $z)
-    {
-        if (!isset($this->regions[$index = Level::chunkHash($x, $z)])) {
-            $this->regions[$index] = new RegionLoader($this, $x, $z);
-        }
-    }
-
-    public function close()
-    {
-        $this->unloadChunks();
-        foreach ($this->regions as $index => $region) {
-            $region->close();
-            unset($this->regions[$index]);
-        }
-        $this->level = null;
     }
 }

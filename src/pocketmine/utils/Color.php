@@ -20,6 +20,8 @@
 
 namespace pocketmine\utils;
 
+use SplFixedArray;
+
 class Color
 {
 
@@ -39,18 +41,23 @@ class Color
     const COLOR_DYE_MAGENTA = 13;
     const COLOR_DYE_ORANGE = 14;
     const COLOR_DYE_WHITE = 15;
-
+    /** @var SplFixedArray */
+    public static $dyeColors = null;
     private $red = 0;
     private $green = 0;
     private $blue = 0;
 
-    /** @var \SplFixedArray */
-    public static $dyeColors = null;
+    public function __construct($r, $g, $b)
+    {
+        $this->red = $r;
+        $this->green = $g;
+        $this->blue = $b;
+    }
 
     public static function init()
     {
         if (self::$dyeColors === null) {
-            self::$dyeColors = new \SplFixedArray(256);
+            self::$dyeColors = new SplFixedArray(256);
             self::$dyeColors[self::COLOR_DYE_BLACK] = Color::getRGB(30, 27, 27);
             self::$dyeColors[self::COLOR_DYE_RED] = Color::getRGB(179, 49, 44);
             self::$dyeColors[self::COLOR_DYE_GREEN] = Color::getRGB(61, 81, 26);
@@ -90,24 +97,14 @@ class Color
         return Color::getRGB($tr / $count, $tg / $count, $tb / $count);
     }
 
-    public static function getDyeColor($id)
-    {
-        if (isset(self::$dyeColors[$id])) {
-            return clone self::$dyeColors[$id];
-        }
-        return Color::getRGB(0, 0, 0);
-    }
-
-    public function __construct($r, $g, $b)
-    {
-        $this->red = $r;
-        $this->green = $g;
-        $this->blue = $b;
-    }
-
     public function getRed()
     {
         return (int)$this->red;
+    }
+
+    public function getGreen()
+    {
+        return (int)$this->green;
     }
 
     public function getBlue()
@@ -115,9 +112,12 @@ class Color
         return (int)$this->blue;
     }
 
-    public function getGreen()
+    public static function getDyeColor($id)
     {
-        return (int)$this->green;
+        if (isset(self::$dyeColors[$id])) {
+            return clone self::$dyeColors[$id];
+        }
+        return Color::getRGB(0, 0, 0);
     }
 
     public function getColorCode()

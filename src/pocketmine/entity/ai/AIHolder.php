@@ -83,11 +83,6 @@ class AIHolder
 
     public $server;
 
-    public function getServer()
-    {
-        return $this->server;
-    }
-
     public function __construct(Server $server)
     {
         $this->server = $server;
@@ -118,6 +113,11 @@ class AIHolder
 
         $this->IronGolemAI = new IronGolemAI($this);
         //$this->PigZombieAI = new PigZombieAI($this);
+    }
+
+    public function getServer()
+    {
+        return $this->server;
     }
 
     /*
@@ -198,29 +198,6 @@ class AIHolder
      * @param Position $pos 出生位置坐标(世界)
      * @param int $maxHealth 最高血量
      * @param int $health 血量
-     *                            出生一只僵尸在某坐标
-     */
-    public function spawnZombie(Position $pos, $maxHealth = 20, $health = 20)
-    {
-        $this->getZombie($pos, $maxHealth, $health)->spawnToAll();
-        //$this->getLogger()->info("生成了一只僵尸");
-    }
-
-    public function getZombie(Position $pos, $maxHealth = 20, $health = 20)
-    {
-        $chunk = $pos->level->getChunk($pos->x >> 4, $pos->z >> 4, false);
-        $nbt = $this->getNBT();
-        $zo = new Zombie($chunk, $nbt);
-        $zo->setPosition($pos);
-        $zo->setMaxHealth($maxHealth);
-        $zo->setHealth($health);
-        return $zo;
-    }
-
-    /**
-     * @param Position $pos 出生位置坐标(世界)
-     * @param int $maxHealth 最高血量
-     * @param int $health 血量
      *                            出生一只苦力怕在某坐标
      */
     public function spawnCreeper(Position $pos, $maxHealth = 20, $health = 20)
@@ -233,6 +210,31 @@ class AIHolder
         $zo->setHealth($health);
         $zo->spawnToAll();
         //$this->getLogger()->info("生成了一只苦力怕");
+    }
+
+    /**
+     * @return CompoundTag
+     * 返回一个空的实体通用NBT
+     */
+    public function getNBT(): CompoundTag
+    {
+        $nbt = new CompoundTag("", [
+            "Pos" => new ListTag("Pos", [
+                new DoubleTag("", 0),
+                new DoubleTag("", 0),
+                new DoubleTag("", 0)
+            ]),
+            "Motion" => new ListTag("Motion", [
+                new DoubleTag("", 0),
+                new DoubleTag("", 0),
+                new DoubleTag("", 0)
+            ]),
+            "Rotation" => new ListTag("Rotation", [
+                new FloatTag("", 0),
+                new FloatTag("", 0)
+            ]),
+        ]);
+        return $nbt;
     }
 
     /**
@@ -251,31 +253,6 @@ class AIHolder
         $zo->setHealth($health);
         $zo->spawnToAll();
         //$this->getLogger()->info("生成了一只骷髅弓箭手");
-    }
-
-    /**
-     * @param Position $pos 出生位置坐标(世界)
-     * @param int $maxHealth 最高血量
-     * @param int $health 血量
-     *                            出生一只牛在某坐标
-     *
-     * @return Cow
-     */
-    public function getCow(Position $pos, $maxHealth = 20, $health = 20)
-    {
-        $chunk = $pos->level->getChunk($pos->x >> 4, $pos->z >> 4, false);
-        $nbt = $this->getNBT();
-        $zo = new Cow($chunk, $nbt);
-        $zo->setPosition($pos);
-        $zo->setMaxHealth($maxHealth);
-        $zo->setHealth($health);
-        return $zo;
-        //$this->getLogger()->info("生成了一只牛");
-    }
-
-    public function spawnCow(Position $pos, $maxHealth = 20, $health = 20)
-    {
-        $this->getCow($pos, $maxHealth, $health)->spawnToAll();
     }
 
     /**
@@ -469,31 +446,6 @@ class AIHolder
     }
 
     /**
-     * @return CompoundTag
-     * 返回一个空的实体通用NBT
-     */
-    public function getNBT(): CompoundTag
-    {
-        $nbt = new CompoundTag("", [
-            "Pos" => new ListTag("Pos", [
-                new DoubleTag("", 0),
-                new DoubleTag("", 0),
-                new DoubleTag("", 0)
-            ]),
-            "Motion" => new ListTag("Motion", [
-                new DoubleTag("", 0),
-                new DoubleTag("", 0),
-                new DoubleTag("", 0)
-            ]),
-            "Rotation" => new ListTag("Rotation", [
-                new FloatTag("", 0),
-                new FloatTag("", 0)
-            ]),
-        ]);
-        return $nbt;
-    }
-
-    /**
      * @param Position $pos
      * @return int
      * 获取某坐标(位置)的亮度
@@ -511,8 +463,6 @@ class AIHolder
         }
         return $l;
     }
-
-    /******** API结束 以下为计时器 *****************************/
 
     /**
      * @param Entity $entity
@@ -665,6 +615,8 @@ class AIHolder
             return 0;
         }
     }
+
+    /******** API结束 以下为计时器 *****************************/
 
     /**
      * @param Level $level
@@ -962,6 +914,54 @@ class AIHolder
                 }
             }
         }
+    }
+
+    /**
+     * @param Position $pos 出生位置坐标(世界)
+     * @param int $maxHealth 最高血量
+     * @param int $health 血量
+     *                            出生一只僵尸在某坐标
+     */
+    public function spawnZombie(Position $pos, $maxHealth = 20, $health = 20)
+    {
+        $this->getZombie($pos, $maxHealth, $health)->spawnToAll();
+        //$this->getLogger()->info("生成了一只僵尸");
+    }
+
+    public function getZombie(Position $pos, $maxHealth = 20, $health = 20)
+    {
+        $chunk = $pos->level->getChunk($pos->x >> 4, $pos->z >> 4, false);
+        $nbt = $this->getNBT();
+        $zo = new Zombie($chunk, $nbt);
+        $zo->setPosition($pos);
+        $zo->setMaxHealth($maxHealth);
+        $zo->setHealth($health);
+        return $zo;
+    }
+
+    public function spawnCow(Position $pos, $maxHealth = 20, $health = 20)
+    {
+        $this->getCow($pos, $maxHealth, $health)->spawnToAll();
+    }
+
+    /**
+     * @param Position $pos 出生位置坐标(世界)
+     * @param int $maxHealth 最高血量
+     * @param int $health 血量
+     *                            出生一只牛在某坐标
+     *
+     * @return Cow
+     */
+    public function getCow(Position $pos, $maxHealth = 20, $health = 20)
+    {
+        $chunk = $pos->level->getChunk($pos->x >> 4, $pos->z >> 4, false);
+        $nbt = $this->getNBT();
+        $zo = new Cow($chunk, $nbt);
+        $zo->setPosition($pos);
+        $zo->setMaxHealth($maxHealth);
+        $zo->setHealth($health);
+        return $zo;
+        //$this->getLogger()->info("生成了一只牛");
     }
 
     public function EntityDamage(EntityDamageEvent $event)

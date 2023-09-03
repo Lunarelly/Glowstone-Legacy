@@ -59,6 +59,11 @@ class Perlin extends Noise
 
     }
 
+    public function getNoise2D($x, $y)
+    {
+        return $this->getNoise3D($x, $y, 0);
+    }
+
     public function getNoise3D($x, $y, $z)
     {
         $x += $this->offsetX;
@@ -142,10 +147,5 @@ class Perlin extends Noise
             )
         );
         */
-    }
-
-    public function getNoise2D($x, $y)
-    {
-        return $this->getNoise3D($x, $y, 0);
     }
 }

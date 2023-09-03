@@ -64,6 +64,21 @@ class BigTree extends Tree
         return false;
     }
 
+    private function getAvailableBlockSpace(ChunkManager $level, Vector3 $from, Vector3 $to)
+    {
+        $count = 0;
+        $iter = new VectorIterator($level, $from, $to);
+        while ($iter->valid()) {
+            $iter->next();
+            $pos = $iter->current();
+            if (!isset($this->overridable[$level->getBlockIdAt($pos->x, $pos->y, $pos->z)])) {
+                return $count;
+            }
+            $count++;
+        }
+        return -1;
+    }
+
     public function placeObject(ChunkManager $level, $x, $y, $z, Random $random)
     {
         $this->random = $random;
@@ -138,12 +153,18 @@ class BigTree extends Tree
         return $groups;
     }
 
-    private function getLeafGroupLayerSize(int $y)
+    private function getRoughLayerSize(int $layer): float
     {
-        if ($y >= 0 and $y < $this->leafDistanceLimit) {
-            return (int)(($y != ($this->leafDistanceLimit - 1)) ? 3 : 2);
+        $halfHeight = $this->totalHeight / 2;
+        if ($layer < ($this->totalHeight / 3)) {
+            return -1;
+        } elseif ($layer == $halfHeight) {
+            return $halfHeight / 4;
+        } elseif ($layer >= $this->totalHeight or $layer <= 0) {
+            return 0;
+        } else {
+            return sqrt($halfHeight * $halfHeight - ($layer - $halfHeight) * ($layer - $halfHeight)) / 2;
         }
-        return -1;
     }
 
     private function generateGroupLayer(ChunkManager $level, int $x, int $y, int $z, int $size)
@@ -161,18 +182,12 @@ class BigTree extends Tree
         }
     }
 
-    private function getRoughLayerSize(int $layer): float
+    private function getLeafGroupLayerSize(int $y)
     {
-        $halfHeight = $this->totalHeight / 2;
-        if ($layer < ($this->totalHeight / 3)) {
-            return -1;
-        } elseif ($layer == $halfHeight) {
-            return $halfHeight / 4;
-        } elseif ($layer >= $this->totalHeight or $layer <= 0) {
-            return 0;
-        } else {
-            return sqrt($halfHeight * $halfHeight - ($layer - $halfHeight) * ($layer - $halfHeight)) / 2;
+        if ($y >= 0 and $y < $this->leafDistanceLimit) {
+            return (int)(($y != ($this->leafDistanceLimit - 1)) ? 3 : 2);
         }
+        return -1;
     }
 
     private function generateBranches(ChunkManager $level, int $x, int $y, int $z, array $groups)
@@ -190,20 +205,5 @@ class BigTree extends Tree
                 }
             }
         }
-    }
-
-    private function getAvailableBlockSpace(ChunkManager $level, Vector3 $from, Vector3 $to)
-    {
-        $count = 0;
-        $iter = new VectorIterator($level, $from, $to);
-        while ($iter->valid()) {
-            $iter->next();
-            $pos = $iter->current();
-            if (!isset($this->overridable[$level->getBlockIdAt($pos->x, $pos->y, $pos->z)])) {
-                return $count;
-            }
-            $count++;
-        }
-        return -1;
     }
 }

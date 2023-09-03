@@ -43,6 +43,60 @@ class CraftingDataPacket extends DataPacket
     public $entries = [];
     public $cleanRecipes = false;
 
+    public function addShapelessRecipe(ShapelessRecipe $recipe)
+    {
+        $this->entries[] = $recipe;
+    }
+
+    public function addShapedRecipe(ShapedRecipe $recipe)
+    {
+        $this->entries[] = $recipe;
+    }
+
+    public function addFurnaceRecipe(FurnaceRecipe $recipe)
+    {
+        $this->entries[] = $recipe;
+    }
+
+    public function addEnchantList(EnchantmentList $list)
+    {
+        $this->entries[] = $list;
+    }
+
+    public function clean()
+    {
+        $this->entries = [];
+        return parent::clean();
+    }
+
+    public function decode()
+    {
+
+    }
+
+    public function encode()
+    {
+        $this->reset();
+        $this->putInt(count($this->entries));
+
+        $writer = new BinaryStream();
+        foreach ($this->entries as $d) {
+            $entryType = self::writeEntry($d, $writer);
+            if ($entryType >= 0) {
+                $this->putInt($entryType);
+                $this->putInt(strlen($writer->getBuffer()));
+                $this->put($writer->getBuffer());
+            } else {
+                $this->putInt(-1);
+                $this->putInt(0);
+            }
+
+            $writer->reset();
+        }
+
+        $this->putByte($this->cleanRecipes ? 1 : 0);
+    }
+
     private static function writeEntry($entry, BinaryStream $stream)
     {
         if ($entry instanceof ShapelessRecipe) {
@@ -123,60 +177,6 @@ class CraftingDataPacket extends DataPacket
         }
 
         return CraftingDataPacket::ENTRY_ENCHANT_LIST;
-    }
-
-    public function addShapelessRecipe(ShapelessRecipe $recipe)
-    {
-        $this->entries[] = $recipe;
-    }
-
-    public function addShapedRecipe(ShapedRecipe $recipe)
-    {
-        $this->entries[] = $recipe;
-    }
-
-    public function addFurnaceRecipe(FurnaceRecipe $recipe)
-    {
-        $this->entries[] = $recipe;
-    }
-
-    public function addEnchantList(EnchantmentList $list)
-    {
-        $this->entries[] = $list;
-    }
-
-    public function clean()
-    {
-        $this->entries = [];
-        return parent::clean();
-    }
-
-    public function decode()
-    {
-
-    }
-
-    public function encode()
-    {
-        $this->reset();
-        $this->putInt(count($this->entries));
-
-        $writer = new BinaryStream();
-        foreach ($this->entries as $d) {
-            $entryType = self::writeEntry($d, $writer);
-            if ($entryType >= 0) {
-                $this->putInt($entryType);
-                $this->putInt(strlen($writer->getBuffer()));
-                $this->put($writer->getBuffer());
-            } else {
-                $this->putInt(-1);
-                $this->putInt(0);
-            }
-
-            $writer->reset();
-        }
-
-        $this->putByte($this->cleanRecipes ? 1 : 0);
     }
 
 }

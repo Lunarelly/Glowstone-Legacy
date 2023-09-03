@@ -49,12 +49,6 @@ class ServerHandler
         $this->server->pushMainToThreadPacket($buffer);
     }
 
-    public function closeSession($identifier, $reason)
-    {
-        $buffer = chr(RakLib::PACKET_CLOSE_SESSION) . chr(strlen($identifier)) . $identifier . chr(strlen($reason)) . $reason;
-        $this->server->pushMainToThreadPacket($buffer);
-    }
-
     public function sendOption($name, $value)
     {
         $buffer = chr(RakLib::PACKET_SET_OPTION) . chr(strlen($name)) . $name . $value;
@@ -73,6 +67,12 @@ class ServerHandler
         $this->server->pushMainToThreadPacket($buffer);
     }
 
+    public function emergencyShutdown()
+    {
+        $this->server->shutdown();
+        $this->server->pushMainToThreadPacket("\x7f"); // RakLib::PACKET_EMERGENCY_SHUTDOWN
+    }
+
     public function shutdown()
     {
         $buffer = chr(RakLib::PACKET_SHUTDOWN);
@@ -84,39 +84,23 @@ class ServerHandler
         $this->server->join();
     }
 
-    public function emergencyShutdown()
-    {
-        $this->server->shutdown();
-        $this->server->pushMainToThreadPacket("\x7f"); // RakLib::PACKET_EMERGENCY_SHUTDOWN
-    }
-
-    protected function invalidSession($identifier)
-    {
-        $buffer = chr(RakLib::PACKET_INVALID_SESSION) . chr(strlen($identifier)) . $identifier;
-        $this->server->pushMainToThreadPacket($buffer);
-    }
-
     /**
      * @return bool
      */
     public function handlePacket()
     {
         if (strlen((string)$packet = $this->server->readThreadToMainPacket()) > 0) {
-            $id = ord($packet[
-            0]);
+            $id = ord($packet[0]);
             $offset = 1;
             if ($id === RakLib::PACKET_ENCAPSULATED) {
-                $len = ord($packet[
-                $offset++]);
+                $len = ord($packet[$offset++]);
                 $identifier = substr($packet, $offset, $len);
                 $offset += $len;
-                $flags = ord($packet[
-                $offset++]);
+                $flags = ord($packet[$offset++]);
                 $buffer = substr($packet, $offset);
                 $this->instance->handleEncapsulated($identifier, EncapsulatedPacket::fromBinary($buffer, true), $flags);
             } elseif ($id === RakLib::PACKET_RAW) {
-                $len = ord($packet[
-                $offset++]);
+                $len = ord($packet[$offset++]);
                 $address = substr($packet, $offset, $len);
                 $offset += $len;
                 $port = Binary::readShort(substr($packet, $offset, 2));
@@ -124,19 +108,16 @@ class ServerHandler
                 $payload = substr($packet, $offset);
                 $this->instance->handleRaw($address, $port, $payload);
             } elseif ($id === RakLib::PACKET_SET_OPTION) {
-                $len = ord($packet[
-                $offset++]);
+                $len = ord($packet[$offset++]);
                 $name = substr($packet, $offset, $len);
                 $offset += $len;
                 $value = substr($packet, $offset);
                 $this->instance->handleOption($name, $value);
             } elseif ($id === RakLib::PACKET_OPEN_SESSION) {
-                $len = ord($packet[
-                $offset++]);
+                $len = ord($packet[$offset++]);
                 $identifier = substr($packet, $offset, $len);
                 $offset += $len;
-                $len = ord($packet[
-                $offset++]);
+                $len = ord($packet[$offset++]);
                 $address = substr($packet, $offset, $len);
                 $offset += $len;
                 $port = Binary::readShort(substr($packet, $offset, 2));
@@ -144,31 +125,25 @@ class ServerHandler
                 $clientID = Binary::readLong(substr($packet, $offset, 8));
                 $this->instance->openSession($identifier, $address, $port, $clientID);
             } elseif ($id === RakLib::PACKET_CLOSE_SESSION) {
-                $len = ord($packet[
-                $offset++]);
+                $len = ord($packet[$offset++]);
                 $identifier = substr($packet, $offset, $len);
                 $offset += $len;
-                $len = ord($packet[
-                $offset++]);
+                $len = ord($packet[$offset++]);
                 $reason = substr($packet, $offset, $len);
                 $this->instance->closeSession($identifier, $reason);
             } elseif ($id === RakLib::PACKET_PING) {
-                $len = ord($packet[
-                $offset++]);
+                $len = ord($packet[$offset++]);
                 $identifier = substr($packet, $offset, $len);
                 $offset += $len;
-                $len = ord($packet[
-                $offset++]);
+                $len = ord($packet[$offset++]);
                 $ping = substr($packet, $offset, $len);
                 $this->instance->handlePing($identifier, $ping);
             } elseif ($id === RakLib::PACKET_INVALID_SESSION) {
-                $len = ord($packet[
-                $offset++]);
+                $len = ord($packet[$offset++]);
                 $identifier = substr($packet, $offset, $len);
                 $this->instance->closeSession($identifier, "Invalid session");
             } elseif ($id === RakLib::PACKET_ACK_NOTIFICATION) {
-                $len = ord($packet[
-                $offset++]);
+                $len = ord($packet[$offset++]);
                 $identifier = substr($packet, $offset, $len);
                 $offset += $len;
                 $identifierACK = Binary::readInt(substr($packet, $offset, 4));
@@ -179,5 +154,17 @@ class ServerHandler
         }
 
         return false;
+    }
+
+    public function closeSession($identifier, $reason)
+    {
+        $buffer = chr(RakLib::PACKET_CLOSE_SESSION) . chr(strlen($identifier)) . $identifier . chr(strlen($reason)) . $reason;
+        $this->server->pushMainToThreadPacket($buffer);
+    }
+
+    protected function invalidSession($identifier)
+    {
+        $buffer = chr(RakLib::PACKET_INVALID_SESSION) . chr(strlen($identifier)) . $identifier;
+        $this->server->pushMainToThreadPacket($buffer);
     }
 }

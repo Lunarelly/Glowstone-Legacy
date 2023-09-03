@@ -25,47 +25,47 @@ use pocketmine\item\Item;
 class InvisibleBedrock extends Transparent
 {
 
-	protected $id = self::INVISIBLE_BEDROCK;
+    protected $id = self::INVISIBLE_BEDROCK;
 
     /**
      * @param $meta
      */
     public function __construct($meta = 0)
     {
-		$this->meta = $meta;
-	}
+        $this->meta = $meta;
+    }
 
-	/**
-	 * @return string
-	 */
-	public function getName(): string
+    /**
+     * @return string
+     */
+    public function getName(): string
     {
-		return "Invisible Bedrock";
-	}
+        return "Invisible Bedrock";
+    }
 
-	/**
-	 * @return int
-	 */
-	public function getHardness()
+    /**
+     * @return int
+     */
+    public function getHardness()
     {
-		return -1;
-	}
+        return -1;
+    }
 
-	/**
-	 * @return int
-	 */
-	public function getResistance()
+    /**
+     * @return int
+     */
+    public function getResistance()
     {
-		return 18000000;
-	}
+        return 18000000;
+    }
 
-	/**
-	 * @param Item $item
-	 *
-	 * @return bool
-	 */
-	public function isBreakable(Item $item)
+    /**
+     * @param Item $item
+     *
+     * @return bool
+     */
+    public function isBreakable(Item $item)
     {
-		return false;
-	}
+        return false;
+    }
 }

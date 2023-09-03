@@ -35,14 +35,10 @@ class PrimedTNT extends Entity implements Explosive
     public $width = 0.98;
     public $length = 0.98;
     public $height = 0.98;
-
+    public $canCollide = false;
     protected $gravity = 0.04;
     protected $drag = 0.02;
-
     protected $fuse;
-
-    public $canCollide = false;
-
 
     public function attack($damage, EntityDamageEvent $source)
     {
@@ -50,18 +46,6 @@ class PrimedTNT extends Entity implements Explosive
             parent::attack($damage, $source);
         }
     }
-
-    protected function initEntity()
-    {
-        parent::initEntity();
-
-        if (isset($this->namedtag->Fuse)) {
-            $this->fuse = $this->namedtag["Fuse"];
-        } else {
-            $this->fuse = 80;
-        }
-    }
-
 
     public function canCollideWith(Entity $entity)
     {
@@ -152,5 +136,16 @@ class PrimedTNT extends Entity implements Explosive
         $player->dataPacket($pk);
 
         parent::spawnTo($player);
+    }
+
+    protected function initEntity()
+    {
+        parent::initEntity();
+
+        if (isset($this->namedtag->Fuse)) {
+            $this->fuse = $this->namedtag["Fuse"];
+        } else {
+            $this->fuse = 80;
+        }
     }
 }

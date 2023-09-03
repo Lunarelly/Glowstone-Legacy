@@ -56,6 +56,56 @@ class Trapdoor extends Transparent
         return true;
     }
 
+    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)
+    {
+        if (($target->isTransparent() === false or $target->getId() === self::SLAB) and $face !== 0 and $face !== 1) {
+            switch ($face) {
+                case 2:
+                    $this->meta |= 0b00000011;
+                    break;
+                case 3:
+                    $this->meta |= 0b00000010;
+                    break;
+                case 4:
+                    $this->meta |= 0b00000001;
+                    break;
+                case 5:
+                    break;
+            }
+            if ($fy > 0.5) {
+                $this->meta |= 0b00000100;
+            }
+            $this->getLevel()->setBlock($block, $this, true, true);
+            return true;
+        }
+        return false;
+    }
+
+    public function getDrops(Item $item): array
+    {
+        return [
+            [$this->id, 0, 1],
+        ];
+    }
+
+    public function isOpened()
+    {
+        return (($this->meta & 0b00001000) === 0);
+    }
+
+    public function onActivate(Item $item, Player $player = null)
+    {
+        $this->meta ^= 0b00001000;
+        $this->getLevel()->setBlock($this, $this, true);
+        $this->level->addSound(new DoorSound($this));
+        return true;
+    }
+
+    public function getToolType()
+    {
+        return Tool::TYPE_AXE;
+    }
+
     protected function recalculateBoundingBox()
     {
 
@@ -126,55 +176,5 @@ class Trapdoor extends Transparent
         }
 
         return $bb;
-    }
-
-    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)
-    {
-        if (($target->isTransparent() === false or $target->getId() === self::SLAB) and $face !== 0 and $face !== 1) {
-            switch ($face) {
-                case 2:
-                    $this->meta |= 0b00000011;
-                    break;
-                case 3:
-                    $this->meta |= 0b00000010;
-                    break;
-                case 4:
-                    $this->meta |= 0b00000001;
-                    break;
-                case 5:
-                    break;
-            }
-            if ($fy > 0.5) {
-                $this->meta |= 0b00000100;
-            }
-            $this->getLevel()->setBlock($block, $this, true, true);
-            return true;
-        }
-        return false;
-    }
-
-    public function getDrops(Item $item): array
-    {
-        return [
-            [$this->id, 0, 1],
-        ];
-    }
-
-    public function isOpened()
-    {
-        return (($this->meta & 0b00001000) === 0);
-    }
-
-    public function onActivate(Item $item, Player $player = \null)
-    {
-        $this->meta ^= 0b00001000;
-        $this->getLevel()->setBlock($this, $this, true);
-        $this->level->addSound(new DoorSound($this));
-        return true;
-    }
-
-    public function getToolType()
-    {
-        return Tool::TYPE_AXE;
     }
 }

@@ -28,11 +28,6 @@ class SplashPotion extends Item
         parent::__construct(self::SPLASH_POTION, $meta, $count, $this->getNameByMeta($meta));
     }
 
-    public function getMaxStackSize(): int
-    {
-        return 1;
-    }
-
     public function getNameByMeta(int $meta)
     {
         switch ($meta) {
@@ -102,6 +97,11 @@ class SplashPotion extends Item
             default:
                 return "Splash Potion";
         }
+    }
+
+    public function getMaxStackSize(): int
+    {
+        return 1;
     }
 
 

@@ -33,12 +33,10 @@ use SplFixedArray;
 class VectorIterator implements Iterator
 {
 
+private static $gridSize = 16777216;
     /** @var ChunkManager */
     private $level;
-    private $maxDistance;
-
-    private static $gridSize = 16777216; //1 << 24
-
+    private $maxDistance; //1 << 24
     private $end = false;
 
     /** @var SplFixedArray<Vector3>[3] */
@@ -182,9 +180,9 @@ class VectorIterator implements Iterator
         $this->maxDistanceInt = round($maxDistance / (sqrt($mainDirection ** 2 + $secondDirection ** 2 + $thirdDirection ** 2) / $mainDirection));
     }
 
-    private function posEquals(Vector3 $a, Vector3 $b)
+    private function getXLength(Vector3 $direction)
     {
-        return $a->x === $b->x and $a->y === $b->y and $a->z === $b->z;
+        return abs($direction->x);
     }
 
     private function getXFace(Vector3 $direction)
@@ -192,29 +190,9 @@ class VectorIterator implements Iterator
         return (($direction->x) > 0) ? Vector3::SIDE_EAST : Vector3::SIDE_WEST;
     }
 
-    private function getYFace(Vector3 $direction)
+    private function getXPosition(Vector3 $direction, Vector3 $position, Vector3 $block)
     {
-        return (($direction->y) > 0) ? Vector3::SIDE_UP : Vector3::SIDE_DOWN;
-    }
-
-    private function getZFace(Vector3 $direction)
-    {
-        return (($direction->z) > 0) ? Vector3::SIDE_SOUTH : Vector3::SIDE_NORTH;
-    }
-
-    private function getXLength(Vector3 $direction)
-    {
-        return abs($direction->x);
-    }
-
-    private function getYLength(Vector3 $direction)
-    {
-        return abs($direction->y);
-    }
-
-    private function getZLength(Vector3 $direction)
-    {
-        return abs($direction->z);
+        return $this->getPosition($direction->x, $position->x, $block->x);
     }
 
     private function getPosition($direction, $position, $blockPosition)
@@ -222,9 +200,14 @@ class VectorIterator implements Iterator
         return $direction > 0 ? ($position - $blockPosition) : ($blockPosition + 1 - $position);
     }
 
-    private function getXPosition(Vector3 $direction, Vector3 $position, Vector3 $block)
+    private function getYFace(Vector3 $direction)
     {
-        return $this->getPosition($direction->x, $position->x, $block->x);
+        return (($direction->y) > 0) ? Vector3::SIDE_UP : Vector3::SIDE_DOWN;
+    }
+
+    private function getYLength(Vector3 $direction)
+    {
+        return abs($direction->y);
     }
 
     private function getYPosition(Vector3 $direction, Vector3 $position, Vector3 $block)
@@ -232,48 +215,19 @@ class VectorIterator implements Iterator
         return $this->getPosition($direction->y, $position->y, $block->y);
     }
 
+    private function getZFace(Vector3 $direction)
+    {
+        return (($direction->z) > 0) ? Vector3::SIDE_SOUTH : Vector3::SIDE_NORTH;
+    }
+
+    private function getZLength(Vector3 $direction)
+    {
+        return abs($direction->z);
+    }
+
     private function getZPosition(Vector3 $direction, Vector3 $position, Vector3 $block)
     {
         return $this->getPosition($direction->z, $position->z, $block->z);
-    }
-
-    public function next()
-    {
-        $this->scan();
-
-        if ($this->currentBlock <= -1) {
-            throw new OutOfBoundsException();
-        } else {
-            $this->currentBlockObject = $this->positionQueue[$this->currentBlock--];
-        }
-    }
-
-    /**
-     *
-     * @throws OutOfBoundsException
-     */
-    public function current()
-    {
-        if ($this->currentBlockObject === null) {
-            throw new OutOfBoundsException();
-        }
-        return $this->currentBlockObject;
-    }
-
-    public function rewind()
-    {
-        throw new InvalidStateException("BlockIterator doesn't support rewind()");
-    }
-
-    public function key()
-    {
-        return $this->currentBlock - 1;
-    }
-
-    public function valid()
-    {
-        $this->scan();
-        return $this->currentBlock !== -1;
     }
 
     private function scan()
@@ -324,5 +278,49 @@ class VectorIterator implements Iterator
             $this->positionQueue[0] = $this->positionQueue[0]->getSide($this->mainFace);
             $this->currentBlock = 0;
         }
+    }
+
+    private function posEquals(Vector3 $a, Vector3 $b)
+    {
+        return $a->x === $b->x and $a->y === $b->y and $a->z === $b->z;
+    }
+
+    public function next()
+    {
+        $this->scan();
+
+        if ($this->currentBlock <= -1) {
+            throw new OutOfBoundsException();
+        } else {
+            $this->currentBlockObject = $this->positionQueue[$this->currentBlock--];
+        }
+    }
+
+    /**
+     *
+     * @throws OutOfBoundsException
+     */
+    public function current()
+    {
+        if ($this->currentBlockObject === null) {
+            throw new OutOfBoundsException();
+        }
+        return $this->currentBlockObject;
+    }
+
+    public function rewind()
+    {
+        throw new InvalidStateException("BlockIterator doesn't support rewind()");
+    }
+
+    public function key()
+    {
+        return $this->currentBlock - 1;
+    }
+
+    public function valid()
+    {
+        $this->scan();
+        return $this->currentBlock !== -1;
     }
 }

@@ -67,6 +67,23 @@ class TNT extends Solid implements ElectricalAppliance
         return 100;
     }
 
+    public function onUpdate($type)
+    {
+        if ($type == Level::BLOCK_UPDATE_SCHEDULED) {
+            $sides = [0, 1, 2, 3, 4, 5];
+            foreach ($sides as $side) {
+                $block = $this->getSide($side);
+                if ($block instanceof RedstoneSource and $block->isActivated($this)) {
+                    $this->prime();
+                    $this->getLevel()->setBlock($this, new Air(), true);
+                    break;
+                }
+            }
+            return Level::BLOCK_UPDATE_SCHEDULED;
+        }
+        return false;
+    }
+
     public function prime()
     {
         $this->meta = 1;
@@ -91,23 +108,6 @@ class TNT extends Solid implements ElectricalAppliance
 
         $tnt->spawnToAll();
         $this->level->addSound(new TNTPrimeSound($this));
-    }
-
-    public function onUpdate($type)
-    {
-        if ($type == Level::BLOCK_UPDATE_SCHEDULED) {
-            $sides = [0, 1, 2, 3, 4, 5];
-            foreach ($sides as $side) {
-                $block = $this->getSide($side);
-                if ($block instanceof RedstoneSource and $block->isActivated($this)) {
-                    $this->prime();
-                    $this->getLevel()->setBlock($this, new Air(), true);
-                    break;
-                }
-            }
-            return Level::BLOCK_UPDATE_SCHEDULED;
-        }
-        return false;
     }
 
     public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)

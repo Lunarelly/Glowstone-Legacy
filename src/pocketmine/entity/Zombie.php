@@ -63,64 +63,6 @@ class Zombie extends Monster
         parent::initEntity();
     }
 
-    public function attack($damage, EntityDamageEvent $source)
-    {
-        parent::attack($damage, $source);
-
-        if ($source instanceof EntityDamageByEntityEvent) {
-            $e = $source->getDamager();
-
-            $deltaX = $this->x - $e->x;
-            $deltaZ = $this->z - $e->z;
-            $this->knockBack($e, $damage, $deltaX / 100, $deltaZ / 100, $source->getKnockBack());
-        }
-    }
-
-
-    private function generateRandomDirection()
-    {
-        return new Vector3(mt_rand(-1000, 1000) / 1000, 0, mt_rand(-1000, 1000) / 1000);
-    }
-
-    /*
-     * 返回一个一位小数
-    */
-    private function toFloat($num)
-    {
-        while (((abs($num) > 1) or (abs($num) < 0.1)) and (abs($num) > 0)) {
-            if (abs($num) > 1) $num /= 10;
-            if (abs($num) < 0.1) $num *= 10;
-        }
-        return $num;
-    }
-
-    private function generateDirection(Vector3 $pos)
-    {
-        return new Vector3($this->toFloat($pos->x - $this->x), 0, $this->toFloat($pos->z - $this->z));
-    }
-
-    private function getNearestPlayer()
-    {
-        $dis = PHP_INT_MAX;
-        $player = false;
-        foreach ($this->getViewers() as $p) {
-            if ($p->distance($this) < $dis) {
-                $dis = $p->distance($this);
-                $player = $p;
-            }
-        }
-        return (($dis <= $this->hate_r) ? $player : false);
-    }
-
-    private function getVelY()
-    {
-        $expectedPos = (new Vector3($this->x + $this->moveDirection->x * $this->moveSpeed, $this->y + $this->motionY, $this->z + $this->moveDirection->z * $this->moveSpeed))->round();
-        $block0 = $this->getLevel()->getBlock($expectedPos);
-        $block1 = $this->getLevel()->getBlock($expectedPos->add(0, 1, 0));
-        if ($block1->getId() != 0) return 1.2;
-        return 0;
-    }
-
     public function onUpdate($currentTick)
     {
         if ($this->closed !== false) {
@@ -219,6 +161,64 @@ class Zombie extends Monster
         $this->timings->stopTiming();
 
         return $hasUpdate or !$this->onGround or abs($this->motionX) > 0.00001 or abs($this->motionY) > 0.00001 or abs($this->motionZ) > 0.00001;
+    }
+
+    private function getNearestPlayer()
+    {
+        $dis = PHP_INT_MAX;
+        $player = false;
+        foreach ($this->getViewers() as $p) {
+            if ($p->distance($this) < $dis) {
+                $dis = $p->distance($this);
+                $player = $p;
+            }
+        }
+        return (($dis <= $this->hate_r) ? $player : false);
+    }
+
+    /*
+     * 返回一个一位小数
+    */
+
+    private function generateRandomDirection()
+    {
+        return new Vector3(mt_rand(-1000, 1000) / 1000, 0, mt_rand(-1000, 1000) / 1000);
+    }
+
+    private function generateDirection(Vector3 $pos)
+    {
+        return new Vector3($this->toFloat($pos->x - $this->x), 0, $this->toFloat($pos->z - $this->z));
+    }
+
+    private function toFloat($num)
+    {
+        while (((abs($num) > 1) or (abs($num) < 0.1)) and (abs($num) > 0)) {
+            if (abs($num) > 1) $num /= 10;
+            if (abs($num) < 0.1) $num *= 10;
+        }
+        return $num;
+    }
+
+    public function attack($damage, EntityDamageEvent $source)
+    {
+        parent::attack($damage, $source);
+
+        if ($source instanceof EntityDamageByEntityEvent) {
+            $e = $source->getDamager();
+
+            $deltaX = $this->x - $e->x;
+            $deltaZ = $this->z - $e->z;
+            $this->knockBack($e, $damage, $deltaX / 100, $deltaZ / 100, $source->getKnockBack());
+        }
+    }
+
+    private function getVelY()
+    {
+        $expectedPos = (new Vector3($this->x + $this->moveDirection->x * $this->moveSpeed, $this->y + $this->motionY, $this->z + $this->moveDirection->z * $this->moveSpeed))->round();
+        $block0 = $this->getLevel()->getBlock($expectedPos);
+        $block1 = $this->getLevel()->getBlock($expectedPos->add(0, 1, 0));
+        if ($block1->getId() != 0) return 1.2;
+        return 0;
     }
 
     public function spawnTo(Player $player)

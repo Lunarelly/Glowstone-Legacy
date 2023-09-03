@@ -55,68 +55,12 @@ class Chest extends Spawnable implements InventoryHolder, Container, Nameable
         }
     }
 
-    public function close()
-    {
-        if ($this->closed === false) {
-            foreach ($this->getInventory()->getViewers() as $player) {
-                $player->removeWindow($this->getInventory());
-            }
-
-            foreach ($this->getInventory()->getViewers() as $player) {
-                $player->removeWindow($this->getRealInventory());
-            }
-            parent::close();
-        }
-    }
-
-    public function saveNBT()
-    {
-        $this->namedtag->Items = new ListTag("Items", []);
-        $this->namedtag->Items->setTagType(NBT::TAG_Compound);
-        for ($index = 0; $index < $this->getSize(); ++$index) {
-            $this->setItem($index, $this->inventory->getItem($index));
-        }
-    }
-
     /**
      * @return int
      */
     public function getSize()
     {
         return 27;
-    }
-
-    /**
-     * @param $index
-     *
-     * @return int
-     */
-    protected function getSlotIndex($index)
-    {
-        foreach ($this->namedtag->Items as $i => $slot) {
-            if ((int)$slot["Slot"] === (int)$index) {
-                return (int)$i;
-            }
-        }
-
-        return -1;
-    }
-
-    /**
-     * This method should not be used by plugins, use the Inventory
-     *
-     * @param int $index
-     *
-     * @return Item
-     */
-    public function getItem($index)
-    {
-        $i = $this->getSlotIndex($index);
-        if ($i < 0) {
-            return Item::get(Item::AIR, 0, 0);
-        } else {
-            return NBT::getItemHelper($this->namedtag->Items[$i]);
-        }
     }
 
     /**
@@ -152,6 +96,53 @@ class Chest extends Spawnable implements InventoryHolder, Container, Nameable
     }
 
     /**
+     * @param $index
+     *
+     * @return int
+     */
+    protected function getSlotIndex($index)
+    {
+        foreach ($this->namedtag->Items as $i => $slot) {
+            if ((int)$slot["Slot"] === (int)$index) {
+                return (int)$i;
+            }
+        }
+
+        return -1;
+    }
+
+    /**
+     * This method should not be used by plugins, use the Inventory
+     *
+     * @param int $index
+     *
+     * @return Item
+     */
+    public function getItem($index)
+    {
+        $i = $this->getSlotIndex($index);
+        if ($i < 0) {
+            return Item::get(Item::AIR, 0, 0);
+        } else {
+            return NBT::getItemHelper($this->namedtag->Items[$i]);
+        }
+    }
+
+    public function close()
+    {
+        if ($this->closed === false) {
+            foreach ($this->getInventory()->getViewers() as $player) {
+                $player->removeWindow($this->getInventory());
+            }
+
+            foreach ($this->getInventory()->getViewers() as $player) {
+                $player->removeWindow($this->getRealInventory());
+            }
+            parent::close();
+        }
+    }
+
+    /**
      * @return ChestInventory|DoubleChestInventory
      */
     public function getInventory()
@@ -162,12 +153,13 @@ class Chest extends Spawnable implements InventoryHolder, Container, Nameable
         return $this->doubleInventory instanceof DoubleChestInventory ? $this->doubleInventory : $this->inventory;
     }
 
-    /**
-     * @return ChestInventory
-     */
-    public function getRealInventory()
+    public function isPaired()
     {
-        return $this->inventory;
+        if (!isset($this->namedtag->pairx) or !isset($this->namedtag->pairz)) {
+            return false;
+        }
+
+        return true;
     }
 
     protected function checkPairing()
@@ -190,35 +182,6 @@ class Chest extends Spawnable implements InventoryHolder, Container, Nameable
         }
     }
 
-    public function getName(): string
-    {
-        return isset($this->namedtag->CustomName) ? $this->namedtag->CustomName->getValue() : "Chest";
-    }
-
-    public function hasName()
-    {
-        return isset($this->namedtag->CustomName);
-    }
-
-    public function setName($str)
-    {
-        if ($str === "") {
-            unset($this->namedtag->CustomName);
-            return;
-        }
-
-        $this->namedtag->CustomName = new StringTag("CustomName", $str);
-    }
-
-    public function isPaired()
-    {
-        if (!isset($this->namedtag->pairx) or !isset($this->namedtag->pairz)) {
-            return false;
-        }
-
-        return true;
-    }
-
     /**
      * @return Chest
      */
@@ -234,6 +197,47 @@ class Chest extends Spawnable implements InventoryHolder, Container, Nameable
         return null;
     }
 
+    private function createPair(Chest $tile)
+    {
+        $this->namedtag->pairx = new IntTag("pairx", $tile->x);
+        $this->namedtag->pairz = new IntTag("pairz", $tile->z);
+
+        $tile->namedtag->pairx = new IntTag("pairx", $this->x);
+        $tile->namedtag->pairz = new IntTag("pairz", $this->z);
+    }
+
+    /**
+     * @return ChestInventory
+     */
+    public function getRealInventory()
+    {
+        return $this->inventory;
+    }
+
+    public function saveNBT()
+    {
+        $this->namedtag->Items = new ListTag("Items", []);
+        $this->namedtag->Items->setTagType(NBT::TAG_Compound);
+        for ($index = 0; $index < $this->getSize(); ++$index) {
+            $this->setItem($index, $this->inventory->getItem($index));
+        }
+    }
+
+    public function getName(): string
+    {
+        return isset($this->namedtag->CustomName) ? $this->namedtag->CustomName->getValue() : "Chest";
+    }
+
+    public function setName($str)
+    {
+        if ($str === "") {
+            unset($this->namedtag->CustomName);
+            return;
+        }
+
+        $this->namedtag->CustomName = new StringTag("CustomName", $str);
+    }
+
     public function pairWith(Chest $tile)
     {
         if ($this->isPaired() or $tile->isPaired()) {
@@ -247,15 +251,6 @@ class Chest extends Spawnable implements InventoryHolder, Container, Nameable
         $this->checkPairing();
 
         return true;
-    }
-
-    private function createPair(Chest $tile)
-    {
-        $this->namedtag->pairx = new IntTag("pairx", $tile->x);
-        $this->namedtag->pairz = new IntTag("pairz", $tile->z);
-
-        $tile->namedtag->pairx = new IntTag("pairx", $this->x);
-        $tile->namedtag->pairz = new IntTag("pairz", $this->z);
     }
 
     public function unpair()
@@ -304,5 +299,10 @@ class Chest extends Spawnable implements InventoryHolder, Container, Nameable
         }
 
         return $c;
+    }
+
+    public function hasName()
+    {
+        return isset($this->namedtag->CustomName);
     }
 }

@@ -57,12 +57,6 @@ class WaterPit extends Populator
         }
     }
 
-    private function canWaterPitStay($x, $y, $z)
-    {
-        $b = $this->level->getBlockIdAt($x, $y, $z);
-        return ($b === Block::AIR or $b === Block::GRASS) and $this->level->getBlockIdAt($x, $y, $z) === Block::DIRT;
-    }
-
     private function getHighestWorkableBlock($x, $z)
     {
         for ($y = 61; $y >= 0; --$y) {
@@ -73,5 +67,11 @@ class WaterPit extends Populator
         }
 
         return $y === 0 ? -1 : ++$y;
+    }
+
+    private function canWaterPitStay($x, $y, $z)
+    {
+        $b = $this->level->getBlockIdAt($x, $y, $z);
+        return ($b === Block::AIR or $b === Block::GRASS) and $this->level->getBlockIdAt($x, $y, $z) === Block::DIRT;
     }
 }

@@ -20,10 +20,12 @@
 
 namespace pocketmine\plugin;
 
+use InvalidStateException;
 use pocketmine\event\plugin\PluginDisableEvent;
 use pocketmine\event\plugin\PluginEnableEvent;
 use pocketmine\Server;
 use pocketmine\utils\PluginException;
+use Throwable;
 
 /**
  * Simple script loader, not for plugin development
@@ -50,7 +52,7 @@ class ScriptPluginLoader implements PluginLoader
      *
      * @return Plugin
      *
-     * @throws \Throwable
+     * @throws Throwable
      */
     public function loadPlugin($file)
     {
@@ -58,7 +60,7 @@ class ScriptPluginLoader implements PluginLoader
             $this->server->getLogger()->info($this->server->getLanguage()->translateString("pocketmine.plugin.load", [$description->getFullName()]));
             $dataFolder = dirname($file) . DIRECTORY_SEPARATOR . $description->getName();
             if (file_exists($dataFolder) and !is_dir($dataFolder)) {
-                throw new \InvalidStateException("Projected dataFolder '" . $dataFolder . "' for " . $description->getName() . " exists and is not a directory");
+                throw new InvalidStateException("Projected dataFolder '" . $dataFolder . "' for " . $description->getName() . " exists and is not a directory");
             }
 
             include_once($file);
@@ -120,16 +122,6 @@ class ScriptPluginLoader implements PluginLoader
     }
 
     /**
-     * Returns the filename patterns that this loader accepts
-     *
-     * @return array
-     */
-    public function getPluginFilters()
-    {
-        return "/\\.php$/i";
-    }
-
-    /**
      * @param PluginBase $plugin
      * @param PluginDescription $description
      * @param string $dataFolder
@@ -139,6 +131,16 @@ class ScriptPluginLoader implements PluginLoader
     {
         $plugin->init($this, $this->server, $description, $dataFolder, $file);
         $plugin->onLoad();
+    }
+
+    /**
+     * Returns the filename patterns that this loader accepts
+     *
+     * @return array
+     */
+    public function getPluginFilters()
+    {
+        return "/\\.php$/i";
     }
 
     /**

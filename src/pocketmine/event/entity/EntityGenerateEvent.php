@@ -25,11 +25,9 @@ use pocketmine\level\Position;
 
 class EntityGenerateEvent extends EntityEvent implements Cancellable
 {
-    public static $handlerList = null;
-
     const CAUSE_AI_HOLDER = 0;
     const CAUSE_MOB_SPAWNER = 1;
-
+    public static $handlerList = null;
     /** @var Position */
     private $position;
     private $cause;

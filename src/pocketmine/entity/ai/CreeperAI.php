@@ -15,13 +15,12 @@ use pocketmine\scheduler\CallbackTask;
 class CreeperAI
 {
 
-    private $AIHolder;
-
-    public $width = 0.4;  //苦力怕宽度
-    private $dif = 0;
-    private $bomb = 0;//爆炸威力
-    public $hatred_r = 5;  //仇恨半径
-    public $zo_hate_v = 1.4; //苦力怕仇恨模式下的行走速度
+public $width = 0.4;
+public $hatred_r = 5;  //苦力怕宽度
+public $zo_hate_v = 1.4;
+        private $AIHolder;//爆炸威力
+        private $dif = 0;  //仇恨半径
+    private $bomb = 0; //苦力怕仇恨模式下的行走速度
 
     public function __construct(AIHolder $AIHolder)
     {
@@ -467,7 +466,7 @@ class CreeperAI
                                     }
 
 
-                                    $pk3 = new SetEntityMotionPacket;
+                                    $pk3 = new SetEntityMotionPacket();
                                     $pk3->entities = [
                                         [$zo->getID(), $zom['xxx'] / 10, -$zom['swim'] / 100 + $zom['jump'] - $drop, $zom['zzz'] / 10]
                                     ];
@@ -506,7 +505,7 @@ class CreeperAI
 
                             } else {
                                 //echo ".";
-                                $pk3 = new SetEntityMotionPacket;
+                                $pk3 = new SetEntityMotionPacket();
                                 $pk3->entities = [
                                     [$zo->getID(), $zom['motionx'] / 10, 0, $zom['motionz'] / 10]
                                 ];

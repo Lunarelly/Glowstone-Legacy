@@ -24,6 +24,7 @@
 
 namespace pocketmine\nbt;
 
+use Exception;
 use pocketmine\item\Item;
 use pocketmine\nbt\tag\ByteArrayTag;
 use pocketmine\nbt\tag\ByteTag;
@@ -70,10 +71,15 @@ class NBT
     const TAG_IntArray = 11;
 
     public $buffer;
-    private $offset;
     public $endianness;
+    private $offset;
     private $data;
 
+    public function __construct($endianness = self::LITTLE_ENDIAN)
+    {
+        $this->offset = 0;
+        $this->endianness = $endianness & 0x01;
+    }
 
     /**
      * @param Item $item
@@ -117,6 +123,18 @@ class NBT
         }
 
         return $item;
+    }
+
+    public function get($len)
+    {
+        if ($len < 0) {
+            $this->offset = strlen($this->buffer) - 1;
+            return "";
+        } elseif ($len === true) {
+            return substr($this->buffer, $this->offset);
+        }
+
+        return $len === 1 ? $this->buffer[$this->offset++] : substr($this->buffer, ($this->offset += $len) - $len, $len);
     }
 
     public static function matchList(ListTag $tag1, ListTag $tag2)
@@ -195,11 +213,188 @@ class NBT
                 $data = self::parseCompound($data, $offset);
                 return new CompoundTag("", $data);
             } elseif ($c !== " " and $c !== "\r" and $c !== "\n" and $c !== "\t") {
-                throw new \Exception("Syntax error: unexpected '$c' at offset $offset");
+                throw new Exception("Syntax error: unexpected '$c' at offset $offset");
             }
         }
 
         return null;
+    }
+
+    private static function parseCompound($str, &$offset = 0)
+    {
+        $len = strlen($str);
+
+        $data = [];
+
+        for (; $offset < $len; ++$offset) {
+            if ($str[$offset - 1] === "}") {
+                break;
+            } elseif ($str[$offset] === "}") {
+                ++$offset;
+                break;
+            }
+
+            $key = self::readKey($str, $offset);
+            $value = self::readValue($str, $offset, $type);
+
+            switch ($type) {
+                case NBT::TAG_Byte:
+                    $data[$key] = new ByteTag($key, $value);
+                    break;
+                case NBT::TAG_Short:
+                    $data[$key] = new ShortTag($key, $value);
+                    break;
+                case NBT::TAG_Int:
+                    $data[$key] = new IntTag($key, $value);
+                    break;
+                case NBT::TAG_Long:
+                    $data[$key] = new LongTag($key, $value);
+                    break;
+                case NBT::TAG_Float:
+                    $data[$key] = new FloatTag($key, $value);
+                    break;
+                case NBT::TAG_Double:
+                    $data[$key] = new DoubleTag($key, $value);
+                    break;
+                case NBT::TAG_ByteArray:
+                    $data[$key] = new ByteArrayTag($key, $value);
+                    break;
+                case NBT::TAG_String:
+                    $data[$key] = new StringTag($key, $value);
+                    break;
+                case NBT::TAG_List:
+                    $data[$key] = new ListTag($key, $value);
+                    break;
+                case NBT::TAG_Compound:
+                    $data[$key] = new CompoundTag($key, $value);
+                    break;
+                case NBT::TAG_IntArray:
+                    $data[$key] = new IntArrayTag($key, $value);
+                    break;
+            }
+        }
+
+        return $data;
+    }
+
+    private static function readKey($data, &$offset)
+    {
+        $key = "";
+
+        $len = strlen($data);
+        for (; $offset < $len; ++$offset) {
+            $c = $data[$offset];
+
+            if ($c === ":") {
+                ++$offset;
+                break;
+            } elseif ($c !== " " and $c !== "\r" and $c !== "\n" and $c !== "\t") {
+                $key .= $c;
+            }
+        }
+
+        if ($key === "") {
+            throw new Exception("Syntax error: invalid empty key at offset $offset");
+        }
+
+        return $key;
+    }
+
+    private static function readValue($data, &$offset, &$type = null)
+    {
+        $value = "";
+        $type = null;
+        $inQuotes = false;
+
+        $len = strlen($data);
+        for (; $offset < $len; ++$offset) {
+            $c = $data[$offset];
+
+            if (!$inQuotes and ($c === " " or $c === "\r" or $c === "\n" or $c === "\t" or $c === "," or $c === "}" or $c === "]")) {
+                if ($c === "," or $c === "}" or $c === "]") {
+                    break;
+                }
+            } elseif ($c === '"') {
+                $inQuotes = !$inQuotes;
+                if ($type === null) {
+                    $type = self::TAG_String;
+                } elseif ($inQuotes) {
+                    throw new Exception("Syntax error: invalid quote at offset $offset");
+                }
+            } elseif ($c === "\\") {
+                $value .= isset($data[$offset + 1]) ? $data[$offset + 1] : "";
+                ++$offset;
+            } elseif ($c === "{" and !$inQuotes) {
+                if ($value !== "") {
+                    throw new Exception("Syntax error: invalid compound start at offset $offset");
+                }
+                ++$offset;
+                $value = self::parseCompound($data, $offset);
+                $type = self::TAG_Compound;
+                break;
+            } elseif ($c === "[" and !$inQuotes) {
+                if ($value !== "") {
+                    throw new Exception("Syntax error: invalid list start at offset $offset");
+                }
+                ++$offset;
+                $value = self::parseList($data, $offset);
+                $type = self::TAG_List;
+                break;
+            } else {
+                $value .= $c;
+            }
+        }
+
+        if ($value === "") {
+            throw new Exception("Syntax error: invalid empty value at offset $offset");
+        }
+
+        if ($type === null and strlen($value) > 0) {
+            $value = trim($value);
+            $last = strtolower(substr($value, -1));
+            $part = substr($value, 0, -1);
+
+            if ($last !== "b" and $last !== "s" and $last !== "l" and $last !== "f" and $last !== "d") {
+                $part = $value;
+                $last = null;
+            }
+
+            if ($last !== "f" and $last !== "d" and ((string)((int)$part)) === $part) {
+                if ($last === "b") {
+                    $type = self::TAG_Byte;
+                } elseif ($last === "s") {
+                    $type = self::TAG_Short;
+                } elseif ($last === "l") {
+                    $type = self::TAG_Long;
+                } else {
+                    $type = self::TAG_Int;
+                }
+                $value = (int)$part;
+            } elseif (is_numeric($part)) {
+                if ($last === "f" or $last === "d" or strpos($part, ".") !== false) {
+                    if ($last === "f") {
+                        $type = self::TAG_Float;
+                    } elseif ($last === "d") {
+                        $type = self::TAG_Double;
+                    } else {
+                        $type = self::TAG_Float;
+                    }
+                    $value = (float)$part;
+                } else {
+                    if ($last === "l") {
+                        $type = self::TAG_Long;
+                    } else {
+                        $type = self::TAG_Int;
+                    }
+
+                    $value = $part;
+                }
+            } else {
+                $type = self::TAG_String;
+            }
+        }
+
+        return $value;
     }
 
     private static function parseList($str, &$offset = 0)
@@ -264,193 +459,19 @@ class NBT
         return $data;
     }
 
-    private static function parseCompound($str, &$offset = 0)
+    public static function fromArrayGuesser($key, $value)
     {
-        $len = strlen($str);
-
-        $data = [];
-
-        for (; $offset < $len; ++$offset) {
-            if ($str[$offset - 1] === "}") {
-                break;
-            } elseif ($str[$offset] === "}") {
-                ++$offset;
-                break;
-            }
-
-            $key = self::readKey($str, $offset);
-            $value = self::readValue($str, $offset, $type);
-
-            switch ($type) {
-                case NBT::TAG_Byte:
-                    $data[$key] = new ByteTag($key, $value);
-                    break;
-                case NBT::TAG_Short:
-                    $data[$key] = new ShortTag($key, $value);
-                    break;
-                case NBT::TAG_Int:
-                    $data[$key] = new IntTag($key, $value);
-                    break;
-                case NBT::TAG_Long:
-                    $data[$key] = new LongTag($key, $value);
-                    break;
-                case NBT::TAG_Float:
-                    $data[$key] = new FloatTag($key, $value);
-                    break;
-                case NBT::TAG_Double:
-                    $data[$key] = new DoubleTag($key, $value);
-                    break;
-                case NBT::TAG_ByteArray:
-                    $data[$key] = new ByteArrayTag($key, $value);
-                    break;
-                case NBT::TAG_String:
-                    $data[$key] = new StringTag($key, $value);
-                    break;
-                case NBT::TAG_List:
-                    $data[$key] = new ListTag($key, $value);
-                    break;
-                case NBT::TAG_Compound:
-                    $data[$key] = new CompoundTag($key, $value);
-                    break;
-                case NBT::TAG_IntArray:
-                    $data[$key] = new IntArrayTag($key, $value);
-                    break;
-            }
+        if (is_int($value)) {
+            return new IntTag($key, $value);
+        } elseif (is_float($value)) {
+            return new FloatTag($key, $value);
+        } elseif (is_string($value)) {
+            return new StringTag($key, $value);
+        } elseif (is_bool($value)) {
+            return new ByteTag($key, $value ? 1 : 0);
         }
 
-        return $data;
-    }
-
-    private static function readValue($data, &$offset, &$type = null)
-    {
-        $value = "";
-        $type = null;
-        $inQuotes = false;
-
-        $len = strlen($data);
-        for (; $offset < $len; ++$offset) {
-            $c = $data[$offset];
-
-            if (!$inQuotes and ($c === " " or $c === "\r" or $c === "\n" or $c === "\t" or $c === "," or $c === "}" or $c === "]")) {
-                if ($c === "," or $c === "}" or $c === "]") {
-                    break;
-                }
-            } elseif ($c === '"') {
-                $inQuotes = !$inQuotes;
-                if ($type === null) {
-                    $type = self::TAG_String;
-                } elseif ($inQuotes) {
-                    throw new \Exception("Syntax error: invalid quote at offset $offset");
-                }
-            } elseif ($c === "\\") {
-                $value .= isset($data[$offset + 1]) ? $data[$offset + 1] : "";
-                ++$offset;
-            } elseif ($c === "{" and !$inQuotes) {
-                if ($value !== "") {
-                    throw new \Exception("Syntax error: invalid compound start at offset $offset");
-                }
-                ++$offset;
-                $value = self::parseCompound($data, $offset);
-                $type = self::TAG_Compound;
-                break;
-            } elseif ($c === "[" and !$inQuotes) {
-                if ($value !== "") {
-                    throw new \Exception("Syntax error: invalid list start at offset $offset");
-                }
-                ++$offset;
-                $value = self::parseList($data, $offset);
-                $type = self::TAG_List;
-                break;
-            } else {
-                $value .= $c;
-            }
-        }
-
-        if ($value === "") {
-            throw new \Exception("Syntax error: invalid empty value at offset $offset");
-        }
-
-        if ($type === null and strlen($value) > 0) {
-            $value = trim($value);
-            $last = strtolower(substr($value, -1));
-            $part = substr($value, 0, -1);
-
-            if ($last !== "b" and $last !== "s" and $last !== "l" and $last !== "f" and $last !== "d") {
-                $part = $value;
-                $last = null;
-            }
-
-            if ($last !== "f" and $last !== "d" and ((string)((int)$part)) === $part) {
-                if ($last === "b") {
-                    $type = self::TAG_Byte;
-                } elseif ($last === "s") {
-                    $type = self::TAG_Short;
-                } elseif ($last === "l") {
-                    $type = self::TAG_Long;
-                } else {
-                    $type = self::TAG_Int;
-                }
-                $value = (int)$part;
-            } elseif (is_numeric($part)) {
-                if ($last === "f" or $last === "d" or strpos($part, ".") !== false) {
-                    if ($last === "f") {
-                        $type = self::TAG_Float;
-                    } elseif ($last === "d") {
-                        $type = self::TAG_Double;
-                    } else {
-                        $type = self::TAG_Float;
-                    }
-                    $value = (float)$part;
-                } else {
-                    if ($last === "l") {
-                        $type = self::TAG_Long;
-                    } else {
-                        $type = self::TAG_Int;
-                    }
-
-                    $value = $part;
-                }
-            } else {
-                $type = self::TAG_String;
-            }
-        }
-
-        return $value;
-    }
-
-    private static function readKey($data, &$offset)
-    {
-        $key = "";
-
-        $len = strlen($data);
-        for (; $offset < $len; ++$offset) {
-            $c = $data[$offset];
-
-            if ($c === ":") {
-                ++$offset;
-                break;
-            } elseif ($c !== " " and $c !== "\r" and $c !== "\n" and $c !== "\t") {
-                $key .= $c;
-            }
-        }
-
-        if ($key === "") {
-            throw new \Exception("Syntax error: invalid empty key at offset $offset");
-        }
-
-        return $key;
-    }
-
-    public function get($len)
-    {
-        if ($len < 0) {
-            $this->offset = strlen($this->buffer) - 1;
-            return "";
-        } elseif ($len === true) {
-            return substr($this->buffer, $this->offset);
-        }
-
-        return $len === 1 ? $this->buffer[$this->offset++] : substr($this->buffer, ($this->offset += $len) - $len, $len);
+        return null;
     }
 
     public function put($v)
@@ -463,10 +484,9 @@ class NBT
         return !isset($this->buffer[$this->offset]);
     }
 
-    public function __construct($endianness = self::LITTLE_ENDIAN)
+    public function readCompressed($buffer, $compression = ZLIB_ENCODING_GZIP)
     {
-        $this->offset = 0;
-        $this->endianness = $endianness & 0x01;
+        $this->read(zlib_decode($buffer));
     }
 
     public function read($buffer, $doMultiple = false)
@@ -481,42 +501,6 @@ class NBT
             } while ($this->offset < strlen($this->buffer));
         }
         $this->buffer = "";
-    }
-
-    public function readCompressed($buffer, $compression = ZLIB_ENCODING_GZIP)
-    {
-        $this->read(zlib_decode($buffer));
-    }
-
-    /**
-     * @return string|bool
-     */
-    public function write()
-    {
-        $this->offset = 0;
-        $this->buffer = "";
-
-        if ($this->data instanceof CompoundTag) {
-            $this->writeTag($this->data);
-
-            return $this->buffer;
-        } elseif (is_array($this->data)) {
-            foreach ($this->data as $tag) {
-                $this->writeTag($tag);
-            }
-            return $this->buffer;
-        }
-
-        return false;
-    }
-
-    public function writeCompressed($compression = ZLIB_ENCODING_GZIP, $level = 7)
-    {
-        if (($write = $this->write()) !== false) {
-            return zlib_encode($write, $compression, $level);
-        }
-
-        return false;
     }
 
     public function readTag()
@@ -569,10 +553,56 @@ class NBT
 
             case NBT::TAG_End: //No named tag
             default:
-                $tag = new EndTag;
+                $tag = new EndTag();
                 break;
         }
         return $tag;
+    }
+
+    public function getByte()
+    {
+        return Binary::readByte($this->get(1));
+    }
+
+    public function getString()
+    {
+        return $this->get($this->getShort());
+    }
+
+    public function getShort()
+    {
+        return $this->endianness === self::BIG_ENDIAN ? Binary::readShort($this->get(2)) : Binary::readLShort($this->get(2));
+    }
+
+    public function writeCompressed($compression = ZLIB_ENCODING_GZIP, $level = 7)
+    {
+        if (($write = $this->write()) !== false) {
+            return zlib_encode($write, $compression, $level);
+        }
+
+        return false;
+    }
+
+    /**
+     * @return string|bool
+     */
+    public function write()
+    {
+        $this->offset = 0;
+        $this->buffer = "";
+
+        if ($this->data instanceof CompoundTag) {
+            $this->writeTag($this->data);
+
+            return $this->buffer;
+        } elseif (is_array($this->data)) {
+            foreach ($this->data as $tag) {
+                $this->writeTag($tag);
+            }
+            return $this->buffer;
+        }
+
+        return false;
     }
 
     public function writeTag(Tag $tag)
@@ -584,19 +614,15 @@ class NBT
         $tag->write($this);
     }
 
-    public function getByte()
-    {
-        return Binary::readByte($this->get(1));
-    }
-
     public function putByte($v)
     {
         $this->buffer .= Binary::writeByte($v);
     }
 
-    public function getShort()
+    public function putString($v)
     {
-        return $this->endianness === self::BIG_ENDIAN ? Binary::readShort($this->get(2)) : Binary::readLShort($this->get(2));
+        $this->putShort(strlen($v));
+        $this->buffer .= $v;
     }
 
     public function putShort($v)
@@ -644,17 +670,6 @@ class NBT
         $this->buffer .= $this->endianness === self::BIG_ENDIAN ? Binary::writeDouble($v) : Binary::writeLDouble($v);
     }
 
-    public function getString()
-    {
-        return $this->get($this->getShort());
-    }
-
-    public function putString($v)
-    {
-        $this->putShort(strlen($v));
-        $this->buffer .= $v;
-    }
-
     public function getArray()
     {
         $data = [];
@@ -674,19 +689,10 @@ class NBT
         }
     }
 
-    public static function fromArrayGuesser($key, $value)
+    public function setArray(array $data, callable $guesser = null)
     {
-        if (is_int($value)) {
-            return new IntTag($key, $value);
-        } elseif (is_float($value)) {
-            return new FloatTag($key, $value);
-        } elseif (is_string($value)) {
-            return new StringTag($key, $value);
-        } elseif (is_bool($value)) {
-            return new ByteTag($key, $value ? 1 : 0);
-        }
-
-        return null;
+        $this->data = new CompoundTag("", []);
+        self::fromArray($this->data, $data, $guesser === null ? [self::class, "fromArrayGuesser"] : $guesser);
     }
 
     private static function fromArray(Tag $tag, array $data, callable $guesser)
@@ -712,12 +718,6 @@ class NBT
                 }
             }
         }
-    }
-
-    public function setArray(array $data, callable $guesser = null)
-    {
-        $this->data = new CompoundTag("", []);
-        self::fromArray($this->data, $data, $guesser === null ? [self::class, "fromArrayGuesser"] : $guesser);
     }
 
     /**

@@ -64,20 +64,36 @@ abstract class Biome
 
     /** @var Biome[] */
     private static $biomes = [];
-
+    protected $rainfall = 0.5;
+    protected $temperature = 0.5;
+    protected $grassColor = 0;
     private $id;
     private $registered = false;
     /** @var Populator[] */
     private $populators = [];
-
     private $minElevation;
     private $maxElevation;
-
     private $groundCover = [];
 
-    protected $rainfall = 0.5;
-    protected $temperature = 0.5;
-    protected $grassColor = 0;
+    public static function init()
+    {
+        self::register(self::OCEAN, new OceanBiome());
+        self::register(self::PLAINS, new PlainBiome());
+        self::register(self::DESERT, new DesertBiome());
+        self::register(self::MOUNTAINS, new MountainsBiome());
+        self::register(self::FOREST, new ForestBiome());
+        self::register(self::TAIGA, new TaigaBiome());
+        self::register(self::SWAMP, new SwampBiome());
+        self::register(self::RIVER, new RiverBiome());
+
+        self::register(self::ICE_PLAINS, new IcePlainsBiome());
+
+
+        self::register(self::SMALL_MOUNTAINS, new SmallMountainsBiome());
+        self::register(self::HELL, new HellBiome());
+
+        self::register(self::BIRCH_FOREST, new ForestBiome(ForestBiome::TYPE_BIRCH));
+    }
 
     protected static function register($id, Biome $biome)
     {
@@ -100,24 +116,46 @@ abstract class Biome
         }
     }
 
-    public static function init()
+    private static function generateBiomeColor($temperature, $rainfall)
     {
-        self::register(self::OCEAN, new OceanBiome());
-        self::register(self::PLAINS, new PlainBiome());
-        self::register(self::DESERT, new DesertBiome());
-        self::register(self::MOUNTAINS, new MountainsBiome());
-        self::register(self::FOREST, new ForestBiome());
-        self::register(self::TAIGA, new TaigaBiome());
-        self::register(self::SWAMP, new SwampBiome());
-        self::register(self::RIVER, new RiverBiome());
+        $x = (1 - $temperature) * 255;
+        $z = (1 - $rainfall * $temperature) * 255;
+        $c = self::interpolateColor(256, $x, $z, [0x47, 0xd0, 0x33], [0x6c, 0xb4, 0x93], [0xbf, 0xb6, 0x55], [0x80, 0xb4, 0x97]);
+        return ((int)($c[0] << 16)) | (int)(($c[1] << 8)) | (int)($c[2]);
+    }
 
-        self::register(self::ICE_PLAINS, new IcePlainsBiome());
+    private static function interpolateColor($size, $x, $z, $c1, $c2, $c3, $c4)
+    {
+        $l1 = self::lerpColor($c1, $c2, $x / $size);
+        $l2 = self::lerpColor($c3, $c4, $x / $size);
 
+        return self::lerpColor($l1, $l2, $z / $size);
+    }
 
-        self::register(self::SMALL_MOUNTAINS, new SmallMountainsBiome());
-        self::register(self::HELL, new HellBiome());
+    private static function lerpColor($a, $b, $s)
+    {
+        $invs = 1 - $s;
+        return [$a[0] * $invs + $b[0] * $s, $a[1] * $invs + $b[1] * $s, $a[2] * $invs + $b[2] * $s];
+    }
 
-        self::register(self::BIRCH_FOREST, new ForestBiome(ForestBiome::TYPE_BIRCH));
+    public function getTemperature()
+    {
+        return $this->temperature;
+    }
+
+    public function getRainfall()
+    {
+        return $this->rainfall;
+    }
+
+    public function getPopulators()
+    {
+        return $this->populators;
+    }
+
+    public function addPopulator(Populator $populator)
+    {
+        $this->populators[] = $populator;
     }
 
     /**
@@ -135,11 +173,6 @@ abstract class Biome
         $this->populators = [];
     }
 
-    public function addPopulator(Populator $populator)
-    {
-        $this->populators[] = $populator;
-    }
-
     public function populateChunk(ChunkManager $level, $chunkX, $chunkZ, Random $random)
     {
         foreach ($this->populators as $populator) {
@@ -147,9 +180,9 @@ abstract class Biome
         }
     }
 
-    public function getPopulators()
+    public function getId()
     {
-        return $this->populators;
+        return $this->id;
     }
 
     public function setId($id)
@@ -158,11 +191,6 @@ abstract class Biome
             $this->registered = true;
             $this->id = $id;
         }
-    }
-
-    public function getId()
-    {
-        return $this->id;
     }
 
     abstract public function getName();
@@ -198,40 +226,6 @@ abstract class Biome
     {
         $this->groundCover = $covers;
     }
-
-    public function getTemperature()
-    {
-        return $this->temperature;
-    }
-
-    public function getRainfall()
-    {
-        return $this->rainfall;
-    }
-
-    private static function generateBiomeColor($temperature, $rainfall)
-    {
-        $x = (1 - $temperature) * 255;
-        $z = (1 - $rainfall * $temperature) * 255;
-        $c = self::interpolateColor(256, $x, $z, [0x47, 0xd0, 0x33], [0x6c, 0xb4, 0x93], [0xbf, 0xb6, 0x55], [0x80, 0xb4, 0x97]);
-        return ((int)($c[0] << 16)) | (int)(($c[1] << 8)) | (int)($c[2]);
-    }
-
-
-    private static function interpolateColor($size, $x, $z, $c1, $c2, $c3, $c4)
-    {
-        $l1 = self::lerpColor($c1, $c2, $x / $size);
-        $l2 = self::lerpColor($c3, $c4, $x / $size);
-
-        return self::lerpColor($l1, $l2, $z / $size);
-    }
-
-    private static function lerpColor($a, $b, $s)
-    {
-        $invs = 1 - $s;
-        return [$a[0] * $invs + $b[0] * $s, $a[1] * $invs + $b[1] * $s, $a[2] * $invs + $b[2] * $s];
-    }
-
 
     /**
      * @return int (Red|Green|Blue)

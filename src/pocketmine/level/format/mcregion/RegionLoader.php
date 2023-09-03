@@ -25,6 +25,7 @@ use pocketmine\level\format\LevelProvider;
 use pocketmine\utils\Binary;
 use pocketmine\utils\ChunkException;
 use pocketmine\utils\MainLogger;
+use Throwable;
 
 
 class RegionLoader
@@ -34,7 +35,7 @@ class RegionLoader
     const COMPRESSION_ZLIB = 2;
     const MAX_SECTOR_LENGTH = 256 << 12; //256 sectors, (1 MiB)
     public static $COMPRESSION_LEVEL = 7;
-
+    public $lastUsed;
     protected $x;
     protected $z;
     protected $filePath;
@@ -43,8 +44,6 @@ class RegionLoader
     /** @var LevelProvider */
     protected $levelProvider;
     protected $locationTable = [];
-
-    public $lastUsed;
 
     public function __construct(LevelProvider $level, $regionX, $regionZ)
     {
@@ -68,6 +67,41 @@ class RegionLoader
         $this->lastUsed = time();
     }
 
+    protected function createBlank()
+    {
+        fseek($this->filePointer, 0);
+        ftruncate($this->filePointer, 0);
+        $this->lastSector = 1;
+        $table = "";
+        for ($i = 0; $i < 1024; ++$i) {
+            $this->locationTable[$i] = [0, 0];
+            $table .= Binary::writeInt(0);
+        }
+
+        $time = time();
+        for ($i = 0; $i < 1024; ++$i) {
+            $this->locationTable[$i][2] = $time;
+            $table .= Binary::writeInt($time);
+        }
+
+        fwrite($this->filePointer, $table, 4096 * 2);
+    }
+
+    protected function loadLocationTable()
+    {
+        fseek($this->filePointer, 0);
+        $this->lastSector = 1;
+
+        $data = unpack("N*", fread($this->filePointer, 4 * 1024 * 2)); //1024 records * 4 bytes * 2 times
+        for ($i = 0; $i < 1024; ++$i) {
+            $index = $data[$i + 1];
+            $this->locationTable[$i] = [$index >> 8, $index & 0xff, $data[1024 + $i + 1]];
+            if (($this->locationTable[$i][0] + $this->locationTable[$i][1] - 1) > $this->lastSector) {
+                $this->lastSector = $this->locationTable[$i][0] + $this->locationTable[$i][1] - 1;
+            }
+        }
+    }
+
     public function __destruct()
     {
         if (is_resource($this->filePointer)) {
@@ -76,9 +110,18 @@ class RegionLoader
         }
     }
 
-    protected function isChunkGenerated($index)
+    private function writeLocationTable()
     {
-        return !($this->locationTable[$index][0] === 0 or $this->locationTable[$index][1] === 0);
+        $write = [];
+
+        for ($i = 0; $i < 1024; ++$i) {
+            $write[] = (($this->locationTable[$i][0] << 8) | $this->locationTable[$i][1]);
+        }
+        for ($i = 0; $i < 1024; ++$i) {
+            $write[] = $this->locationTable[$i][2];
+        }
+        fseek($this->filePointer, 0);
+        fwrite($this->filePointer, pack("N*", ...$write), 4096 * 2);
     }
 
     public function readChunk($x, $z)
@@ -125,6 +168,24 @@ class RegionLoader
         }
     }
 
+    protected static function getChunkOffset($x, $z)
+    {
+        return $x + ($z << 5);
+    }
+
+    protected function isChunkGenerated($index)
+    {
+        return !($this->locationTable[$index][0] === 0 or $this->locationTable[$index][1] === 0);
+    }
+
+    protected function writeLocationIndex($index)
+    {
+        fseek($this->filePointer, $index << 2);
+        fwrite($this->filePointer, Binary::writeInt(($this->locationTable[$index][0] << 8) | $this->locationTable[$index][1]), 4);
+        fseek($this->filePointer, 4096 + ($index << 2));
+        fwrite($this->filePointer, Binary::writeInt($this->locationTable[$index][2]), 4);
+    }
+
     protected function unserializeChunk($data)
     {
         return Chunk::fromBinary($data, $this->levelProvider);
@@ -133,6 +194,22 @@ class RegionLoader
     public function chunkExists($x, $z)
     {
         return $this->isChunkGenerated(self::getChunkOffset($x, $z));
+    }
+
+    public function removeChunk($x, $z)
+    {
+        $index = self::getChunkOffset($x, $z);
+        $this->locationTable[$index][0] = 0;
+        $this->locationTable[$index][1] = 0;
+    }
+
+    public function writeChunk(FullChunk $chunk)
+    {
+        $this->lastUsed = time();
+        $chunkData = $chunk->toBinary();
+        if ($chunkData !== false) {
+            $this->saveChunk($chunk->getX() - ($this->getX() * 32), $chunk->getZ() - ($this->getZ() * 32), $chunkData);
+        }
     }
 
     protected function saveChunk($x, $z, $chunkData)
@@ -163,25 +240,14 @@ class RegionLoader
         }
     }
 
-    public function removeChunk($x, $z)
+    public function getX()
     {
-        $index = self::getChunkOffset($x, $z);
-        $this->locationTable[$index][0] = 0;
-        $this->locationTable[$index][1] = 0;
+        return $this->x;
     }
 
-    public function writeChunk(FullChunk $chunk)
+    public function getZ()
     {
-        $this->lastUsed = time();
-        $chunkData = $chunk->toBinary();
-        if ($chunkData !== false) {
-            $this->saveChunk($chunk->getX() - ($this->getX() * 32), $chunk->getZ() - ($this->getZ() * 32), $chunkData);
-        }
-    }
-
-    protected static function getChunkOffset($x, $z)
-    {
-        return $x + ($z << 5);
+        return $this->z;
     }
 
     public function close()
@@ -206,7 +272,7 @@ class RegionLoader
 
             try {
                 $chunk = zlib_decode(substr($chunk, 5));
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 $this->locationTable[$i] = [0, 0, 0]; //Corrupted chunk, remove it
                 continue;
             }
@@ -266,73 +332,6 @@ class RegionLoader
         }
         ftruncate($this->filePointer, ($sector + 1) << 12); //Truncate to the end of file written
         return $shift;
-    }
-
-    protected function loadLocationTable()
-    {
-        fseek($this->filePointer, 0);
-        $this->lastSector = 1;
-
-        $data = unpack("N*", fread($this->filePointer, 4 * 1024 * 2)); //1024 records * 4 bytes * 2 times
-        for ($i = 0; $i < 1024; ++$i) {
-            $index = $data[$i + 1];
-            $this->locationTable[$i] = [$index >> 8, $index & 0xff, $data[1024 + $i + 1]];
-            if (($this->locationTable[$i][0] + $this->locationTable[$i][1] - 1) > $this->lastSector) {
-                $this->lastSector = $this->locationTable[$i][0] + $this->locationTable[$i][1] - 1;
-            }
-        }
-    }
-
-    private function writeLocationTable()
-    {
-        $write = [];
-
-        for ($i = 0; $i < 1024; ++$i) {
-            $write[] = (($this->locationTable[$i][0] << 8) | $this->locationTable[$i][1]);
-        }
-        for ($i = 0; $i < 1024; ++$i) {
-            $write[] = $this->locationTable[$i][2];
-        }
-        fseek($this->filePointer, 0);
-        fwrite($this->filePointer, pack("N*", ...$write), 4096 * 2);
-    }
-
-    protected function writeLocationIndex($index)
-    {
-        fseek($this->filePointer, $index << 2);
-        fwrite($this->filePointer, Binary::writeInt(($this->locationTable[$index][0] << 8) | $this->locationTable[$index][1]), 4);
-        fseek($this->filePointer, 4096 + ($index << 2));
-        fwrite($this->filePointer, Binary::writeInt($this->locationTable[$index][2]), 4);
-    }
-
-    protected function createBlank()
-    {
-        fseek($this->filePointer, 0);
-        ftruncate($this->filePointer, 0);
-        $this->lastSector = 1;
-        $table = "";
-        for ($i = 0; $i < 1024; ++$i) {
-            $this->locationTable[$i] = [0, 0];
-            $table .= Binary::writeInt(0);
-        }
-
-        $time = time();
-        for ($i = 0; $i < 1024; ++$i) {
-            $this->locationTable[$i][2] = $time;
-            $table .= Binary::writeInt($time);
-        }
-
-        fwrite($this->filePointer, $table, 4096 * 2);
-    }
-
-    public function getX()
-    {
-        return $this->x;
-    }
-
-    public function getZ()
-    {
-        return $this->z;
     }
 
 }

@@ -55,14 +55,6 @@ class Hopper extends Transparent
     }
 
     /**
-     * @return string
-     */
-    public function getName(): string
-    {
-        return "Hopper";
-    }
-
-    /**
      * @return int
      */
     public function getHardness()
@@ -93,6 +85,14 @@ class Hopper extends Transparent
             }
         }
         return true;
+    }
+
+    /**
+     * @return string
+     */
+    public function getName(): string
+    {
+        return "Hopper";
     }
 
     /**

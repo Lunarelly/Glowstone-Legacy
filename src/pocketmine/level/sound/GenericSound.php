@@ -26,15 +26,15 @@ use pocketmine\network\protocol\LevelEventPacket;
 class GenericSound extends Sound
 {
 
+    protected $pitch = 0;
+    protected $id;
+
     public function __construct(Vector3 $pos, $id, $pitch = 0)
     {
         parent::__construct($pos->x, $pos->y, $pos->z);
         $this->id = (int)$id;
         $this->pitch = (float)$pitch * 1000;
     }
-
-    protected $pitch = 0;
-    protected $id;
 
     public function getPitch()
     {
@@ -49,7 +49,7 @@ class GenericSound extends Sound
 
     public function encode()
     {
-        $pk = new LevelEventPacket;
+        $pk = new LevelEventPacket();
         $pk->evid = $this->id;
         $pk->x = $this->x;
         $pk->y = $this->y;

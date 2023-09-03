@@ -21,6 +21,8 @@
 namespace raklib;
 
 //Dependencies check
+use ClassLoader;
+
 $errors = 0;
 if (version_compare("7.0", PHP_VERSION) > 0) {
     echo "[CRITICAL] Use PHP >= 7.0" . PHP_EOL;
@@ -169,7 +171,7 @@ abstract class RakLib
      */
     const PACKET_EMERGENCY_SHUTDOWN = 0x7f;
 
-    public static function bootstrap(\ClassLoader $loader)
+    public static function bootstrap(ClassLoader $loader)
     {
         $loader->addPath(dirname(__FILE__) . DIRECTORY_SEPARATOR . "..");
     }

@@ -31,9 +31,12 @@ class TextContainer
         $this->text = $text;
     }
 
-    public function setText($text)
+    /**
+     * @return string
+     */
+    public function __toString()
     {
-        $this->text = $text;
+        return $this->getText();
     }
 
     /**
@@ -44,11 +47,8 @@ class TextContainer
         return $this->text;
     }
 
-    /**
-     * @return string
-     */
-    public function __toString()
+    public function setText($text)
     {
-        return $this->getText();
+        $this->text = $text;
     }
 }

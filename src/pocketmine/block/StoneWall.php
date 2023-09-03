@@ -38,11 +38,6 @@ class StoneWall extends Transparent
         $this->meta = $meta;
     }
 
-    public function isSolid()
-    {
-        return false;
-    }
-
     public function getToolType()
     {
         return Tool::TYPE_PICKAXE;
@@ -96,6 +91,11 @@ class StoneWall extends Transparent
     public function canConnect(Block $block)
     {
         return ($block->getId() !== self::COBBLE_WALL and $block->getId() !== self::FENCE_GATE) ? $block->isSolid() and !$block->isTransparent() : true;
+    }
+
+    public function isSolid()
+    {
+        return false;
     }
 
 }

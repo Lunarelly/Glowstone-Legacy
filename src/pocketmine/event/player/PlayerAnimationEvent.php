@@ -28,10 +28,8 @@ use pocketmine\Player;
  */
 class PlayerAnimationEvent extends PlayerEvent implements Cancellable
 {
-    public static $handlerList = null;
-
     const ARM_SWING = 1;
-
+    public static $handlerList = null;
     private $animationType;
 
     /**

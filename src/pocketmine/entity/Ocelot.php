@@ -43,11 +43,6 @@ class Ocelot extends Animal
 
     public $dropExp = [1, 3];
 
-    public function getName(): string
-    {
-        return "Ocelot";
-    }
-
     public function __construct(FullChunk $chunk, CompoundTag $nbt)
     {
         if (!isset($nbt->CatType)) {
@@ -58,14 +53,19 @@ class Ocelot extends Animal
         $this->setDataProperty(self::DATA_CAT_TYPE, self::DATA_TYPE_BYTE, $this->getCatType());
     }
 
-    public function setCatType(int $type)
-    {
-        $this->namedtag->CatType = new ByteTag("CatType", $type);
-    }
-
     public function getCatType(): int
     {
         return (int)$this->namedtag["CatType"];
+    }
+
+    public function getName(): string
+    {
+        return "Ocelot";
+    }
+
+    public function setCatType(int $type)
+    {
+        $this->namedtag->CatType = new ByteTag("CatType", $type);
     }
 
     public function spawnTo(Player $player)

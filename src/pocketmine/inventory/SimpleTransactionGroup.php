@@ -30,16 +30,14 @@ use pocketmine\Server;
  */
 class SimpleTransactionGroup implements TransactionGroup
 {
-    private $creationTime;
     protected $hasExecuted = false;
     /** @var Player */
     protected $source = null;
-
     /** @var Inventory[] */
     protected $inventories = [];
-
     /** @var Transaction[] */
     protected $transactions = [];
+    private $creationTime;
 
     /**
      * @param Player $source
@@ -48,19 +46,6 @@ class SimpleTransactionGroup implements TransactionGroup
     {
         $this->creationTime = microtime(true);
         $this->source = $source;
-    }
-
-    /**
-     * @return Player
-     */
-    public function getSource()
-    {
-        return $this->source;
-    }
-
-    public function getCreationTime()
-    {
-        return $this->creationTime;
     }
 
     public function getInventories()
@@ -89,6 +74,51 @@ class SimpleTransactionGroup implements TransactionGroup
         }
         $this->transactions[spl_object_hash($transaction)] = $transaction;
         $this->inventories[spl_object_hash($transaction->getInventory())] = $transaction->getInventory();
+    }
+
+    public function getCreationTime()
+    {
+        return $this->creationTime;
+    }
+
+    public function execute()
+    {
+        if ($this->hasExecuted() or !$this->canExecute()) {
+            return false;
+        }
+
+        Server::getInstance()->getPluginManager()->callEvent($ev = new InventoryTransactionEvent($this));
+        if ($ev->isCancelled()) {
+            foreach ($this->inventories as $inventory) {
+                if ($inventory instanceof PlayerInventory) {
+                    $inventory->sendArmorContents($this->getSource());
+                }
+                $inventory->sendContents($this->getSource());
+            }
+
+            return false;
+        }
+
+        foreach ($this->transactions as $transaction) {
+            $transaction->getInventory()->setItem($transaction->getSlot(), $transaction->getTargetItem());
+        }
+
+        $this->hasExecuted = true;
+
+        return true;
+    }
+
+    public function hasExecuted()
+    {
+        return $this->hasExecuted;
+    }
+
+    public function canExecute()
+    {
+        $haveItems = [];
+        $needItems = [];
+
+        return $this->matchItems($haveItems, $needItems) and count($haveItems) === 0 and count($needItems) === 0 and count($this->transactions) > 0;
     }
 
     /**
@@ -133,43 +163,11 @@ class SimpleTransactionGroup implements TransactionGroup
         return true;
     }
 
-    public function canExecute()
+    /**
+     * @return Player
+     */
+    public function getSource()
     {
-        $haveItems = [];
-        $needItems = [];
-
-        return $this->matchItems($haveItems, $needItems) and count($haveItems) === 0 and count($needItems) === 0 and count($this->transactions) > 0;
-    }
-
-    public function execute()
-    {
-        if ($this->hasExecuted() or !$this->canExecute()) {
-            return false;
-        }
-
-        Server::getInstance()->getPluginManager()->callEvent($ev = new InventoryTransactionEvent($this));
-        if ($ev->isCancelled()) {
-            foreach ($this->inventories as $inventory) {
-                if ($inventory instanceof PlayerInventory) {
-                    $inventory->sendArmorContents($this->getSource());
-                }
-                $inventory->sendContents($this->getSource());
-            }
-
-            return false;
-        }
-
-        foreach ($this->transactions as $transaction) {
-            $transaction->getInventory()->setItem($transaction->getSlot(), $transaction->getTargetItem());
-        }
-
-        $this->hasExecuted = true;
-
-        return true;
-    }
-
-    public function hasExecuted()
-    {
-        return $this->hasExecuted;
+        return $this->source;
     }
 }

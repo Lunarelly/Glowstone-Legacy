@@ -24,6 +24,7 @@
 
 namespace pocketmine\network;
 
+use InvalidStateException;
 use pocketmine\network\protocol\AddEntityPacket;
 use pocketmine\network\protocol\AddItemEntityPacket;
 use pocketmine\network\protocol\AddPaintingPacket;
@@ -79,43 +80,35 @@ use pocketmine\network\protocol\SetPlayerGameTypePacket;
 use pocketmine\network\protocol\SetSpawnPositionPacket;
 use pocketmine\network\protocol\SetTimePacket;
 use pocketmine\network\protocol\StartGamePacket;
+use pocketmine\network\protocol\StrangePacket;
 use pocketmine\network\protocol\TakeItemEntityPacket;
 use pocketmine\network\protocol\TextPacket;
-use pocketmine\network\protocol\StrangePacket;
 use pocketmine\network\protocol\UpdateBlockPacket;
 use pocketmine\network\protocol\UseItemPacket;
 use pocketmine\Player;
 use pocketmine\Server;
 use pocketmine\utils\Binary;
 use pocketmine\utils\MainLogger;
-//add proxy
-use pocketmine\network\proxy\ConnectPacket; 
-use pocketmine\network\proxy\DisconnectPacket as ProxyDisconnectPacket;
-use pocketmine\network\proxy\PingPacket as ProxyPingPacket;
-use pocketmine\network\proxy\Info as ProtocolProxyInfo;
-
+use SplFixedArray;
+use Throwable;
+use const pocketmine\DEBUG;
 
 class Network
 {
 
-    public static $BATCH_THRESHOLD = 512;
-
     const CHANNEL_NONE = 0;
-    const CHANNEL_PRIORITY = 1; //Priority channel, only to be used when it matters
-    const CHANNEL_WORLD_CHUNKS = 2; //Chunk sending
-    const CHANNEL_MOVEMENT = 3; //Movement sending
-    const CHANNEL_BLOCKS = 4; //Block updates or explosions
-    const CHANNEL_WORLD_EVENTS = 5; //Entity, level or tile entity events
-    const CHANNEL_ENTITY_SPAWNING = 6; //Entity spawn/despawn channel
-    const CHANNEL_TEXT = 7; //Chat and other text stuff
-    const CHANNEL_END = 31;
-
-    /** @var \SplFixedArray */
+const CHANNEL_PRIORITY = 1;
+    const CHANNEL_WORLD_CHUNKS = 2; //Priority channel, only to be used when it matters
+    const CHANNEL_MOVEMENT = 3; //Chunk sending
+    const CHANNEL_BLOCKS = 4; //Movement sending
+    const CHANNEL_WORLD_EVENTS = 5; //Block updates or explosions
+    const CHANNEL_ENTITY_SPAWNING = 6; //Entity, level or tile entity events
+    const CHANNEL_TEXT = 7; //Entity spawn/despawn channel
+        const CHANNEL_END = 31; //Chat and other text stuff
+    public static $BATCH_THRESHOLD = 512;
+    /** @var SplFixedArray */
     private $packetPool;
-	
-	//add proxy
-	private $proxyPacketPool;
-	
+
     /** @var Server */
     private $server;
 
@@ -133,219 +126,12 @@ class Network
     public function __construct(Server $server)
     {
         $this->registerPackets();
-		//add proxy
-		$this->registerProxyPackets();
         $this->server = $server;
-    }
-
-    public function addStatistics($upload, $download)
-    {
-        $this->upload += $upload;
-        $this->download += $download;
-    }
-
-    public function getUpload()
-    {
-        return $this->upload;
-    }
-
-    public function getDownload()
-    {
-        return $this->download;
-    }
-
-    public function resetStatistics()
-    {
-        $this->upload = 0;
-        $this->download = 0;
-    }
-
-    /**
-     * @return SourceInterface[]
-     */
-    public function getInterfaces()
-    {
-        return $this->interfaces;
-    }
-
-    public function processInterfaces()
-    {
-        foreach ($this->interfaces as $interface) {
-            try {
-                $interface->process();
-            } catch (\Throwable $e) {
-                $logger = $this->server->getLogger();
-                if (\pocketmine\DEBUG > 1) {
-                    if ($logger instanceof MainLogger) {
-                        $logger->logException($e);
-                    }
-                }
-
-                $interface->emergencyShutdown();
-                $this->unregisterInterface($interface);
-                $logger->critical($this->server->getLanguage()->translateString("pocketmine.server.networkError", [get_class($interface), $e->getMessage()]));
-            }
-        }
-    }
-
-    /**
-     * @param SourceInterface $interface
-     */
-    public function registerInterface(SourceInterface $interface)
-    {
-        $this->interfaces[$hash = spl_object_hash($interface)] = $interface;
-        if ($interface instanceof AdvancedSourceInterface) {
-            $this->advancedInterfaces[$hash] = $interface;
-            $interface->setNetwork($this);
-        }
-        $interface->setName($this->name);
-    }
-
-    /**
-     * @param SourceInterface $interface
-     */
-    public function unregisterInterface(SourceInterface $interface)
-    {
-        unset($this->interfaces[$hash = spl_object_hash($interface)],
-            $this->advancedInterfaces[$hash]);
-    }
-
-    /**
-     * Sets the server name shown on each interface Query
-     *
-     * @param string $name
-     */
-    public function setName(string $name)
-    {
-        $this->name = $name;
-        foreach ($this->interfaces as $interface) {
-            $interface->setName($this->name);
-        }
-    }
-
-    public function getName()
-    {
-        return $this->name;
-    }
-
-    public function updateName()
-    {
-        foreach ($this->interfaces as $interface) {
-            $interface->setName($this->name);
-        }
-    }
-
-    /**
-     * @param int $id 0-255
-     * @param $class
-     */
-    public function registerPacket(int $id, $class)
-    {
-        $this->packetPool[$id] = new $class;
-    }
-	
-	//add proxy
-	public function registerProxyPacket($id, $class){
-		$this->proxyPacketPool[$id] = new $class;
-	}
-
-    public function getServer(): Server
-    {
-        return $this->server;
-    }
-
-    public function processBatch(BatchPacket $packet, Player $p)
-    {
-        $str = zlib_decode($packet->payload, 1024 * 1024 * 64); //Max 64MB
-        $len = strlen($str);
-        $offset = 0;
-        try {
-            while ($offset < $len) {
-                $pkLen = Binary::readInt(substr($str, $offset, 4));
-                $offset += 4;
-
-                $buf = substr($str, $offset, $pkLen);
-                $offset += $pkLen;
-
-                if (($pk = $this->getPacket(ord($buf[1]))) !== null) {
-                    if ($pk::NETWORK_ID === Info::BATCH_PACKET) {
-                        throw new \InvalidStateException("Invalid BatchPacket inside BatchPacket");
-                    }
-
-                    $pk->setBuffer($buf, 2);
-
-                    $pk->decode();
-                    $p->handleDataPacket($pk);
-
-                    if ($pk->getOffset() <= 0) {
-                        return;
-                    }
-                }
-            }
-        } catch (\Throwable $e) {
-            if (\pocketmine\DEBUG > 1) {
-                $logger = $this->server->getLogger();
-                if ($logger instanceof MainLogger) {
-                    $logger->debug("BatchPacket " . " 0x" . bin2hex($packet->payload));
-                    $logger->logException($e);
-                }
-            }
-        }
-    }
-
-    /**
-     * @param $id
-     *
-     * @return DataPacket
-     */
-    public function getPacket($id)
-    {
-        /** @var DataPacket $class */
-        $class = $this->packetPool[$id];
-        if ($class !== null) {
-            return clone $class;
-        }
-        return null;
-    }
-	
-	//add proxy
-	public function getProxyPacket($id){
-		/** @var DataPacket $class */
-		$class = $this->proxyPacketPool[$id];
-		if($class !== null){
-			return clone $class;
-		}
-		return null;
-	}
-
-    /**
-     * @param string $address
-     * @param int $port
-     * @param string $payload
-     */
-    public function sendPacket($address, $port, $payload)
-    {
-        foreach ($this->advancedInterfaces as $interface) {
-            $interface->sendRawPacket($address, $port, $payload);
-        }
-    }
-
-    /**
-     * Blocks an IP address from the main interface. Setting timeout to -1 will block it forever
-     *
-     * @param string $address
-     * @param int $timeout
-     */
-    public function blockAddress($address, $timeout = 300)
-    {
-        foreach ($this->advancedInterfaces as $interface) {
-            $interface->blockAddress($address, $timeout);
-        }
     }
 
     private function registerPackets()
     {
-        $this->packetPool = new \SplFixedArray(256);
+        $this->packetPool = new SplFixedArray(256);
 
         $this->registerPacket(ProtocolInfo::LOGIN_PACKET, LoginPacket::class);
         $this->registerPacket(ProtocolInfo::PLAY_STATUS_PACKET, PlayStatusPacket::class);
@@ -406,12 +192,194 @@ class Network
         $this->registerPacket(ProtocolInfo::MAP_INFO_REQUEST_PACKET, MapInfoRequestPacket::class);
         $this->registerPacket(ProtocolInfo::CLIENTBOUND_MAP_ITEM_DATA_PACKET, ClientboundMapItemDataPacket::class);
     }
-	
-	//add proxy 
-	private function registerProxyPackets(){
-		$this->proxyPacketPool = new \SplFixedArray(256);
-		$this->registerProxyPacket(ProtocolProxyInfo::CONNECT_PACKET, ConnectPacket::class);
-		$this->registerProxyPacket(ProtocolProxyInfo::DISCONNECT_PACKET, ProxyDisconnectPacket::class);
-		$this->registerProxyPacket(ProtocolProxyInfo::PING_PACKET, ProxyPingPacket::class);
-	}
+
+    /**
+     * @param int $id 0-255
+     * @param $class
+     */
+    public function registerPacket(int $id, $class)
+    {
+        $this->packetPool[$id] = new $class();
+    }
+
+    public function addStatistics($upload, $download)
+    {
+        $this->upload += $upload;
+        $this->download += $download;
+    }
+
+    public function getUpload()
+    {
+        return $this->upload;
+    }
+
+    public function getDownload()
+    {
+        return $this->download;
+    }
+
+    public function resetStatistics()
+    {
+        $this->upload = 0;
+        $this->download = 0;
+    }
+
+    /**
+     * @return SourceInterface[]
+     */
+    public function getInterfaces()
+    {
+        return $this->interfaces;
+    }
+
+    public function processInterfaces()
+    {
+        foreach ($this->interfaces as $interface) {
+            try {
+                $interface->process();
+            } catch (Throwable $e) {
+                $logger = $this->server->getLogger();
+                if (DEBUG > 1) {
+                    if ($logger instanceof MainLogger) {
+                        $logger->logException($e);
+                    }
+                }
+
+                $interface->emergencyShutdown();
+                $this->unregisterInterface($interface);
+                $logger->critical($this->server->getLanguage()->translateString("pocketmine.server.networkError", [get_class($interface), $e->getMessage()]));
+            }
+        }
+    }
+
+    /**
+     * @param SourceInterface $interface
+     */
+    public function unregisterInterface(SourceInterface $interface)
+    {
+        unset($this->interfaces[$hash = spl_object_hash($interface)],
+            $this->advancedInterfaces[$hash]);
+    }
+
+    /**
+     * @param SourceInterface $interface
+     */
+    public function registerInterface(SourceInterface $interface)
+    {
+        $this->interfaces[$hash = spl_object_hash($interface)] = $interface;
+        if ($interface instanceof AdvancedSourceInterface) {
+            $this->advancedInterfaces[$hash] = $interface;
+            $interface->setNetwork($this);
+        }
+        $interface->setName($this->name);
+    }
+
+    public function getName()
+    {
+        return $this->name;
+    }
+
+    /**
+     * Sets the server name shown on each interface Query
+     *
+     * @param string $name
+     */
+    public function setName(string $name)
+    {
+        $this->name = $name;
+        foreach ($this->interfaces as $interface) {
+            $interface->setName($this->name);
+        }
+    }
+
+    public function updateName()
+    {
+        foreach ($this->interfaces as $interface) {
+            $interface->setName($this->name);
+        }
+    }
+
+    public function getServer(): Server
+    {
+        return $this->server;
+    }
+
+    public function processBatch(BatchPacket $packet, Player $p)
+    {
+        $str = zlib_decode($packet->payload, 1024 * 1024 * 64); // Max 64MB
+        $len = strlen($str);
+        $offset = 0;
+        try {
+            while ($offset < $len) {
+                $pkLen = Binary::readInt(substr($str, $offset, 4));
+                $offset += 4;
+
+                $buf = substr($str, $offset, $pkLen);
+                $offset += $pkLen;
+
+                if (($pk = $this->getPacket(ord($buf[1]))) !== null) {
+                    if ($pk::NETWORK_ID === Info::BATCH_PACKET) {
+                        throw new InvalidStateException("Invalid BatchPacket inside BatchPacket");
+                    }
+
+                    $pk->setBuffer($buf, 2);
+
+                    $pk->decode();
+                    $p->handleDataPacket($pk);
+
+                    if ($pk->getOffset() <= 0) {
+                        return;
+                    }
+                }
+            }
+        } catch (Throwable $e) {
+            if (DEBUG > 1) {
+                $logger = $this->server->getLogger();
+                if ($logger instanceof MainLogger) {
+                    $logger->debug("BatchPacket " . " 0x" . bin2hex($packet->payload));
+                    $logger->logException($e);
+                }
+            }
+        }
+    }
+
+    /**
+     * @param $id
+     *
+     * @return DataPacket
+     */
+    public function getPacket($id)
+    {
+        /** @var DataPacket $class */
+        $class = $this->packetPool[$id];
+        if ($class !== null) {
+            return clone $class;
+        }
+        return null;
+    }
+
+    /**
+     * @param string $address
+     * @param int $port
+     * @param string $payload
+     */
+    public function sendPacket($address, $port, $payload)
+    {
+        foreach ($this->advancedInterfaces as $interface) {
+            $interface->sendRawPacket($address, $port, $payload);
+        }
+    }
+
+    /**
+     * Blocks an IP address from the main interface. Setting timeout to -1 will block it forever
+     *
+     * @param string $address
+     * @param int $timeout
+     */
+    public function blockAddress($address, $timeout = 300)
+    {
+        foreach ($this->advancedInterfaces as $interface) {
+            $interface->blockAddress($address, $timeout);
+        }
+    }
 }

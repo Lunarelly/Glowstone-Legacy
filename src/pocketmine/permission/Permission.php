@@ -24,7 +24,9 @@
 
 namespace pocketmine\permission;
 
+use InvalidStateException;
 use pocketmine\Server;
+use Throwable;
 
 /**
  * Represents a permission
@@ -37,6 +39,115 @@ class Permission
     const DEFAULT_FALSE = "false";
 
     public static $DEFAULT_PERMISSION = self::DEFAULT_OP;
+    /** @var string */
+    private $name;
+    /** @var string */
+    private $description;
+    /**
+     * @var string[]
+     */
+    private $children = [];
+    /** @var string */
+    private $defaultValue;
+
+    /**
+     * Creates a new Permission object to be attached to Permissible objects
+     *
+     * @param string $name
+     * @param string $description
+     * @param string $defaultValue
+     * @param Permission[] $children
+     */
+    public function __construct($name, $description = null, $defaultValue = null, array $children = [])
+    {
+        $this->name = $name;
+        $this->description = $description !== null ? $description : "";
+        $this->defaultValue = $defaultValue !== null ? $defaultValue : self::$DEFAULT_PERMISSION;
+        $this->children = $children;
+
+        $this->recalculatePermissibles();
+    }
+
+    public function recalculatePermissibles()
+    {
+        $perms = $this->getPermissibles();
+
+        Server::getInstance()->getPluginManager()->recalculatePermissionDefaults($this);
+
+        foreach ($perms as $p) {
+            $p->recalculatePermissions();
+        }
+    }
+
+    /**
+     * @return Permissible[]
+     */
+    public function getPermissibles()
+    {
+        return Server::getInstance()->getPluginManager()->getPermissionSubscriptions($this->name);
+    }
+
+    /**
+     * @param array $data
+     * @param       $default
+     *
+     * @return Permission[]
+     */
+    public static function loadPermissions(array $data, $default = self::DEFAULT_OP)
+    {
+        $result = [];
+        foreach ($data as $key => $entry) {
+            $result[] = self::loadPermission($key, $entry, $default, $result);
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param string $name
+     * @param array $data
+     * @param string $default
+     * @param array $output
+     *
+     * @return Permission
+     *
+     * @throws Throwable
+     */
+    public static function loadPermission($name, array $data, $default = self::DEFAULT_OP, &$output = [])
+    {
+        $desc = null;
+        $children = [];
+        if (isset($data["default"])) {
+            $value = Permission::getByName($data["default"]);
+            if ($value !== null) {
+                $default = $value;
+            } else {
+                throw new InvalidStateException("'default' key contained unknown value");
+            }
+        }
+
+        if (isset($data["children"])) {
+            if (is_array($data["children"])) {
+                foreach ($data["children"] as $k => $v) {
+                    if (is_array($v)) {
+                        if (($perm = self::loadPermission($k, $v, $default, $output)) !== null) {
+                            $output[] = $perm;
+                        }
+                    }
+                    $children[$k] = true;
+                }
+            } else {
+                throw new InvalidStateException("'children' key is of wrong type");
+            }
+        }
+
+        if (isset($data["description"])) {
+            $desc = $data["description"];
+        }
+
+        return new Permission($name, $desc, $default, $children);
+
+    }
 
     /**
      * @param $value
@@ -77,54 +188,6 @@ class Permission
         }
     }
 
-    /** @var string */
-    private $name;
-
-    /** @var string */
-    private $description;
-
-    /**
-     * @var string[]
-     */
-    private $children = [];
-
-    /** @var string */
-    private $defaultValue;
-
-    /**
-     * Creates a new Permission object to be attached to Permissible objects
-     *
-     * @param string $name
-     * @param string $description
-     * @param string $defaultValue
-     * @param Permission[] $children
-     */
-    public function __construct($name, $description = null, $defaultValue = null, array $children = [])
-    {
-        $this->name = $name;
-        $this->description = $description !== null ? $description : "";
-        $this->defaultValue = $defaultValue !== null ? $defaultValue : self::$DEFAULT_PERMISSION;
-        $this->children = $children;
-
-        $this->recalculatePermissibles();
-    }
-
-    /**
-     * @return string
-     */
-    public function getName(): string
-    {
-        return $this->name;
-    }
-
-    /**
-     * @return string[]
-     */
-    public function &getChildren()
-    {
-        return $this->children;
-    }
-
     /**
      * @return string
      */
@@ -161,26 +224,6 @@ class Permission
     }
 
     /**
-     * @return Permissible[]
-     */
-    public function getPermissibles()
-    {
-        return Server::getInstance()->getPluginManager()->getPermissionSubscriptions($this->name);
-    }
-
-    public function recalculatePermissibles()
-    {
-        $perms = $this->getPermissibles();
-
-        Server::getInstance()->getPluginManager()->recalculatePermissionDefaults($this);
-
-        foreach ($perms as $p) {
-            $p->recalculatePermissions();
-        }
-    }
-
-
-    /**
      * @param string|Permission $name
      * @param                   $value
      *
@@ -206,65 +249,19 @@ class Permission
     }
 
     /**
-     * @param array $data
-     * @param       $default
-     *
-     * @return Permission[]
+     * @return string[]
      */
-    public static function loadPermissions(array $data, $default = self::DEFAULT_OP)
+    public function &getChildren()
     {
-        $result = [];
-        foreach ($data as $key => $entry) {
-            $result[] = self::loadPermission($key, $entry, $default, $result);
-        }
-
-        return $result;
+        return $this->children;
     }
 
     /**
-     * @param string $name
-     * @param array $data
-     * @param string $default
-     * @param array $output
-     *
-     * @return Permission
-     *
-     * @throws \Throwable
+     * @return string
      */
-    public static function loadPermission($name, array $data, $default = self::DEFAULT_OP, &$output = [])
+    public function getName(): string
     {
-        $desc = null;
-        $children = [];
-        if (isset($data["default"])) {
-            $value = Permission::getByName($data["default"]);
-            if ($value !== null) {
-                $default = $value;
-            } else {
-                throw new \InvalidStateException("'default' key contained unknown value");
-            }
-        }
-
-        if (isset($data["children"])) {
-            if (is_array($data["children"])) {
-                foreach ($data["children"] as $k => $v) {
-                    if (is_array($v)) {
-                        if (($perm = self::loadPermission($k, $v, $default, $output)) !== null) {
-                            $output[] = $perm;
-                        }
-                    }
-                    $children[$k] = true;
-                }
-            } else {
-                throw new \InvalidStateException("'children' key is of wrong type");
-            }
-        }
-
-        if (isset($data["description"])) {
-            $desc = $data["description"];
-        }
-
-        return new Permission($name, $desc, $default, $children);
-
+        return $this->name;
     }
 
 

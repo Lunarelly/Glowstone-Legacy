@@ -39,22 +39,6 @@ abstract class Food extends Item implements FoodSource
         return $entity instanceof Human and $entity->getFood() < $entity->getMaxFood();
     }
 
-    public function getResidue()
-    {
-        if ($this->getCount() === 1) {
-            return Item::get(0);
-        } else {
-            $new = clone $this;
-            $new->count--;
-            return $new;
-        }
-    }
-
-    public function getAdditionalEffects(): array
-    {
-        return [];
-    }
-
     public function onConsume(Entity $human)
     {
         $pk = new EntityEventPacket();
@@ -74,5 +58,21 @@ abstract class Food extends Item implements FoodSource
         }
 
         $human->getInventory()->setItemInHand($ev->getResidue());
+    }
+
+    public function getAdditionalEffects(): array
+    {
+        return [];
+    }
+
+    public function getResidue()
+    {
+        if ($this->getCount() === 1) {
+            return Item::get(0);
+        } else {
+            $new = clone $this;
+            $new->count--;
+            return $new;
+        }
     }
 }

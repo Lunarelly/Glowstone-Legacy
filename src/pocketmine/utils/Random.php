@@ -50,6 +50,16 @@ class Random
     }
 
     /**
+     * Returns a float between 0.0 and 1.0 (inclusive)
+     *
+     * @return float
+     */
+    public function nextFloat()
+    {
+        return $this->nextInt() / 0x7fffffff;
+    }
+
+    /**
      * Returns an 31-bit integer (not signed)
      *
      * @return int
@@ -73,16 +83,6 @@ class Random
         $this->seed ^= $t;
 
         return $t;
-    }
-
-    /**
-     * Returns a float between 0.0 and 1.0 (inclusive)
-     *
-     * @return float
-     */
-    public function nextFloat()
-    {
-        return $this->nextInt() / 0x7fffffff;
     }
 
     /**

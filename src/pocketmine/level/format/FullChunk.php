@@ -27,6 +27,31 @@ interface FullChunk
 {
 
     /**
+     * @param string $data
+     * @param LevelProvider $provider
+     *
+     * @return FullChunk
+     */
+    public static function fromBinary($data, LevelProvider $provider = null);
+
+    /**
+     * @param string $data
+     * @param LevelProvider $provider
+     *
+     * @return FullChunk
+     */
+    public static function fromFastBinary($data, LevelProvider $provider = null);
+
+    /**
+     * @param int $chunkX
+     * @param int $chunkZ
+     * @param LevelProvider $provider
+     *
+     * @return FullChunk
+     */
+    public static function getEmptyChunk($chunkX, $chunkZ, LevelProvider $provider = null);
+
+    /**
      * @return int
      */
     public function getX();
@@ -49,7 +74,6 @@ interface FullChunk
      * @param LevelProvider $provider
      */
     public function setProvider(LevelProvider $provider);
-
 
     /**
      * Modifies $blockId and $meta
@@ -270,12 +294,12 @@ interface FullChunk
     public function removeTile(Tile $tile);
 
     /**
-     * @return \pocketmine\entity\Entity[]
+     * @return Entity[]
      */
     public function getEntities();
 
     /**
-     * @return \pocketmine\tile\Tile[]
+     * @return Tile[]
      */
     public function getTiles();
 
@@ -340,7 +364,7 @@ interface FullChunk
     public function toFastBinary();
 
     /**
-     * @return boolean
+     * @return bool
      */
     public function hasChanged();
 
@@ -348,30 +372,5 @@ interface FullChunk
      * @param bool $changed
      */
     public function setChanged($changed = true);
-
-    /**
-     * @param string $data
-     * @param LevelProvider $provider
-     *
-     * @return FullChunk
-     */
-    public static function fromBinary($data, LevelProvider $provider = null);
-
-    /**
-     * @param string $data
-     * @param LevelProvider $provider
-     *
-     * @return FullChunk
-     */
-    public static function fromFastBinary($data, LevelProvider $provider = null);
-
-    /**
-     * @param int $chunkX
-     * @param int $chunkZ
-     * @param LevelProvider $provider
-     *
-     * @return FullChunk
-     */
-    public static function getEmptyChunk($chunkX, $chunkZ, LevelProvider $provider = null);
 
 }

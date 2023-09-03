@@ -21,32 +21,26 @@
 namespace pocketmine\scheduler;
 
 use pocketmine\event\Timings;
+use pocketmine\event\TimingsHandler;
 
 class TaskHandler
 {
 
+    /** @var TimingsHandler */
+    public $timings;
+    public $timingName = null;
     /** @var Task */
     protected $task;
-
     /** @var int */
     protected $taskId;
-
     /** @var int */
     protected $delay;
-
     /** @var int */
     protected $period;
-
     /** @var int */
     protected $nextRun;
-
     /** @var bool */
     protected $cancelled = false;
-
-    /** @var \pocketmine\event\TimingsHandler */
-    public $timings;
-
-    public $timingName = null;
 
     /**
      * @param string $timingName
@@ -64,14 +58,6 @@ class TaskHandler
         $this->timingName = $timingName === null ? "Unknown" : $timingName;
         $this->timings = Timings::getPluginTaskTimings($this, $period);
         $this->task->setHandler($this);
-    }
-
-    /**
-     * @return bool
-     */
-    public function isCancelled()
-    {
-        return $this->cancelled === true;
     }
 
     /**
@@ -148,6 +134,14 @@ class TaskHandler
             $this->task->onCancel();
         }
         $this->remove();
+    }
+
+    /**
+     * @return bool
+     */
+    public function isCancelled()
+    {
+        return $this->cancelled === true;
     }
 
     public function remove()

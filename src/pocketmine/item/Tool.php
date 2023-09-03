@@ -107,6 +107,42 @@ abstract class Tool extends Item
         return true;
     }
 
+    public function isUnbreakable()
+    {
+        $tag = $this->getNamedTagEntry("Unbreakable");
+        return $tag !== null and $tag->getValue() > 0;
+    }
+
+    public function isHoe()
+    {
+        return false;
+    }
+
+    public function isSword()
+    {
+        return false;
+    }
+
+    public function isPickaxe()
+    {
+        return false;
+    }
+
+    public function isAxe()
+    {
+        return false;
+    }
+
+    public function isShovel()
+    {
+        return false;
+    }
+
+    public function isShears()
+    {
+        return ($this->id === self::SHEARS);
+    }
+
     /**
      * TODO: Move this to each item
      *
@@ -139,42 +175,6 @@ abstract class Tool extends Item
         }
 
         return $levels[$type];
-    }
-
-    public function isUnbreakable()
-    {
-        $tag = $this->getNamedTagEntry("Unbreakable");
-        return $tag !== null and $tag->getValue() > 0;
-    }
-
-    public function isPickaxe()
-    {
-        return false;
-    }
-
-    public function isAxe()
-    {
-        return false;
-    }
-
-    public function isSword()
-    {
-        return false;
-    }
-
-    public function isShovel()
-    {
-        return false;
-    }
-
-    public function isHoe()
-    {
-        return false;
-    }
-
-    public function isShears()
-    {
-        return ($this->id === self::SHEARS);
     }
 
     public function isTool()

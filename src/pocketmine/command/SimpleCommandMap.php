@@ -48,9 +48,9 @@ use pocketmine\command\defaults\MakePluginCommand;
 use pocketmine\command\defaults\MakeServerCommand;
 use pocketmine\command\defaults\MeCommand;
 use pocketmine\command\defaults\OpCommand;
+use pocketmine\command\defaults\PardonCidCommand;
 use pocketmine\command\defaults\PardonCommand;
 use pocketmine\command\defaults\PardonIpCommand;
-use pocketmine\command\defaults\PardonCidCommand;
 use pocketmine\command\defaults\ParticleCommand;
 use pocketmine\command\defaults\PingCommand;
 use pocketmine\command\defaults\PluginsCommand;
@@ -80,6 +80,7 @@ use pocketmine\command\defaults\XpCommand;
 use pocketmine\event\TranslationContainer;
 use pocketmine\Server;
 use pocketmine\utils\TextFormat;
+use Throwable;
 
 class SimpleCommandMap implements CommandMap
 {
@@ -161,13 +162,6 @@ class SimpleCommandMap implements CommandMap
         }
     }
 
-    public function registerAll($fallbackPrefix, array $commands)
-    {
-        foreach ($commands as $command) {
-            $this->register($fallbackPrefix, $command);
-        }
-    }
-
     public function register($fallbackPrefix, Command $command, $label = null)
     {
         if ($label === null) {
@@ -215,6 +209,13 @@ class SimpleCommandMap implements CommandMap
         return true;
     }
 
+    public function registerAll($fallbackPrefix, array $commands)
+    {
+        foreach ($commands as $command) {
+            $this->register($fallbackPrefix, $command);
+        }
+    }
+
     public function dispatch(CommandSender $sender, $commandLine)
     {
         $args = explode(" ", $commandLine);
@@ -233,7 +234,7 @@ class SimpleCommandMap implements CommandMap
         $target->timings->startTiming();
         try {
             $target->execute($sender, $sentCommandLabel, $args);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $sender->sendMessage(new TranslationContainer(TextFormat::RED . "%commands.generic.exception"));
             $this->server->getLogger()->critical($this->server->getLanguage()->translateString("pocketmine.command.exception", [$commandLine, (string)$target, $e->getMessage()]));
             $sender->getServer()->getLogger()->logException($e);
@@ -243,15 +244,6 @@ class SimpleCommandMap implements CommandMap
         return true;
     }
 
-    public function clearCommands()
-    {
-        foreach ($this->knownCommands as $command) {
-            $command->unregister($this);
-        }
-        $this->knownCommands = [];
-        $this->setDefaultCommands();
-    }
-
     public function getCommand($name)
     {
         if (isset($this->knownCommands[$name])) {
@@ -259,6 +251,15 @@ class SimpleCommandMap implements CommandMap
         }
 
         return null;
+    }
+
+    public function clearCommands()
+    {
+        foreach ($this->knownCommands as $command) {
+            $command->unregister($this);
+        }
+        $this->knownCommands = [];
+        $this->setDefaultCommands();
     }
 
     /**

@@ -37,19 +37,16 @@ use pocketmine\utils\UUID;
 
 class CraftingManager
 {
+    private static $RECIPE_COUNT = 0;
     /** @var Recipe[] */
     public $recipes = [];
-
-    /** @var Recipe[][] */
-    protected $recipeLookup = [];
-
     /** @var FurnaceRecipe[] */
     public $furnaceRecipes = [];
 
     /** @var BrewingRecipe[] */
     public $brewingRecipes = [];
-
-    private static $RECIPE_COUNT = 0;
+    /** @var Recipe[][] */
+    protected $recipeLookup = [];
 
     public function __construct(bool $useJson = false)
     {
@@ -896,6 +893,77 @@ class CraftingManager
         }
     }
 
+    /**
+     * @param BrewingRecipe $recipe
+     */
+    public function registerBrewingRecipe(BrewingRecipe $recipe)
+    {
+        $input = $recipe->getInput();
+        $potion = $recipe->getPotion();
+        $this->brewingRecipes[$input->getId() . ":" . ($input->getDamage() === null ? "0" : $input->getDamage()) . ":" . $potion->getId() . ":" . ($potion->getDamage() === null ? "0" : $potion->getDamage())] = $recipe;
+    }
+
+    /**
+     * @param Recipe $recipe
+     */
+    public function registerRecipe(Recipe $recipe)
+    {
+        $recipe->setId(UUID::fromData(++self::$RECIPE_COUNT, $recipe->getResult()->getId(), $recipe->getResult()->getDamage(), $recipe->getResult()->getCount(), $recipe->getResult()->getCompoundTag()));
+        if ($recipe instanceof ShapedRecipe) {
+            $this->registerShapedRecipe($recipe);
+        } elseif ($recipe instanceof ShapelessRecipe) {
+            $this->registerShapelessRecipe($recipe);
+        } elseif ($recipe instanceof FurnaceRecipe) {
+            $this->registerFurnaceRecipe($recipe);
+        }
+    }
+
+    /**
+     * @param ShapedRecipe $recipe
+     */
+    public function registerShapedRecipe(ShapedRecipe $recipe)
+    {
+        $result = $recipe->getResult();
+        $this->recipes[$recipe->getId()->toBinary()] = $recipe;
+        $ingredients = $recipe->getIngredientMap();
+        $hash = "";
+        foreach ($ingredients as $v) {
+            foreach ($v as $item) {
+                if ($item !== null) {
+                    /** @var Item $item */
+                    $hash .= $item->getId() . ":" . ($item->getDamage() === null ? "?" : $item->getDamage()) . "x" . $item->getCount() . ",";
+                }
+            }
+            $hash .= ";";
+        }
+        $this->recipeLookup[$result->getId() . ":" . $result->getDamage()][$hash] = $recipe;
+    }
+
+    /**
+     * @param ShapelessRecipe $recipe
+     */
+    public function registerShapelessRecipe(ShapelessRecipe $recipe)
+    {
+        $result = $recipe->getResult();
+        $this->recipes[$recipe->getId()->toBinary()] = $recipe;
+        $hash = "";
+        $ingredients = $recipe->getIngredientList();
+        usort($ingredients, [$this, "sort"]);
+        foreach ($ingredients as $item) {
+            $hash .= $item->getId() . ":" . ($item->getDamage() === null ? "?" : $item->getDamage()) . "x" . $item->getCount() . ",";
+        }
+        $this->recipeLookup[$result->getId() . ":" . $result->getDamage()][$hash] = $recipe;
+    }
+
+    /**
+     * @param FurnaceRecipe $recipe
+     */
+    public function registerFurnaceRecipe(FurnaceRecipe $recipe)
+    {
+        $input = $recipe->getInput();
+        $this->furnaceRecipes[$input->getId() . ":" . ($input->getDamage() === null ? "?" : $input->getDamage())] = $recipe;
+    }
+
     protected function registerFurnace()
     {
         //TODO 修复unll机制   Fix a bug that "NULL" do not working properly
@@ -920,359 +988,6 @@ class CraftingManager
         $this->registerRecipe(new FurnaceRecipe(Item::get(Item::COOKED_CHICKEN, 0, 1), Item::get(Item::RAW_CHICKEN, 0, 1)));
         $this->registerRecipe(new FurnaceRecipe(Item::get(Item::BAKED_POTATO, 0, 1), Item::get(Item::POTATO, 0, 1)));
         $this->registerRecipe(new FurnaceRecipe(Item::get(Item::HARDENED_CLAY, 0, 1), Item::get(Item::CLAY_BLOCK, 0, 1)));
-    }
-
-    protected function registerStonecutter()
-    {
-        $shapes = [
-            "slab" => [
-                "   ",
-                "XXX",
-                "   "
-            ],
-            "stairs" => [
-                "X  ",
-                "XX ",
-                "XXX"
-            ],
-            "wall/fence" => [
-                "XXX",
-                "XXX",
-                "   "
-            ],
-            "blockrecipe1" => [
-                "XX",
-                "XX"
-            ],
-            "blockrecipe2X1" => [
-                "   ",
-                " X ",
-                " X "
-            ],
-            "blockrecipe2X2" => [
-                "AB",
-                "BA"
-            ],
-            "blockrecipe1X2" => [
-                "  ",
-                "AB"
-            ]
-        ];
-        $buildRecipes = [];
-        // Single ingedient stone cutter recipes:
-        $RESULT_ITEMID = 0;
-        $RESULT_META = 1;
-        $INGREDIENT_ITEMID = 2;
-        $INGREDIENT_META = 3;
-        $RECIPE_SHAPE = 4;
-        $RESULT_AMOUNT = 5;
-        $recipes = [
-            //RESULT_ITEM_ID            RESULT_META                 INGREDIENT_ITEMID           INGREDIENT_META     RECIPE_SHAPE        RESULT_AMOUNT
-            [Item::SLAB, Slab::STONE, Item::STONE, Stone::NORMAL, "slab", 6],
-            [Item::SLAB, Slab::COBBLESTONE, Item::COBBLESTONE, 0, "slab", 6],
-            [Item::SLAB, Slab::SANDSTONE, Item::SANDSTONE, 0, "slab", 6],
-            [Item::SLAB, Slab::BRICK, Item::BRICK, 0, "slab", 6],
-            [Item::SLAB, Slab::STONE_BRICK, Item::STONE_BRICK, StoneBricks::NORMAL, "slab", 6],
-            [Item::SLAB, Slab::NETHER_BRICK, Item::NETHER_BRICK_BLOCK, 0, "slab", 6],
-            [Item::SLAB, Slab::QUARTZ, Item::QUARTZ_BLOCK, 0, "slab", 6],
-            [Item::COBBLESTONE_STAIRS, 0, Item::COBBLESTONE, 0, "stairs", 4],
-            [Item::SANDSTONE_STAIRS, 0, Item::SANDSTONE, 0, "stairs", 4],
-            [Item::STONE_BRICK_STAIRS, 0, Item::STONE_BRICK, StoneBricks::NORMAL, "stairs", 4],
-            [Item::BRICK_STAIRS, 0, Item::BRICKS_BLOCK, 0, "stairs", 4],
-            [Item::NETHER_BRICKS_STAIRS, 0, Item::NETHER_BRICK_BLOCK, 0, "stairs", 4],
-            [Item::COBBLESTONE_WALL, StoneWall::NONE_MOSSY_WALL, Item::COBBLESTONE, 0, "wall/fence", 6],
-            [Item::COBBLESTONE_WALL, StoneWall::MOSSY_WALL, Item::MOSSY_STONE, 0, "wall/fence", 6],
-            [Item::NETHER_BRICK_FENCE, 0, Item::NETHER_BRICK_BLOCK, 0, "wall/fence", 6],
-            [Item::NETHER_BRICKS, 0, Item::NETHER_BRICK, 0, "blockrecipe1", 1],
-            [Item::SANDSTONE, Sandstone::NORMAL, Item::SAND, 0, "blockrecipe1", 1],
-            [Item::SANDSTONE, Sandstone::CHISELED, Item::SANDSTONE, Sandstone::NORMAL, "blockrecipe1", 4],
-            [Item::STONE_BRICK, StoneBricks::NORMAL, Item::STONE, Stone::NORMAL, "blockrecipe1", 4],
-            [Item::STONE_BRICK, StoneBricks::NORMAL, Item::STONE, Stone::POLISHED_GRANITE, "blockrecipe1", 4],
-            [Item::STONE_BRICK, StoneBricks::NORMAL, Item::STONE, Stone::POLISHED_DIORITE, "blockrecipe1", 4],
-            [Item::STONE_BRICK, StoneBricks::NORMAL, Item::STONE, Stone::POLISHED_ANDESITE, "blockrecipe1", 4],
-            [Item::STONE, Stone::POLISHED_GRANITE, Item::STONE, Stone::GRANITE, "blockrecipe1", 4],
-            [Item::STONE, Stone::POLISHED_DIORITE, Item::STONE, Stone::DIORITE, "blockrecipe1", 4],
-            [Item::STONE, Stone::POLISHED_ANDESITE, Item::STONE, Stone::ANDESITE, "blockrecipe1", 4],
-            [Item::QUARTZ_BLOCK, Quartz::QUARTZ_NORMAL, Item::QUARTZ, Stone::ANDESITE, "blockrecipe1", 4],
-            [Item::QUARTZ_BLOCK, Quartz::QUARTZ_CHISELED, Item::SLAB, Slab::QUARTZ, "blockrecipe2X1", 1],
-            [Item::SANDSTONE, Sandstone::CHISELED, Item::SLAB, Slab::SANDSTONE, "blockrecipe2X1", 1],
-            [Item::STONE_BRICK, StoneBricks::CHISELED, Item::SLAB, Slab::STONE_BRICK, "blockrecipe2X1", 1],
-        ];
-        foreach ($recipes as $recipe) {
-            $buildRecipes[] = $this->createOneIngedientRecipe($shapes[$recipe[$RECIPE_SHAPE]], $recipe[$RESULT_ITEMID], $recipe[$RESULT_META], $recipe[$RESULT_AMOUNT], $recipe[$INGREDIENT_ITEMID], $recipe[$INGREDIENT_META], "X", "Stonecutter");
-        }
-        // Multi-ingredient stone recipes:
-        $buildRecipes[] = ((new StonecutterShapedRecipe(Item::get(Item::STONE, Stone::GRANITE, 1),
-            ...$shapes["blockrecipe1X2"]
-        ))->setIngredient("A", Item::get(Item::STONE, Stone::DIORITE, 1))->setIngredient("B", Item::get(Item::QUARTZ, Quartz::QUARTZ_NORMAL, 1)));
-        $buildRecipes[] = ((new StonecutterShapedRecipe(Item::get(Item::STONE, Stone::DIORITE, 2),
-            ...$shapes["blockrecipe2X2"]
-        ))->setIngredient("A", Item::get(Item::COBBLESTONE, 0, 2))->setIngredient("B", Item::get(Item::QUARTZ, 0, 2)));
-        $buildRecipes[] = ((new StonecutterShapedRecipe(Item::get(Item::STONE, Stone::ANDESITE, 2),
-            ...$shapes["blockrecipe1X2"]
-        ))->setIngredient("A", Item::get(Item::COBBLESTONE, 0, 1))->setIngredient("B", Item::get(Item::STONE, Stone::DIORITE, 1)));
-        $buildRecipes[] = ((new StonecutterShapedRecipe(Item::get(Item::STONE_BRICK, StoneBricks::MOSSY, 1),
-            ...$shapes["blockrecipe1X2"]
-        ))->setIngredient("A", Item::get(Item::STONE_BRICK, StoneBricks::NORMAL, 1))->setIngredient("B", Item::get(Item::VINES, 0, 1)));
-        $this->sortAndAddRecipesArray($buildRecipes);
-    }
-
-    private function sortAndAddRecipesArray(&$recipes)
-    {
-        // Sort the recipes based on the result item name with the bubblesort algoritm.
-        for ($i = 0; $i < count($recipes); ++$i) {
-            $current = $recipes[$i];
-            $result = $current->getResult();
-            for ($j = count($recipes) - 1; $j > $i; --$j) {
-                if ($this->sort($result, $recipes[$j]->getResult()) > 0) {
-                    $swap = $current;
-                    $current = $recipes[$j];
-                    $recipes[$j] = $swap;
-                    $result = $current->getResult();
-                }
-            }
-            $this->registerRecipe($current);
-        }
-    }
-
-    private function createOneIngedientRecipe($recipeshape, $resultitem, $resultitemmeta, $resultitemamound, $ingedienttype, $ingredientmeta, $ingredientname, $inventoryType = "")
-    {
-        $ingredientamount = 0;
-        $height = 0;
-        // count how many of the ingredient are in the recipe and check height for big or small recipe.
-        foreach ($recipeshape as $line) {
-            $height += 1;
-            $width = strlen($line);
-            $ingredientamount += substr_count($line, $ingredientname);
-        }
-        $recipe = null;
-        if ($height < 3) {
-            // Process small recipe
-            $fullClassName = "pocketmine\\inventory\\" . $inventoryType . "ShapedRecipe";// $ShapeClass."ShapedRecipe";
-            $recipe = ((new $fullClassName(Item::get($resultitem, $resultitemmeta, $resultitemamound),
-                ...$recipeshape
-            ))->setIngredient($ingredientname, Item::get($ingedienttype, $ingredientmeta, $ingredientamount)));
-        } else {
-            // Process big recipe
-            $fullClassName = "pocketmine\\inventory\\" . $inventoryType . "BigShapedRecipe";
-            $recipe = ((new $fullClassName(Item::get($resultitem, $resultitemmeta, $resultitemamound),
-                ...$recipeshape
-            ))->setIngredient($ingredientname, Item::get($ingedienttype, $ingredientmeta, $ingredientamount)));
-        }
-        return $recipe;
-    }
-
-    protected function registerFood()
-    {
-        $this->registerRecipe((new BigShapedRecipe(Item::get(Item::MELON_BLOCK, 0, 1),
-            "XXX",
-            "XXX",
-            "XXX"
-        ))->setIngredient("X", Item::get(Item::MELON_SLICE, 0, 9)));
-
-        $this->registerRecipe((new BigShapedRecipe(Item::get(Item::BEETROOT_SOUP, 0, 1),
-            "XXX",
-            "XXX",
-            " Y "
-        ))->setIngredient("X", Item::get(Item::BEETROOT, 0, 6))->setIngredient("Y", Item::get(Item::BOWL, 0, 1)));
-
-
-        $this->registerRecipe((new BigShapedRecipe(Item::get(Item::BREAD, 0, 1),
-            "   ",
-            "   ",
-            "XXX"
-        ))->setIngredient("X", Item::get(Item::WHEAT, 0, 3)));
-
-        $this->registerRecipe((new BigShapedRecipe(Item::get(Item::CAKE, 0, 1),
-            "XXX",
-            "YZY",
-            "AAA"
-        ))->setIngredient("X", Item::get(Item::BUCKET, 1, 3))->setIngredient("Y", Item::get(Item::SUGAR, 0, 2))->setIngredient("Z", Item::get(Item::EGG, 0, 1))->setIngredient("A", Item::get(Item::WHEAT, 0, 3)));
-
-        $this->registerRecipe((new BigShapedRecipe(Item::get(Item::COOKIE, 0, 1),
-            "   ",
-            "   ",
-            "XYX"
-        ))->setIngredient("X", Item::get(Item::WHEAT, 0, 2))->setIngredient("Y", Item::get(Item::DYE, 3, 1)));
-
-        $this->registerRecipe((new BigShapedRecipe(Item::get(Item::GOLDEN_APPLE, 0, 1),
-            "XXX",
-            "XYX",
-            "XXX"
-        ))->setIngredient("X", Item::get(Item::GOLD_NUGGET, 0, 9))->setIngredient("Y", Item::get(Item::APPLE, 0, 1)));
-
-        $this->registerRecipe((new BigShapedRecipe(Item::get(Item::GOLDEN_APPLE, 1, 1),
-            "XXX",
-            "XYX",
-            "XXX"
-        ))->setIngredient("X", Item::get(Item::GOLD_BLOCK, 0, 9))->setIngredient("Y", Item::get(Item::APPLE, 0, 1)));
-
-        $this->registerRecipe((new BigShapedRecipe(Item::get(Item::MUSHROOM_STEW, 0, 1),
-            " X ",
-            " Y ",
-            " Z "
-        ))->setIngredient("X", Item::get(Item::RED_MUSHROOM, 0, 1))->setIngredient("Y", Item::get(Item::BROWN_MUSHROOM, 0, 1))->setIngredient("Z", Item::get(Item::BOWL, 0, 1)));
-
-        $this->registerRecipe((new BigShapedRecipe(Item::get(Item::PUMPKIN_PIE, 0, 1),
-            "   ",
-            "XY ",
-            "Z  "
-        ))->setIngredient("X", Item::get(Item::PUMPKIN, 0, 1))->setIngredient("Y", Item::get(Item::EGG, 0, 1))->setIngredient("Z", Item::get(Item::SUGAR, 0, 1)));
-
-        $this->registerRecipe((new ShapedRecipe(Item::get(Item::MELON_SEEDS, 0, 1),
-            "X ",
-            "  "
-        ))->setIngredient("X", Item::get(Item::MELON_SLICE, 0, 1)));
-
-        $this->registerRecipe((new ShapedRecipe(Item::get(Item::PUMPKIN_SEEDS, 0, 4),
-            "X ",
-            "  "
-        ))->setIngredient("X", Item::get(Item::PUMPKIN, 0, 1)));
-
-        $this->registerRecipe((new ShapedRecipe(Item::get(Item::RABBIT_STEW, 0, 1),
-            " A ",
-            "BCD",
-            " E "
-        ))->setIngredient("A", Item::get(Item::COOKED_RABBIT, 0, 1))
-            ->setIngredient("B", Item::get(Item::CARROT, 0, 1))
-            ->setIngredient("C", Item::get(Item::BAKED_POTATO, 0, 1))
-            ->setIngredient("D", Item::get(Item::BROWN_MUSHROOM, 0, 1))
-            ->setIngredient("E", Item::get(Item::BOWL, 0, 1))
-        );
-
-        $this->registerRecipe((new ShapedRecipe(Item::get(Item::RABBIT_STEW, 0, 1),
-            " A ",
-            "BCD",
-            " E "
-        ))->setIngredient("A", Item::get(Item::COOKED_RABBIT, 0, 1))
-            ->setIngredient("B", Item::get(Item::CARROT, 0, 1))
-            ->setIngredient("C", Item::get(Item::BAKED_POTATO, 0, 1))
-            ->setIngredient("D", Item::get(Item::RED_MUSHROOM, 0, 1))
-            ->setIngredient("E", Item::get(Item::BOWL, 0, 1))
-        );
-    }
-
-    protected function registerArmor()
-    {
-        $types = [
-            [Item::LEATHER, Item::FIRE, Item::IRON_INGOT, Item::DIAMOND, Item::GOLD_INGOT],
-            [Item::LEATHER_CAP, Item::CHAIN_HELMET, Item::IRON_HELMET, Item::DIAMOND_HELMET, Item::GOLD_HELMET],
-            [
-                Item::LEATHER_TUNIC,
-                Item::CHAIN_CHESTPLATE,
-                Item::IRON_CHESTPLATE,
-                Item::DIAMOND_CHESTPLATE,
-                Item::GOLD_CHESTPLATE
-            ],
-            [
-                Item::LEATHER_PANTS,
-                Item::CHAIN_LEGGINGS,
-                Item::IRON_LEGGINGS,
-                Item::DIAMOND_LEGGINGS,
-                Item::GOLD_LEGGINGS
-            ],
-            [Item::LEATHER_BOOTS, Item::CHAIN_BOOTS, Item::IRON_BOOTS, Item::DIAMOND_BOOTS, Item::GOLD_BOOTS],
-        ];
-        $shapes = [
-            [
-                "XXX",
-                "X X",
-                "   "
-            ],
-            [
-                "X X",
-                "XXX",
-                "XXX"
-            ],
-            [
-                "XXX",
-                "X X",
-                "X X"
-            ],
-            [
-                "   ",
-                "X X",
-                "X X"
-            ]
-        ];
-        for ($i = 1; $i < 5; ++$i) {
-            foreach ($types[$i] as $j => $type) {
-                $this->registerRecipe((new BigShapedRecipe(Item::get($type, 0, 1), ...$shapes[$i - 1]))->setIngredient("X", Item::get($types[0][$j], 0, 1)));
-            }
-        }
-    }
-
-    protected function registerWeapons()
-    {
-        $types = [
-            [Item::WOODEN_PLANK, Item::COBBLESTONE, Item::IRON_INGOT, Item::DIAMOND, Item::GOLD_INGOT],
-            [Item::WOODEN_SWORD, Item::STONE_SWORD, Item::IRON_SWORD, Item::DIAMOND_SWORD, Item::GOLD_SWORD],
-        ];
-        for ($i = 1; $i < 2; ++$i) {
-            foreach ($types[$i] as $j => $type) {
-                $this->registerRecipe((new BigShapedRecipe(Item::get($type, 0, 1),
-                    " X ",
-                    " X ",
-                    " I "
-                ))->setIngredient("X", Item::get($types[0][$j], null))->setIngredient("I", Item::get(Item::STICK)));
-            }
-        }
-        $this->registerRecipe((new BigShapedRecipe(Item::get(Item::ARROW, 0, 1),
-            " F ",
-            " S ",
-            " P "
-        ))->setIngredient("S", Item::get(Item::STICK))->setIngredient("F", Item::get(Item::FLINT))->setIngredient("P", Item::get(Item::FEATHER)));
-        $this->registerRecipe((new BigShapedRecipe(Item::get(Item::BOW, 0, 1),
-            " X~",
-            "X ~",
-            " X~"
-        ))->setIngredient("~", Item::get(Item::STRING))->setIngredient("X", Item::get(Item::STICK)));
-    }
-
-    protected function registerTools()
-    {
-        $types = [
-            [Item::WOODEN_PLANK, Item::COBBLESTONE, Item::IRON_INGOT, Item::DIAMOND, Item::GOLD_INGOT],
-            [Item::WOODEN_PICKAXE, Item::STONE_PICKAXE, Item::IRON_PICKAXE, Item::DIAMOND_PICKAXE, Item::GOLD_PICKAXE],
-            [Item::WOODEN_SHOVEL, Item::STONE_SHOVEL, Item::IRON_SHOVEL, Item::DIAMOND_SHOVEL, Item::GOLD_SHOVEL],
-            [Item::WOODEN_AXE, Item::STONE_AXE, Item::IRON_AXE, Item::DIAMOND_AXE, Item::GOLD_AXE],
-            [Item::WOODEN_HOE, Item::STONE_HOE, Item::IRON_HOE, Item::DIAMOND_HOE, Item::GOLD_HOE],
-        ];
-        $shapes = [
-            [
-                "XXX",
-                " I ",
-                " I "
-            ],
-            [
-                " X ",
-                " I ",
-                " I "
-            ],
-            [
-                "XX ",
-                "XI ",
-                " I "
-            ],
-            [
-                "XX ",
-                " I ",
-                " I "
-            ]
-        ];
-        for ($i = 1; $i < 5; ++$i) {
-            foreach ($types[$i] as $j => $type) {
-                $this->registerRecipe((new BigShapedRecipe(Item::get($type, 0, 1), ...$shapes[$i - 1]))->setIngredient("X", Item::get($types[0][$j], null))->setIngredient("I", Item::get(Item::STICK)));
-            }
-        }
-        $this->registerRecipe((new ShapedRecipe(Item::get(Item::FLINT_AND_STEEL, 0, 1),
-            " S",
-            "F "
-        ))->setIngredient("F", Item::get(Item::FLINT))->setIngredient("S", Item::get(Item::IRON_INGOT)));
-        $this->registerRecipe((new ShapedRecipe(Item::get(Item::SHEARS, 0, 1),
-            " X",
-            "X "
-        ))->setIngredient("X", Item::get(Item::IRON_INGOT)));
     }
 
     protected function registerDyes()
@@ -1446,23 +1161,217 @@ class CraftingManager
         ))->setIngredient("X", Item::get(Item::CARROT, 0, 1))->setIngredient("Y", Item::get(Item::GOLD_NUGGET, 0, 8)));
     }
 
-    public function sort(Item $i1, Item $i2)
+    protected function registerTools()
     {
-        if ($i1->getId() > $i2->getId()) {
-            return 1;
-        } elseif ($i1->getId() < $i2->getId()) {
-            return -1;
-        } elseif ($i1->getDamage() > $i2->getDamage()) {
-            return 1;
-        } elseif ($i1->getDamage() < $i2->getDamage()) {
-            return -1;
-        } elseif ($i1->getCount() > $i2->getCount()) {
-            return 1;
-        } elseif ($i1->getCount() < $i2->getCount()) {
-            return -1;
-        } else {
-            return 0;
+        $types = [
+            [Item::WOODEN_PLANK, Item::COBBLESTONE, Item::IRON_INGOT, Item::DIAMOND, Item::GOLD_INGOT],
+            [Item::WOODEN_PICKAXE, Item::STONE_PICKAXE, Item::IRON_PICKAXE, Item::DIAMOND_PICKAXE, Item::GOLD_PICKAXE],
+            [Item::WOODEN_SHOVEL, Item::STONE_SHOVEL, Item::IRON_SHOVEL, Item::DIAMOND_SHOVEL, Item::GOLD_SHOVEL],
+            [Item::WOODEN_AXE, Item::STONE_AXE, Item::IRON_AXE, Item::DIAMOND_AXE, Item::GOLD_AXE],
+            [Item::WOODEN_HOE, Item::STONE_HOE, Item::IRON_HOE, Item::DIAMOND_HOE, Item::GOLD_HOE],
+        ];
+        $shapes = [
+            [
+                "XXX",
+                " I ",
+                " I "
+            ],
+            [
+                " X ",
+                " I ",
+                " I "
+            ],
+            [
+                "XX ",
+                "XI ",
+                " I "
+            ],
+            [
+                "XX ",
+                " I ",
+                " I "
+            ]
+        ];
+        for ($i = 1; $i < 5; ++$i) {
+            foreach ($types[$i] as $j => $type) {
+                $this->registerRecipe((new BigShapedRecipe(Item::get($type, 0, 1), ...$shapes[$i - 1]))->setIngredient("X", Item::get($types[0][$j], null))->setIngredient("I", Item::get(Item::STICK)));
+            }
         }
+        $this->registerRecipe((new ShapedRecipe(Item::get(Item::FLINT_AND_STEEL, 0, 1),
+            " S",
+            "F "
+        ))->setIngredient("F", Item::get(Item::FLINT))->setIngredient("S", Item::get(Item::IRON_INGOT)));
+        $this->registerRecipe((new ShapedRecipe(Item::get(Item::SHEARS, 0, 1),
+            " X",
+            "X "
+        ))->setIngredient("X", Item::get(Item::IRON_INGOT)));
+    }
+
+    protected function registerWeapons()
+    {
+        $types = [
+            [Item::WOODEN_PLANK, Item::COBBLESTONE, Item::IRON_INGOT, Item::DIAMOND, Item::GOLD_INGOT],
+            [Item::WOODEN_SWORD, Item::STONE_SWORD, Item::IRON_SWORD, Item::DIAMOND_SWORD, Item::GOLD_SWORD],
+        ];
+        for ($i = 1; $i < 2; ++$i) {
+            foreach ($types[$i] as $j => $type) {
+                $this->registerRecipe((new BigShapedRecipe(Item::get($type, 0, 1),
+                    " X ",
+                    " X ",
+                    " I "
+                ))->setIngredient("X", Item::get($types[0][$j], null))->setIngredient("I", Item::get(Item::STICK)));
+            }
+        }
+        $this->registerRecipe((new BigShapedRecipe(Item::get(Item::ARROW, 0, 1),
+            " F ",
+            " S ",
+            " P "
+        ))->setIngredient("S", Item::get(Item::STICK))->setIngredient("F", Item::get(Item::FLINT))->setIngredient("P", Item::get(Item::FEATHER)));
+        $this->registerRecipe((new BigShapedRecipe(Item::get(Item::BOW, 0, 1),
+            " X~",
+            "X ~",
+            " X~"
+        ))->setIngredient("~", Item::get(Item::STRING))->setIngredient("X", Item::get(Item::STICK)));
+    }
+
+    protected function registerArmor()
+    {
+        $types = [
+            [Item::LEATHER, Item::FIRE, Item::IRON_INGOT, Item::DIAMOND, Item::GOLD_INGOT],
+            [Item::LEATHER_CAP, Item::CHAIN_HELMET, Item::IRON_HELMET, Item::DIAMOND_HELMET, Item::GOLD_HELMET],
+            [
+                Item::LEATHER_TUNIC,
+                Item::CHAIN_CHESTPLATE,
+                Item::IRON_CHESTPLATE,
+                Item::DIAMOND_CHESTPLATE,
+                Item::GOLD_CHESTPLATE
+            ],
+            [
+                Item::LEATHER_PANTS,
+                Item::CHAIN_LEGGINGS,
+                Item::IRON_LEGGINGS,
+                Item::DIAMOND_LEGGINGS,
+                Item::GOLD_LEGGINGS
+            ],
+            [Item::LEATHER_BOOTS, Item::CHAIN_BOOTS, Item::IRON_BOOTS, Item::DIAMOND_BOOTS, Item::GOLD_BOOTS],
+        ];
+        $shapes = [
+            [
+                "XXX",
+                "X X",
+                "   "
+            ],
+            [
+                "X X",
+                "XXX",
+                "XXX"
+            ],
+            [
+                "XXX",
+                "X X",
+                "X X"
+            ],
+            [
+                "   ",
+                "X X",
+                "X X"
+            ]
+        ];
+        for ($i = 1; $i < 5; ++$i) {
+            foreach ($types[$i] as $j => $type) {
+                $this->registerRecipe((new BigShapedRecipe(Item::get($type, 0, 1), ...$shapes[$i - 1]))->setIngredient("X", Item::get($types[0][$j], 0, 1)));
+            }
+        }
+    }
+
+    protected function registerFood()
+    {
+        $this->registerRecipe((new BigShapedRecipe(Item::get(Item::MELON_BLOCK, 0, 1),
+            "XXX",
+            "XXX",
+            "XXX"
+        ))->setIngredient("X", Item::get(Item::MELON_SLICE, 0, 9)));
+
+        $this->registerRecipe((new BigShapedRecipe(Item::get(Item::BEETROOT_SOUP, 0, 1),
+            "XXX",
+            "XXX",
+            " Y "
+        ))->setIngredient("X", Item::get(Item::BEETROOT, 0, 6))->setIngredient("Y", Item::get(Item::BOWL, 0, 1)));
+
+
+        $this->registerRecipe((new BigShapedRecipe(Item::get(Item::BREAD, 0, 1),
+            "   ",
+            "   ",
+            "XXX"
+        ))->setIngredient("X", Item::get(Item::WHEAT, 0, 3)));
+
+        $this->registerRecipe((new BigShapedRecipe(Item::get(Item::CAKE, 0, 1),
+            "XXX",
+            "YZY",
+            "AAA"
+        ))->setIngredient("X", Item::get(Item::BUCKET, 1, 3))->setIngredient("Y", Item::get(Item::SUGAR, 0, 2))->setIngredient("Z", Item::get(Item::EGG, 0, 1))->setIngredient("A", Item::get(Item::WHEAT, 0, 3)));
+
+        $this->registerRecipe((new BigShapedRecipe(Item::get(Item::COOKIE, 0, 1),
+            "   ",
+            "   ",
+            "XYX"
+        ))->setIngredient("X", Item::get(Item::WHEAT, 0, 2))->setIngredient("Y", Item::get(Item::DYE, 3, 1)));
+
+        $this->registerRecipe((new BigShapedRecipe(Item::get(Item::GOLDEN_APPLE, 0, 1),
+            "XXX",
+            "XYX",
+            "XXX"
+        ))->setIngredient("X", Item::get(Item::GOLD_NUGGET, 0, 9))->setIngredient("Y", Item::get(Item::APPLE, 0, 1)));
+
+        $this->registerRecipe((new BigShapedRecipe(Item::get(Item::GOLDEN_APPLE, 1, 1),
+            "XXX",
+            "XYX",
+            "XXX"
+        ))->setIngredient("X", Item::get(Item::GOLD_BLOCK, 0, 9))->setIngredient("Y", Item::get(Item::APPLE, 0, 1)));
+
+        $this->registerRecipe((new BigShapedRecipe(Item::get(Item::MUSHROOM_STEW, 0, 1),
+            " X ",
+            " Y ",
+            " Z "
+        ))->setIngredient("X", Item::get(Item::RED_MUSHROOM, 0, 1))->setIngredient("Y", Item::get(Item::BROWN_MUSHROOM, 0, 1))->setIngredient("Z", Item::get(Item::BOWL, 0, 1)));
+
+        $this->registerRecipe((new BigShapedRecipe(Item::get(Item::PUMPKIN_PIE, 0, 1),
+            "   ",
+            "XY ",
+            "Z  "
+        ))->setIngredient("X", Item::get(Item::PUMPKIN, 0, 1))->setIngredient("Y", Item::get(Item::EGG, 0, 1))->setIngredient("Z", Item::get(Item::SUGAR, 0, 1)));
+
+        $this->registerRecipe((new ShapedRecipe(Item::get(Item::MELON_SEEDS, 0, 1),
+            "X ",
+            "  "
+        ))->setIngredient("X", Item::get(Item::MELON_SLICE, 0, 1)));
+
+        $this->registerRecipe((new ShapedRecipe(Item::get(Item::PUMPKIN_SEEDS, 0, 4),
+            "X ",
+            "  "
+        ))->setIngredient("X", Item::get(Item::PUMPKIN, 0, 1)));
+
+        $this->registerRecipe((new ShapedRecipe(Item::get(Item::RABBIT_STEW, 0, 1),
+            " A ",
+            "BCD",
+            " E "
+        ))->setIngredient("A", Item::get(Item::COOKED_RABBIT, 0, 1))
+            ->setIngredient("B", Item::get(Item::CARROT, 0, 1))
+            ->setIngredient("C", Item::get(Item::BAKED_POTATO, 0, 1))
+            ->setIngredient("D", Item::get(Item::BROWN_MUSHROOM, 0, 1))
+            ->setIngredient("E", Item::get(Item::BOWL, 0, 1))
+        );
+
+        $this->registerRecipe((new ShapedRecipe(Item::get(Item::RABBIT_STEW, 0, 1),
+            " A ",
+            "BCD",
+            " E "
+        ))->setIngredient("A", Item::get(Item::COOKED_RABBIT, 0, 1))
+            ->setIngredient("B", Item::get(Item::CARROT, 0, 1))
+            ->setIngredient("C", Item::get(Item::BAKED_POTATO, 0, 1))
+            ->setIngredient("D", Item::get(Item::RED_MUSHROOM, 0, 1))
+            ->setIngredient("E", Item::get(Item::BOWL, 0, 1))
+        );
     }
 
     /**
@@ -1506,7 +1415,6 @@ class CraftingManager
         return null;
     }
 
-
     /**
      * @param Item $input
      * @param Item $potion
@@ -1520,62 +1428,6 @@ class CraftingManager
             return $this->brewingRecipes[$subscript];
         }
         return null;
-    }
-
-    /**
-     * @param ShapedRecipe $recipe
-     */
-    public function registerShapedRecipe(ShapedRecipe $recipe)
-    {
-        $result = $recipe->getResult();
-        $this->recipes[$recipe->getId()->toBinary()] = $recipe;
-        $ingredients = $recipe->getIngredientMap();
-        $hash = "";
-        foreach ($ingredients as $v) {
-            foreach ($v as $item) {
-                if ($item !== null) {
-                    /** @var Item $item */
-                    $hash .= $item->getId() . ":" . ($item->getDamage() === null ? "?" : $item->getDamage()) . "x" . $item->getCount() . ",";
-                }
-            }
-            $hash .= ";";
-        }
-        $this->recipeLookup[$result->getId() . ":" . $result->getDamage()][$hash] = $recipe;
-    }
-
-    /**
-     * @param ShapelessRecipe $recipe
-     */
-    public function registerShapelessRecipe(ShapelessRecipe $recipe)
-    {
-        $result = $recipe->getResult();
-        $this->recipes[$recipe->getId()->toBinary()] = $recipe;
-        $hash = "";
-        $ingredients = $recipe->getIngredientList();
-        usort($ingredients, [$this, "sort"]);
-        foreach ($ingredients as $item) {
-            $hash .= $item->getId() . ":" . ($item->getDamage() === null ? "?" : $item->getDamage()) . "x" . $item->getCount() . ",";
-        }
-        $this->recipeLookup[$result->getId() . ":" . $result->getDamage()][$hash] = $recipe;
-    }
-
-    /**
-     * @param FurnaceRecipe $recipe
-     */
-    public function registerFurnaceRecipe(FurnaceRecipe $recipe)
-    {
-        $input = $recipe->getInput();
-        $this->furnaceRecipes[$input->getId() . ":" . ($input->getDamage() === null ? "?" : $input->getDamage())] = $recipe;
-    }
-
-    /**
-     * @param BrewingRecipe $recipe
-     */
-    public function registerBrewingRecipe(BrewingRecipe $recipe)
-    {
-        $input = $recipe->getInput();
-        $potion = $recipe->getPotion();
-        $this->brewingRecipes[$input->getId() . ":" . ($input->getDamage() === null ? "0" : $input->getDamage()) . ":" . $potion->getId() . ":" . ($potion->getDamage() === null ? "0" : $potion->getDamage())] = $recipe;
     }
 
     /**
@@ -1640,18 +1492,162 @@ class CraftingManager
         return @array_values($this->recipeLookup[$item->getId() . ":" . $item->getDamage()]) ?? [];
     }
 
-    /**
-     * @param Recipe $recipe
-     */
-    public function registerRecipe(Recipe $recipe)
+    protected function registerStonecutter()
     {
-        $recipe->setId(UUID::fromData(++self::$RECIPE_COUNT, $recipe->getResult()->getId(), $recipe->getResult()->getDamage(), $recipe->getResult()->getCount(), $recipe->getResult()->getCompoundTag()));
-        if ($recipe instanceof ShapedRecipe) {
-            $this->registerShapedRecipe($recipe);
-        } elseif ($recipe instanceof ShapelessRecipe) {
-            $this->registerShapelessRecipe($recipe);
-        } elseif ($recipe instanceof FurnaceRecipe) {
-            $this->registerFurnaceRecipe($recipe);
+        $shapes = [
+            "slab" => [
+                "   ",
+                "XXX",
+                "   "
+            ],
+            "stairs" => [
+                "X  ",
+                "XX ",
+                "XXX"
+            ],
+            "wall/fence" => [
+                "XXX",
+                "XXX",
+                "   "
+            ],
+            "blockrecipe1" => [
+                "XX",
+                "XX"
+            ],
+            "blockrecipe2X1" => [
+                "   ",
+                " X ",
+                " X "
+            ],
+            "blockrecipe2X2" => [
+                "AB",
+                "BA"
+            ],
+            "blockrecipe1X2" => [
+                "  ",
+                "AB"
+            ]
+        ];
+        $buildRecipes = [];
+        // Single ingedient stone cutter recipes:
+        $RESULT_ITEMID = 0;
+        $RESULT_META = 1;
+        $INGREDIENT_ITEMID = 2;
+        $INGREDIENT_META = 3;
+        $RECIPE_SHAPE = 4;
+        $RESULT_AMOUNT = 5;
+        $recipes = [
+            //RESULT_ITEM_ID            RESULT_META                 INGREDIENT_ITEMID           INGREDIENT_META     RECIPE_SHAPE        RESULT_AMOUNT
+            [Item::SLAB, Slab::STONE, Item::STONE, Stone::NORMAL, "slab", 6],
+            [Item::SLAB, Slab::COBBLESTONE, Item::COBBLESTONE, 0, "slab", 6],
+            [Item::SLAB, Slab::SANDSTONE, Item::SANDSTONE, 0, "slab", 6],
+            [Item::SLAB, Slab::BRICK, Item::BRICK, 0, "slab", 6],
+            [Item::SLAB, Slab::STONE_BRICK, Item::STONE_BRICK, StoneBricks::NORMAL, "slab", 6],
+            [Item::SLAB, Slab::NETHER_BRICK, Item::NETHER_BRICK_BLOCK, 0, "slab", 6],
+            [Item::SLAB, Slab::QUARTZ, Item::QUARTZ_BLOCK, 0, "slab", 6],
+            [Item::COBBLESTONE_STAIRS, 0, Item::COBBLESTONE, 0, "stairs", 4],
+            [Item::SANDSTONE_STAIRS, 0, Item::SANDSTONE, 0, "stairs", 4],
+            [Item::STONE_BRICK_STAIRS, 0, Item::STONE_BRICK, StoneBricks::NORMAL, "stairs", 4],
+            [Item::BRICK_STAIRS, 0, Item::BRICKS_BLOCK, 0, "stairs", 4],
+            [Item::NETHER_BRICKS_STAIRS, 0, Item::NETHER_BRICK_BLOCK, 0, "stairs", 4],
+            [Item::COBBLESTONE_WALL, StoneWall::NONE_MOSSY_WALL, Item::COBBLESTONE, 0, "wall/fence", 6],
+            [Item::COBBLESTONE_WALL, StoneWall::MOSSY_WALL, Item::MOSSY_STONE, 0, "wall/fence", 6],
+            [Item::NETHER_BRICK_FENCE, 0, Item::NETHER_BRICK_BLOCK, 0, "wall/fence", 6],
+            [Item::NETHER_BRICKS, 0, Item::NETHER_BRICK, 0, "blockrecipe1", 1],
+            [Item::SANDSTONE, Sandstone::NORMAL, Item::SAND, 0, "blockrecipe1", 1],
+            [Item::SANDSTONE, Sandstone::CHISELED, Item::SANDSTONE, Sandstone::NORMAL, "blockrecipe1", 4],
+            [Item::STONE_BRICK, StoneBricks::NORMAL, Item::STONE, Stone::NORMAL, "blockrecipe1", 4],
+            [Item::STONE_BRICK, StoneBricks::NORMAL, Item::STONE, Stone::POLISHED_GRANITE, "blockrecipe1", 4],
+            [Item::STONE_BRICK, StoneBricks::NORMAL, Item::STONE, Stone::POLISHED_DIORITE, "blockrecipe1", 4],
+            [Item::STONE_BRICK, StoneBricks::NORMAL, Item::STONE, Stone::POLISHED_ANDESITE, "blockrecipe1", 4],
+            [Item::STONE, Stone::POLISHED_GRANITE, Item::STONE, Stone::GRANITE, "blockrecipe1", 4],
+            [Item::STONE, Stone::POLISHED_DIORITE, Item::STONE, Stone::DIORITE, "blockrecipe1", 4],
+            [Item::STONE, Stone::POLISHED_ANDESITE, Item::STONE, Stone::ANDESITE, "blockrecipe1", 4],
+            [Item::QUARTZ_BLOCK, Quartz::QUARTZ_NORMAL, Item::QUARTZ, Stone::ANDESITE, "blockrecipe1", 4],
+            [Item::QUARTZ_BLOCK, Quartz::QUARTZ_CHISELED, Item::SLAB, Slab::QUARTZ, "blockrecipe2X1", 1],
+            [Item::SANDSTONE, Sandstone::CHISELED, Item::SLAB, Slab::SANDSTONE, "blockrecipe2X1", 1],
+            [Item::STONE_BRICK, StoneBricks::CHISELED, Item::SLAB, Slab::STONE_BRICK, "blockrecipe2X1", 1],
+        ];
+        foreach ($recipes as $recipe) {
+            $buildRecipes[] = $this->createOneIngedientRecipe($shapes[$recipe[$RECIPE_SHAPE]], $recipe[$RESULT_ITEMID], $recipe[$RESULT_META], $recipe[$RESULT_AMOUNT], $recipe[$INGREDIENT_ITEMID], $recipe[$INGREDIENT_META], "X", "Stonecutter");
+        }
+        // Multi-ingredient stone recipes:
+        $buildRecipes[] = ((new StonecutterShapedRecipe(Item::get(Item::STONE, Stone::GRANITE, 1),
+            ...$shapes["blockrecipe1X2"]
+        ))->setIngredient("A", Item::get(Item::STONE, Stone::DIORITE, 1))->setIngredient("B", Item::get(Item::QUARTZ, Quartz::QUARTZ_NORMAL, 1)));
+        $buildRecipes[] = ((new StonecutterShapedRecipe(Item::get(Item::STONE, Stone::DIORITE, 2),
+            ...$shapes["blockrecipe2X2"]
+        ))->setIngredient("A", Item::get(Item::COBBLESTONE, 0, 2))->setIngredient("B", Item::get(Item::QUARTZ, 0, 2)));
+        $buildRecipes[] = ((new StonecutterShapedRecipe(Item::get(Item::STONE, Stone::ANDESITE, 2),
+            ...$shapes["blockrecipe1X2"]
+        ))->setIngredient("A", Item::get(Item::COBBLESTONE, 0, 1))->setIngredient("B", Item::get(Item::STONE, Stone::DIORITE, 1)));
+        $buildRecipes[] = ((new StonecutterShapedRecipe(Item::get(Item::STONE_BRICK, StoneBricks::MOSSY, 1),
+            ...$shapes["blockrecipe1X2"]
+        ))->setIngredient("A", Item::get(Item::STONE_BRICK, StoneBricks::NORMAL, 1))->setIngredient("B", Item::get(Item::VINES, 0, 1)));
+        $this->sortAndAddRecipesArray($buildRecipes);
+    }
+
+    private function createOneIngedientRecipe($recipeshape, $resultitem, $resultitemmeta, $resultitemamound, $ingedienttype, $ingredientmeta, $ingredientname, $inventoryType = "")
+    {
+        $ingredientamount = 0;
+        $height = 0;
+        // count how many of the ingredient are in the recipe and check height for big or small recipe.
+        foreach ($recipeshape as $line) {
+            $height += 1;
+            $width = strlen($line);
+            $ingredientamount += substr_count($line, $ingredientname);
+        }
+        $recipe = null;
+        if ($height < 3) {
+            // Process small recipe
+            $fullClassName = "pocketmine\\inventory\\" . $inventoryType . "ShapedRecipe";// $ShapeClass."ShapedRecipe";
+            $recipe = ((new $fullClassName(Item::get($resultitem, $resultitemmeta, $resultitemamound),
+                ...$recipeshape
+            ))->setIngredient($ingredientname, Item::get($ingedienttype, $ingredientmeta, $ingredientamount)));
+        } else {
+            // Process big recipe
+            $fullClassName = "pocketmine\\inventory\\" . $inventoryType . "BigShapedRecipe";
+            $recipe = ((new $fullClassName(Item::get($resultitem, $resultitemmeta, $resultitemamound),
+                ...$recipeshape
+            ))->setIngredient($ingredientname, Item::get($ingedienttype, $ingredientmeta, $ingredientamount)));
+        }
+        return $recipe;
+    }
+
+    private function sortAndAddRecipesArray(&$recipes)
+    {
+        // Sort the recipes based on the result item name with the bubblesort algoritm.
+        for ($i = 0; $i < count($recipes); ++$i) {
+            $current = $recipes[$i];
+            $result = $current->getResult();
+            for ($j = count($recipes) - 1; $j > $i; --$j) {
+                if ($this->sort($result, $recipes[$j]->getResult()) > 0) {
+                    $swap = $current;
+                    $current = $recipes[$j];
+                    $recipes[$j] = $swap;
+                    $result = $current->getResult();
+                }
+            }
+            $this->registerRecipe($current);
+        }
+    }
+
+    public function sort(Item $i1, Item $i2)
+    {
+        if ($i1->getId() > $i2->getId()) {
+            return 1;
+        } elseif ($i1->getId() < $i2->getId()) {
+            return -1;
+        } elseif ($i1->getDamage() > $i2->getDamage()) {
+            return 1;
+        } elseif ($i1->getDamage() < $i2->getDamage()) {
+            return -1;
+        } elseif ($i1->getCount() > $i2->getCount()) {
+            return 1;
+        } elseif ($i1->getCount() < $i2->getCount()) {
+            return -1;
+        } else {
+            return 0;
         }
     }
 }

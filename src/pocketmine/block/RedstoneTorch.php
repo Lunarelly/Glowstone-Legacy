@@ -41,151 +41,9 @@ class RedstoneTorch extends RedstoneSource
         return 7;
     }
 
-    public function getLastUpdateTime()
-    {
-        return $this->getLevel()->getBlockTempData($this);
-    }
-
-    public function setLastUpdateTimeNow()
-    {
-        $this->getLevel()->setBlockTempData($this, $this->getLevel()->getServer()->getTick());
-    }
-
-    public function canCalcTurn()
-    {
-        if (!parent::canCalc()) return false;
-        if ($this->getLevel()->getServer()->getTick() != $this->getLastUpdateTime()) return true;
-        return ($this->canScheduleUpdate() ? Level::BLOCK_UPDATE_SCHEDULED : false);
-    }
-
-    public function canScheduleUpdate()
-    {
-        return $this->getLevel()->getServer()->allowFrequencyPulse;
-    }
-
-    public function getFrequency()
-    {
-        return $this->getLevel()->getServer()->pulseFrequency;
-    }
-
     public function getName(): string
     {
         return "Redstone Torch";
-    }
-
-    public function turnOn($ignore = "")
-    {
-        $result = $this->canCalcTurn();
-        $this->setLastUpdateTimeNow();
-        if ($result === true) {
-            $faces = [
-                1 => 4,
-                2 => 5,
-                3 => 2,
-                4 => 3,
-                5 => 0,
-                6 => 0,
-                0 => 0,
-            ];
-            $this->id = self::REDSTONE_TORCH;
-            $this->getLevel()->setBlock($this, $this, true);
-            $this->activateTorch([$faces[$this->meta]], [$ignore]);
-            return true;
-        } elseif ($result === Level::BLOCK_UPDATE_SCHEDULED) {
-            $this->ignore = $ignore;
-            $this->getLevel()->scheduleUpdate($this, 20 * $this->getFrequency());
-            return true;
-        }
-        return false;
-    }
-
-    public function turnOff($ignore = "")
-    {
-        $result = $this->canCalcTurn();
-        $this->setLastUpdateTimeNow();
-        if ($result === true) {
-            $faces = [
-                1 => 4,
-                2 => 5,
-                3 => 2,
-                4 => 3,
-                5 => 0,
-                6 => 0,
-                0 => 0,
-            ];
-            $this->id = self::UNLIT_REDSTONE_TORCH;
-            $this->getLevel()->setBlock($this, $this, true);
-            $this->deactivateTorch([$faces[$this->meta]], [$ignore]);
-            return true;
-        } elseif ($result === Level::BLOCK_UPDATE_SCHEDULED) {
-            $this->ignore = $ignore;
-            $this->getLevel()->scheduleUpdate($this, 20 * $this->getFrequency());
-            return true;
-        }
-        return false;
-    }
-
-    public function activateTorch(array $ignore = [], $notCheck = [])
-    {
-        if ($this->canCalc()) {
-            $this->activated = true;
-            /** @var Door $block */
-
-            $sides = [Vector3::SIDE_EAST, Vector3::SIDE_WEST, Vector3::SIDE_SOUTH, Vector3::SIDE_NORTH, Vector3::SIDE_UP, Vector3::SIDE_DOWN];
-
-            foreach ($sides as $side) {
-                if (!in_array($side, $ignore)) {
-                    $block = $this->getSide($side);
-                    if (!in_array($hash = Level::blockHash($block->x, $block->y, $block->z), $notCheck)) {
-                        $this->activateBlock($block);
-                    }
-                }
-            }
-            //$this->lastUpdateTime = $this->getLevel()->getServer()->getTick();
-        }
-    }
-
-    public function activate(array $ignore = [])
-    {
-        $this->activateTorch($ignore);
-    }
-
-    public function deactivate(array $ignore = [])
-    {
-        $this->deactivateTorch($ignore);
-    }
-
-    public function deactivateTorch(array $ignore = [], array $notCheck = [])
-    {
-        if ($this->canCalc()) {
-            $this->activated = false;
-            /** @var Door $block */
-
-            $sides = [Vector3::SIDE_EAST, Vector3::SIDE_WEST, Vector3::SIDE_SOUTH, Vector3::SIDE_NORTH];
-
-            foreach ($sides as $side) {
-                if (!in_array($side, $ignore)) {
-                    $block = $this->getSide($side);
-                    if (!in_array($hash = Level::blockHash($block->x, $block->y, $block->z), $notCheck)) {
-                        $this->deactivateBlock($block);
-                    }
-                }
-            }
-
-            if (!in_array(Vector3::SIDE_DOWN, $ignore)) {
-                $block = $this->getSide(Vector3::SIDE_DOWN);
-                if (!in_array($hash = Level::blockHash($block->x, $block->y, $block->z), $notCheck)) {
-                    if (!$this->checkPower($block)) {
-                        /** @var $block ActiveRedstoneLamp */
-                        if ($block->getId() == Block::ACTIVE_REDSTONE_LAMP) $block->turnOff();
-                    }
-
-                    $block = $this->getSide(Vector3::SIDE_DOWN, 2);
-                    $this->deactivateBlock($block);
-                }
-            }
-            //$this->lastUpdateTime = $this->getLevel()->getServer()->getTick();
-        }
     }
 
     public function onUpdate($type)
@@ -224,6 +82,143 @@ class RedstoneTorch extends RedstoneSource
         return false;
     }
 
+    public function activate(array $ignore = [])
+    {
+        $this->activateTorch($ignore);
+    }
+
+    public function activateTorch(array $ignore = [], $notCheck = [])
+    {
+        if ($this->canCalc()) {
+            $this->activated = true;
+            /** @var Door $block */
+
+            $sides = [Vector3::SIDE_EAST, Vector3::SIDE_WEST, Vector3::SIDE_SOUTH, Vector3::SIDE_NORTH, Vector3::SIDE_UP, Vector3::SIDE_DOWN];
+
+            foreach ($sides as $side) {
+                if (!in_array($side, $ignore)) {
+                    $block = $this->getSide($side);
+                    if (!in_array($hash = Level::blockHash($block->x, $block->y, $block->z), $notCheck)) {
+                        $this->activateBlock($block);
+                    }
+                }
+            }
+            //$this->lastUpdateTime = $this->getLevel()->getServer()->getTick();
+        }
+    }
+
+    public function turnOn($ignore = "")
+    {
+        $result = $this->canCalcTurn();
+        $this->setLastUpdateTimeNow();
+        if ($result === true) {
+            $faces = [
+                1 => 4,
+                2 => 5,
+                3 => 2,
+                4 => 3,
+                5 => 0,
+                6 => 0,
+                0 => 0,
+            ];
+            $this->id = self::REDSTONE_TORCH;
+            $this->getLevel()->setBlock($this, $this, true);
+            $this->activateTorch([$faces[$this->meta]], [$ignore]);
+            return true;
+        } elseif ($result === Level::BLOCK_UPDATE_SCHEDULED) {
+            $this->ignore = $ignore;
+            $this->getLevel()->scheduleUpdate($this, 20 * $this->getFrequency());
+            return true;
+        }
+        return false;
+    }
+
+    public function canCalcTurn()
+    {
+        if (!parent::canCalc()) return false;
+        if ($this->getLevel()->getServer()->getTick() != $this->getLastUpdateTime()) return true;
+        return ($this->canScheduleUpdate() ? Level::BLOCK_UPDATE_SCHEDULED : false);
+    }
+
+    public function getLastUpdateTime()
+    {
+        return $this->getLevel()->getBlockTempData($this);
+    }
+
+    public function canScheduleUpdate()
+    {
+        return $this->getLevel()->getServer()->allowFrequencyPulse;
+    }
+
+    public function setLastUpdateTimeNow()
+    {
+        $this->getLevel()->setBlockTempData($this, $this->getLevel()->getServer()->getTick());
+    }
+
+    public function getFrequency()
+    {
+        return $this->getLevel()->getServer()->pulseFrequency;
+    }
+
+    public function turnOff($ignore = "")
+    {
+        $result = $this->canCalcTurn();
+        $this->setLastUpdateTimeNow();
+        if ($result === true) {
+            $faces = [
+                1 => 4,
+                2 => 5,
+                3 => 2,
+                4 => 3,
+                5 => 0,
+                6 => 0,
+                0 => 0,
+            ];
+            $this->id = self::UNLIT_REDSTONE_TORCH;
+            $this->getLevel()->setBlock($this, $this, true);
+            $this->deactivateTorch([$faces[$this->meta]], [$ignore]);
+            return true;
+        } elseif ($result === Level::BLOCK_UPDATE_SCHEDULED) {
+            $this->ignore = $ignore;
+            $this->getLevel()->scheduleUpdate($this, 20 * $this->getFrequency());
+            return true;
+        }
+        return false;
+    }
+
+    public function deactivateTorch(array $ignore = [], array $notCheck = [])
+    {
+        if ($this->canCalc()) {
+            $this->activated = false;
+            /** @var Door $block */
+
+            $sides = [Vector3::SIDE_EAST, Vector3::SIDE_WEST, Vector3::SIDE_SOUTH, Vector3::SIDE_NORTH];
+
+            foreach ($sides as $side) {
+                if (!in_array($side, $ignore)) {
+                    $block = $this->getSide($side);
+                    if (!in_array($hash = Level::blockHash($block->x, $block->y, $block->z), $notCheck)) {
+                        $this->deactivateBlock($block);
+                    }
+                }
+            }
+
+            if (!in_array(Vector3::SIDE_DOWN, $ignore)) {
+                $block = $this->getSide(Vector3::SIDE_DOWN);
+                if (!in_array($hash = Level::blockHash($block->x, $block->y, $block->z), $notCheck)) {
+                    if (!$this->checkPower($block)) {
+                        /** @var $block ActiveRedstoneLamp */
+                        if ($block->getId() == Block::ACTIVE_REDSTONE_LAMP) $block->turnOff();
+                    }
+
+                    $block = $this->getSide(Vector3::SIDE_DOWN, 2);
+                    $this->deactivateBlock($block);
+                }
+            }
+            //$this->lastUpdateTime = $this->getLevel()->getServer()->getTick();
+        }
+    }
+
     public function onBreak(Item $item)
     {
         $this->getLevel()->setBlock($this, new Air(), true, false);
@@ -238,6 +233,11 @@ class RedstoneTorch extends RedstoneSource
         ];
         $this->deactivate([$faces[$this->meta]]);
         $this->getLevel()->setBlockTempData($this);
+    }
+
+    public function deactivate(array $ignore = [])
+    {
+        $this->deactivateTorch($ignore);
     }
 
     public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)

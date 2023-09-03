@@ -20,6 +20,11 @@
 
 namespace pocketmine;
 
+use AttachableThreadedLogger;
+use ClassLoader;
+use InvalidStateException;
+use LogLevel;
+use Phar;
 use pocketmine\block\Block;
 use pocketmine\command\CommandReader;
 use pocketmine\command\CommandSender;
@@ -94,6 +99,7 @@ use pocketmine\item\Item;
 use pocketmine\lang\BaseLang;
 use pocketmine\level\format\anvil\Anvil;
 use pocketmine\level\format\leveldb\LevelDB;
+use pocketmine\level\format\LevelProvider;
 use pocketmine\level\format\LevelProviderManager;
 use pocketmine\level\format\mcregion\McRegion;
 use pocketmine\level\generator\biome\Biome;
@@ -167,8 +173,10 @@ use pocketmine\utils\TextFormat;
 use pocketmine\utils\Utils;
 use pocketmine\utils\UUID;
 use pocketmine\utils\VersionString;
-//add proxy
-use pocketmine\network\ProxyInterface;
+use Threaded;
+use ThreadedLogger;
+use Throwable;
+
 /**
  * The class that manages everything
  */
@@ -184,153 +192,12 @@ class Server
     /** @var Server */
     private static $instance = null;
 
-    /** @var \Threaded */
+    /** @var Threaded */
     private static $sleeper = null;
-
-    /** @var BanList */
-    private $banByName = null;
-
-    /** @var BanList */
-    private $banByIP = null;
-
-    /** @var BanList */
-    private $banByCID = \null;
-
-    /** @var Config */
-    private $operators = null;
-
-    /** @var Config */
-    private $whitelist = null;
-
-    /** @var bool */
-    private $isRunning = true;
-
-    private $hasStopped = false;
-
-    /** @var PluginManager */
-    private $pluginManager = null;
-
-    private $profilingTickRate = 20;
-
-    /** @var ServerScheduler */
-    private $scheduler = null;
-
-    private $startTime;
-
-    /**
-     * Counts the ticks since the server start
-     *
-     * @var int
-     */
-    private $tickCounter;
-    private $nextTick = 0;
-    private $tickAverage = [20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20];
-    private $useAverage = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-    private $maxTick = 20;
-    private $maxUse = 0;
-
-    private $sendUsageTicker = 0;
-
-    private $dispatchSignals = false;
-
-    /** @var \AttachableThreadedLogger */
-    private $logger;
-
-    /** @var MemoryManager */
-    private $memoryManager;
-
-    /** @var CommandReader */
-    private $console = null;
-    //private $consoleThreaded;
-
-    /** @var SimpleCommandMap */
-    private $commandMap = null;
-
-    /** @var CraftingManager */
-    private $craftingManager;
-
-    /** @var ConsoleCommandSender */
-    private $consoleSender;
-
-    /** @var int */
-    private $maxPlayers;
-
-    /** @var bool */
-    private $autoSave;
-
-    /** @var RCON */
-    private $rcon;
-
-    /** @var EntityMetadataStore */
-    private $entityMetadata;
-
-    /** @var PlayerMetadataStore */
-    private $playerMetadata;
-
-    /** @var LevelMetadataStore */
-    private $levelMetadata;
-
-    /** @var Network */
-    private $network;
-
-    private $networkCompressionAsync = true;
     public $networkCompressionLevel = 7;
-
-    private $autoTickRate = true;
-    private $autoTickRateLimit = 20;
-    private $alwaysTickPlayers = false;
-    private $baseTickRate = 1;
-
-    private $autoSaveTicker = 0;
-    private $autoSaveTicks = 6000;
-
-    /** @var BaseLang */
-    private $baseLang;
-
-    private $forceLanguage = false;
-
-    private $serverID;
-
-    private $autoloader;
-    private $filePath;
-    private $dataPath;
-    private $pluginPath;
-
-    private $uniquePlayers = [];
-
-    /** @var QueryHandler */
-    private $queryHandler;
-
-    /** @var QueryRegenerateEvent */
-    private $queryRegenerateTask = null;
-
-    /** @var Config */
-    private $properties;
-
-    private $propertyCache = [];
-
-    /** @var Config */
-    private $config;
-
-    /** @var Player[] */
-    private $players = [];
-
-    /** @var Player[] */
-    private $playerList = [];
-
-    private $identifiers = [];
-
-    /** @var Level[] */
-    private $levels = [];
-
-    /** @var Level */
-    private $levelDefault = null;
-
     public $aboutstring = "";
-
     /** Advanced Config */
     public $advancedConfig = null;
-
     public $weatherEnabled = true;
     public $foodEnabled = true;
     public $expEnabled = true;
@@ -350,6 +217,7 @@ class Server
     public $aiEnabled = false;
     public $aiHolder = null;
     public $inventoryNum = 36;
+    //private $consoleThreaded;
     public $hungerTimer = 80;
     public $version;
     public $allowSnowGolem;
@@ -378,65 +246,438 @@ class Server
     public $allowSplashPotion = true;
     public $fireSpread = false;
     public $advancedCommandSelector = false;
-
+    /** @var BanList */
+    private $banByName = null;
+    /** @var BanList */
+    private $banByIP = null;
+    /** @var BanList */
+    private $banByCID = null;
+    /** @var Config */
+    private $operators = null;
+    /** @var Config */
+    private $whitelist = null;
+    /** @var bool */
+    private $isRunning = true;
+    private $hasStopped = false;
+    /** @var PluginManager */
+    private $pluginManager = null;
+    private $profilingTickRate = 20;
+    /** @var ServerScheduler */
+    private $scheduler = null;
+    private $startTime;
+    /**
+     * Counts the ticks since the server start
+     *
+     * @var int
+     */
+    private $tickCounter;
+    private $nextTick = 0;
+    private $tickAverage = [20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20];
+    private $useAverage = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    private $maxTick = 20;
+    private $maxUse = 0;
+    private $sendUsageTicker = 0;
+    private $dispatchSignals = false;
+    /** @var AttachableThreadedLogger */
+    private $logger;
+    /** @var MemoryManager */
+    private $memoryManager;
+    /** @var CommandReader */
+    private $console = null;
+    /** @var SimpleCommandMap */
+    private $commandMap = null;
+    /** @var CraftingManager */
+    private $craftingManager;
+    /** @var ConsoleCommandSender */
+    private $consoleSender;
+    /** @var int */
+    private $maxPlayers;
+    /** @var bool */
+    private $autoSave;
+    /** @var RCON */
+    private $rcon;
+    /** @var EntityMetadataStore */
+    private $entityMetadata;
+    /** @var PlayerMetadataStore */
+    private $playerMetadata;
+    /** @var LevelMetadataStore */
+    private $levelMetadata;
+    /** @var Network */
+    private $network;
+    private $networkCompressionAsync = true;
+    private $autoTickRate = true;
+    private $autoTickRateLimit = 20;
+    private $alwaysTickPlayers = false;
+    private $baseTickRate = 1;
+    private $autoSaveTicker = 0;
+    private $autoSaveTicks = 6000;
+    /** @var BaseLang */
+    private $baseLang;
+    private $forceLanguage = false;
+    private $serverID;
+    private $autoloader;
+    private $filePath;
+    private $dataPath;
+    private $pluginPath;
+    private $uniquePlayers = [];
+    /** @var QueryHandler */
+    private $queryHandler;
+    /** @var QueryRegenerateEvent */
+    private $queryRegenerateTask = null;
+    /** @var Config */
+    private $properties;
+    private $propertyCache = [];
+    /** @var Config */
+    private $config;
+    /** @var Player[] */
+    private $players = [];
+    /** @var Player[] */
+    private $playerList = [];
+    private $identifiers = [];
+    /** @var Level[] */
+    private $levels = [];
+    /** @var Level */
+    private $levelDefault = null;
     /** @var CraftingDataPacket */
     private $recipeList = null;
-	//add proxy
-	private $spawnedEntity = [];
-
 
     /**
-     * @return string
+     * @param ClassLoader $autoloader
+     * @param ThreadedLogger $logger
+     * @param string $filePath
+     * @param string $dataPath
+     * @param string $pluginPath
+     * @param string $defaultLang
      */
-    public function getName(): string
+    public function __construct(ClassLoader $autoloader, ThreadedLogger $logger, $filePath, $dataPath, $pluginPath, $defaultLang = "unknown")
     {
-        return GlowstoneInfo::NAME;
-    }
-	
-	//add proxy
-	public function addSpawnedEntity($entity) {
-		if ($entity instanceof Player) {
-			return;
-		}
-		$this->spawnedEntity[$entity->getId()] = $entity;
-	}
-	//add proxy
-	public function removeSpawnedEntity($entity) {
-		unset($this->spawnedEntity[$entity->getId()]);
-	}
-	//add proxy
-	public function despawnEntitiesForPlayer($player) {
-		foreach ($this->spawnedEntity as $entity) {
-			if ($entity->isSpawned($player)) {
-				$entity->despawnFrom($player);
-			}
-		}
-		foreach ($this->playerList as $p) {
-			if ($p->isSpawned($player)) {
-				$p->despawnFrom($player);
-			}
-		}
-	}
-	//add proxy
-	public function clearPlayerList(Player $player) {
-		
-		$pk = new PlayerListPacket();
-		$pk->type = PlayerListPacket::TYPE_REMOVE;
-		foreach ($this->playerList as $onlinePlayer) {
-			if($player != $onlinePlayer) {
-				$pk->entries[] = [$onlinePlayer->getUniqueId()];
-			}
-		}
-		$player->dataPacket($pk);
-		
-	}
-	
-    /**
-     * @return bool
-     */
-    public function isRunning()
-    {
-        return $this->isRunning === true;
+        self::$instance = $this;
+        self::$sleeper = new Threaded();
+
+        $this->autoloader = $autoloader;
+        $this->logger = $logger;
+        $this->filePath = $filePath;
+        $this->startTime = microtime(true);
+
+        try {
+            if (!file_exists($dataPath . "worlds/")) {
+                mkdir($dataPath . "worlds/", 0777);
+            }
+
+            if (!file_exists($dataPath . "players/")) {
+                mkdir($dataPath . "players/", 0777);
+            }
+
+            if (!file_exists($pluginPath)) {
+                mkdir($pluginPath, 0777);
+            }
+
+            if (!file_exists($dataPath . "crashdumps/")) {
+                mkdir($dataPath . "crashdumps/", 0777);
+            }
+
+            $this->dataPath = realpath($dataPath) . DIRECTORY_SEPARATOR;
+            $this->pluginPath = realpath($pluginPath) . DIRECTORY_SEPARATOR;
+
+            $this->console = new CommandReader($logger);
+
+            $version = new VersionString($this->getPocketMineVersion());
+            $this->version = $version;
+
+            $this->aboutstring = "\n
+		    §6Glowstone §fis a fork of PocketMine-MP
+		    §fVersion: §e" . $this->getVersion() . "
+		    §fMCPE: §e" . GlowstoneInfo::MINECRAFT_VERSION . "
+		    §fPHP: §e" . PHP_VERSION . "
+		    §fOS: §e" . $this->getServerOS() . "
+		    §fAuthor: §eLunarelly
+		    §fGitHub: §ehttps://github.com/Lunarelly
+		    \n";
+
+            $this->about();
+
+            $this->logger->info("Loading pocketmine.yml...");
+            if (!file_exists($this->dataPath . "pocketmine.yml")) {
+                $content = file_get_contents($this->filePath . "src/pocketmine/resources/pocketmine.yml");
+                if ($version->isDev()) {
+                    $content = str_replace("preferred-channel: stable", "preferred-channel: beta", $content);
+                }
+                @file_put_contents($this->dataPath . "pocketmine.yml", $content);
+            }
+            $this->config = new Config($configPath = $this->dataPath . "pocketmine.yml", Config::YAML, []);
+            $nowLang = $this->getProperty("settings.language", "eng");
+            if ($defaultLang != "unknown" and $nowLang != $defaultLang) {
+                @file_put_contents($configPath, str_replace('language: "' . $nowLang . '"', 'language: "' . $defaultLang . '"', file_get_contents($configPath)));
+                $this->config->reload();
+                unset($this->propertyCache["settings.language"]);
+            }
+
+            $this->logger->info("Loading glowstone.yml...");
+
+            $lang = $this->getProperty("settings.language", BaseLang::FALLBACK_LANGUAGE);
+            if (file_exists($this->filePath . "src/pocketmine/resources/glowstone_$lang.yml")) {
+                $content = file_get_contents($file = $this->filePath . "src/pocketmine/resources/glowstone_$lang.yml");
+            } else {
+                $content = file_get_contents($file = $this->filePath . "src/pocketmine/resources/glowstone_eng.yml");
+            }
+
+            if (!file_exists($this->dataPath . "glowstone.yml")) {
+                @file_put_contents($this->dataPath . "glowstone.yml", $content);
+            }
+            $internelConfig = new Config($file, Config::YAML, []);
+            $this->advancedConfig = new Config($this->dataPath . "glowstone.yml", Config::YAML, []);
+            $cfgVer = $this->getAdvancedProperty("config.version", 0, $internelConfig);
+            $advVer = $this->getAdvancedProperty("config.version", 0);
+
+            $this->loadAdvancedConfig();
+
+            if ($this->expWriteAhead > 0) $this->generateExpCache($this->expWriteAhead);
+
+            $this->logger->info("Loading server.properties...");
+            $this->properties = new Config($this->dataPath . "server.properties", Config::PROPERTIES, [
+                "motd" => "Glowstone server",
+                "server-port" => 19132,
+                "white-list" => false,
+                "announce-player-achievements" => false,
+                "spawn-protection" => 0,
+                "max-players" => 100,
+                "allow-flight" => true,
+                "spawn-animals" => false,
+                "spawn-mobs" => false,
+                "gamemode" => 0,
+                "force-gamemode" => false,
+                "hardcore" => false,
+                "pvp" => true,
+                "difficulty" => 1,
+                "generator-settings" => "",
+                "level-name" => "world",
+                "level-seed" => "",
+                "level-type" => "DEFAULT",
+                "enable-query" => false,
+                "enable-rcon" => false,
+                "rcon.password" => substr(base64_encode(@Utils::getRandomBytes(20, false)), 3, 10),
+                "auto-save" => true,
+            ]);
+
+            $this->forceLanguage = $this->getProperty("settings.force-language", false);
+            $this->baseLang = new BaseLang($this->getProperty("settings.language", BaseLang::FALLBACK_LANGUAGE));
+            $this->logger->info($this->getLanguage()->translateString("language.selected", [$this->getLanguage()->getName(), $this->getLanguage()->getLang()]));
+
+            $this->memoryManager = new MemoryManager($this);
+
+            $this->logger->info($this->getLanguage()->translateString("pocketmine.server.start", [TextFormat::AQUA . $this->getVersion() . TextFormat::WHITE]));
+
+            if (($poolSize = $this->getProperty("settings.async-workers", "auto")) === "auto") {
+                $poolSize = ServerScheduler::$WORKERS;
+                $processors = Utils::getCoreCount() - 2;
+
+                if ($processors > 0) {
+                    $poolSize = max(1, $processors);
+                }
+            }
+
+            ServerScheduler::$WORKERS = $poolSize;
+
+            if ($this->getProperty("network.batch-threshold", 256) >= 0) {
+                Network::$BATCH_THRESHOLD = (int)$this->getProperty("network.batch-threshold", 256);
+            } else {
+                Network::$BATCH_THRESHOLD = -1;
+            }
+            $this->networkCompressionLevel = $this->getProperty("network.compression-level", 7);
+            $this->networkCompressionAsync = $this->getProperty("network.async-compression", true);
+
+            $this->autoTickRate = (bool)$this->getProperty("level-settings.auto-tick-rate", true);
+            $this->autoTickRateLimit = (int)$this->getProperty("level-settings.auto-tick-rate-limit", 20);
+            $this->alwaysTickPlayers = (int)$this->getProperty("level-settings.always-tick-players", false);
+            $this->baseTickRate = (int)$this->getProperty("level-settings.base-tick-rate", 1);
+
+            $this->scheduler = new ServerScheduler();
+
+            if ($this->getConfigBoolean("enable-rcon", false) === true) {
+                $this->rcon = new RCON($this, $this->getConfigString("rcon.password", ""), $this->getConfigInt("rcon.port", $this->getPort()), ($ip = $this->getIp()) != "" ? $ip : "0.0.0.0", $this->getConfigInt("rcon.threads", 1), $this->getConfigInt("rcon.clients-per-thread", 50));
+            }
+
+            $this->entityMetadata = new EntityMetadataStore();
+            $this->playerMetadata = new PlayerMetadataStore();
+            $this->levelMetadata = new LevelMetadataStore();
+
+            $this->operators = new Config($this->dataPath . "ops.txt", Config::ENUM);
+            $this->whitelist = new Config($this->dataPath . "white-list.txt", Config::ENUM);
+            if (file_exists($this->dataPath . "banned.txt") and !file_exists($this->dataPath . "banned-players.txt")) {
+                @rename($this->dataPath . "banned.txt", $this->dataPath . "banned-players.txt");
+            }
+            @touch($this->dataPath . "banned-players.txt");
+            $this->banByName = new BanList($this->dataPath . "banned-players.txt");
+            $this->banByName->load();
+            @touch($this->dataPath . "banned-ips.txt");
+            $this->banByIP = new BanList($this->dataPath . "banned-ips.txt");
+            $this->banByIP->load();
+            @touch($this->dataPath . "banned-cids.txt");
+            $this->banByCID = new BanList($this->dataPath . "banned-cids.txt");
+            $this->banByCID->load();
+
+            $this->maxPlayers = $this->getConfigInt("max-players", 20);
+            $this->setAutoSave($this->getConfigBoolean("auto-save", true));
+
+            if ($this->getConfigBoolean("hardcore", false) === true and $this->getDifficulty() < 3) {
+                $this->setConfigInt("difficulty", 3);
+            }
+
+            define("pocketmine\\DEBUG", (int)$this->getProperty("debug.level", 1));
+            if ($this->logger instanceof MainLogger) {
+                $this->logger->setLogDebug(DEBUG > 1);
+            }
+
+            if (DEBUG >= 0) {
+                @cli_set_process_title($this->getName() . " " . $this->getPocketMineVersion());
+            }
+
+            $this->logger->info($this->getLanguage()->translateString("pocketmine.server.networkStart", [$this->getIp() === "" ? "*" : $this->getIp(), $this->getPort()]));
+            define("BOOTUP_RANDOM", @Utils::getRandomBytes(16));
+            $this->serverID = Utils::getMachineUniqueId($this->getIp() . $this->getPort());
+
+            $this->getLogger()->debug("Server unique id: " . $this->getServerUniqueId());
+            $this->getLogger()->debug("Machine unique id: " . Utils::getMachineUniqueId());
+
+            $this->network = new Network($this);
+            $this->network->setName($this->getMotd());
+
+
+            $this->logger->info($this->getLanguage()->translateString("pocketmine.server.info", [
+                $this->getName(),
+                $this->getPocketMineVersion(),
+                $this->getCodename(),
+                $this->getApiVersion()
+            ]));
+            $this->logger->info($this->getLanguage()->translateString("pocketmine.server.license", [$this->getName()]));
+
+            Timings::init();
+
+            $this->consoleSender = new ConsoleCommandSender();
+            $this->commandMap = new SimpleCommandMap($this);
+
+            $this->registerEntities();
+            $this->registerTiles();
+
+            InventoryType::init($this->inventoryNum);
+            Block::init();
+            Item::init($this->creativeItemsFromJson);
+            Biome::init();
+            Effect::init();
+            Enchantment::init();
+            Attribute::init();
+            EnchantmentLevelTable::init();
+            Color::init();
+            //TextWrapper::init();
+            $this->craftingManager = new CraftingManager($this->recipesFromJson);
+
+            $this->pluginManager = new PluginManager($this, $this->commandMap);
+            $this->pluginManager->subscribeToPermission(Server::BROADCAST_CHANNEL_ADMINISTRATIVE, $this->consoleSender);
+            $this->pluginManager->setUseTimings($this->getProperty("settings.enable-profiling", false));
+            $this->profilingTickRate = (float)$this->getProperty("settings.profile-report-trigger", 20);
+            $this->pluginManager->registerInterface(PharPluginLoader::class);
+            $this->pluginManager->registerInterface(FolderPluginLoader::class);
+            $this->pluginManager->registerInterface(ScriptPluginLoader::class);
+
+            //set_exception_handler([$this, "exceptionHandler"]);
+            register_shutdown_function([$this, "crashDump"]);
+
+            $this->queryRegenerateTask = new QueryRegenerateEvent($this, 5);
+
+            $this->network->registerInterface(new RakLibInterface($this));
+
+            $this->pluginManager->loadPlugins($this->pluginPath);
+
+            $this->enablePlugins(PluginLoadOrder::STARTUP);
+
+            LevelProviderManager::addProvider($this, Anvil::class);
+            LevelProviderManager::addProvider($this, McRegion::class);
+            if (extension_loaded("leveldb")) {
+                $this->logger->debug($this->getLanguage()->translateString("pocketmine.debug.enable"));
+                LevelProviderManager::addProvider($this, LevelDB::class);
+            }
+
+
+            Generator::addGenerator(Flat::class, "flat");
+            Generator::addGenerator(Normal::class, "normal");
+            Generator::addGenerator(Normal::class, "default");
+            Generator::addGenerator(Nether::class, "hell");
+            Generator::addGenerator(Nether::class, "nether");
+            Generator::addGenerator(VoidGenerator::class, "void");
+
+            foreach ((array)$this->getProperty("worlds", []) as $name => $worldSetting) {
+                if ($this->loadLevel($name) === false) {
+                    $seed = $this->getProperty("worlds.$name.seed", time());
+                    $options = explode(":", $this->getProperty("worlds.$name.generator", Generator::getGenerator("default")));
+                    $generator = Generator::getGenerator(array_shift($options));
+                    if (count($options) > 0) {
+                        $options = [
+                            "preset" => implode(":", $options),
+                        ];
+                    } else {
+                        $options = [];
+                    }
+
+                    $this->generateLevel($name, $seed, $generator, $options);
+                }
+            }
+
+            if ($this->getDefaultLevel() === null) {
+                $default = $this->getConfigString("level-name", "world");
+                if (trim($default) == "") {
+                    $this->getLogger()->warning("level-name cannot be null, using default");
+                    $default = "world";
+                    $this->setConfigString("level-name", "world");
+                }
+                if ($this->loadLevel($default) === false) {
+                    $seed = getopt("", ["level-seed::"])["level-seed"] ?? $this->properties->get("level-seed", time());
+                    if (!is_numeric($seed) or bccomp($seed, "9223372036854775807") > 0) {
+                        $seed = Utils::javaStringHash($seed);
+                    } elseif (PHP_INT_SIZE === 8) {
+                        $seed = (int)$seed;
+                    }
+                    $this->generateLevel($default, $seed === 0 ? time() : $seed);
+                }
+
+                $this->setDefaultLevel($this->getLevelByName($default));
+            }
+
+
+            $this->properties->save(true);
+
+            if (!($this->getDefaultLevel() instanceof Level)) {
+                $this->getLogger()->emergency($this->getLanguage()->translateString("pocketmine.level.defaultError"));
+                $this->forceShutdown();
+
+                return;
+            }
+
+            if ($this->netherEnabled) {
+                if (!$this->loadLevel($this->netherName)) {
+                    //$this->logger->info("正在生成地狱 ".$this->netherName);
+                    $this->generateLevel($this->netherName, time(), Generator::getGenerator("nether"));
+                }
+                $this->netherLevel = $this->getLevelByName($this->netherName);
+            }
+
+            if ($this->getProperty("ticks-per.autosave", 6000) > 0) {
+                $this->autoSaveTicks = (int)$this->getProperty("ticks-per.autosave", 6000);
+            }
+
+            $this->enablePlugins(PluginLoadOrder::POSTWORLD);
+
+            if ($this->aiEnabled) $this->aiHolder = new AIHolder($this);
+            if ($this->dserverConfig["enable"] and ($this->getAdvancedProperty("dserver.server-list", "") != "")) $this->scheduler->scheduleRepeatingTask(new CallbackTask([
+                $this,
+                "updateDServerInfo"
+            ]), $this->dserverConfig["timer"]);
+
+            $this->generateRecipeList();
+
+            $this->start();
+        } catch (Throwable $e) {
+            $this->exceptionHandler($e);
+        }
     }
 
     /**
@@ -450,7 +691,7 @@ class Server
     /**
      * @return string
      */
-    public function getGlowstoneVersion()
+    public function getVersion()
     {
         return GlowstoneInfo::VERSION;
     }
@@ -458,9 +699,88 @@ class Server
     /**
      * @return string
      */
-    public function getMinecraftVersion()
+    public function getServerOS(): string
     {
-        return GlowstoneInfo::MINECRAFT_VERSION;
+        switch (strtolower(Utils::getOS())) {
+            case "win":
+                $os = "Windows";
+                break;
+
+            case "linux":
+                $os = "Linux";
+                break;
+
+            case "mac":
+                $os = "macOS";
+                break;
+
+            case "android":
+                $os = "Android";
+                break;
+
+            case "ios":
+                $os = "iOS";
+                break;
+
+            case "bsd":
+                $os = "BSD";
+                break;
+
+            default:
+            case "other":
+                $os = "Other";
+                break;
+        }
+        return $os;
+    }
+
+    public function about()
+    {
+        $this->logger->info($this->aboutstring);
+    }
+
+    public function generateExpCache($level)
+    {
+        for ($i = 0; $i <= $level; $i++) {
+            $this->getExpectedExperience($i);
+        }
+    }
+
+    public function getExpectedExperience($level)
+    {
+        $levelSquared = $level ** 2;
+        if ($level < 16) return $levelSquared + 6 * $level;
+        elseif ($level < 31) return 2.5 * $levelSquared - 40.5 * $level + 360;
+        else return 4.5 * $levelSquared - 162.5 * $level + 2220;
+    }
+
+    /**
+     * @return int
+     */
+    public function getPort()
+    {
+        return $this->getConfigInt("server-port", 19132);
+    }
+
+    /**
+     * @return string
+     */
+    public function getIp()
+    {
+        return $this->getConfigString("server-ip", "0.0.0.0");
+    }
+
+    public function getServerUniqueId()
+    {
+        return $this->serverID;
+    }
+
+    /**
+     * @return string
+     */
+    public function getMotd()
+    {
+        return $this->getConfigString("motd", "Glowstone server");
     }
 
     /**
@@ -474,124 +794,286 @@ class Server
     /**
      * @return string
      */
-    public function getVersion()
-    {
-        return GlowstoneInfo::VERSION;
-    }
-
-    /**
-     * @return string
-     */
     public function getApiVersion()
     {
         return GlowstoneInfo::API;
     }
 
-    /**
-     * @return string
-     */
-    public function getGlowstoneApiVersion()
+    private function registerEntities()
     {
-        return GlowstoneInfo::GLOWSTONE_API;
+        Entity::registerEntity(Arrow::class);
+        Entity::registerEntity(DroppedItem::class);
+        Entity::registerEntity(FallingSand::class);
+        Entity::registerEntity(PrimedTNT::class);
+        Entity::registerEntity(Snowball::class);
+        Entity::registerEntity(Villager::class);
+        Entity::registerEntity(Zombie::class);
+        Entity::registerEntity(Squid::class);
+        Entity::registerEntity(Chicken::class);
+        Entity::registerEntity(Cow::class);
+        Entity::registerEntity(Pig::class);
+        Entity::registerEntity(Sheep::class);
+        Entity::registerEntity(Wolf::class);
+        Entity::registerEntity(Mooshroom::class);
+        Entity::registerEntity(Creeper::class);
+        Entity::registerEntity(Skeleton::class);
+        Entity::registerEntity(Spider::class);
+        Entity::registerEntity(PigZombie::class);
+        Entity::registerEntity(Slime::class);
+        Entity::registerEntity(Enderman::class);
+        Entity::registerEntity(Silverfish::class);
+        Entity::registerEntity(CaveSpider::class);
+        Entity::registerEntity(Ghast::class);
+        Entity::registerEntity(LavaSlime::class);
+        Entity::registerEntity(Bat::class);
+        Entity::registerEntity(Blaze::class);
+        Entity::registerEntity(Ocelot::class);
+        Entity::registerEntity(SnowGolem::class);
+        Entity::registerEntity(IronGolem::class);
+        Entity::registerEntity(Lightning::class);
+        Entity::registerEntity(XPOrb::class);
+        Entity::registerEntity(ThrownExpBottle::class);
+        Entity::registerEntity(Boat::class);
+        Entity::registerEntity(Minecart::class);
+        Entity::registerEntity(ThrownPotion::class);
+        Entity::registerEntity(Painting::class);
+        Entity::registerEntity(FishingHook::class);
+        Entity::registerEntity(Egg::class);
+        Entity::registerEntity(ZombieVillager::class);
+        Entity::registerEntity(Rabbit::class);
+        Entity::registerEntity(MinecartChest::class);
+        Entity::registerEntity(MinecartHopper::class);
+        Entity::registerEntity(MinecartTNT::class);
+        Entity::registerEntity(Witch::class);
+
+        Entity::registerEntity(Human::class, true);
+    }
+
+    private function registerTiles()
+    {
+        Tile::registerTile(BrewingStand::class);
+        Tile::registerTile(Chest::class);
+        Tile::registerTile(Furnace::class);
+        Tile::registerTile(Sign::class);
+        Tile::registerTile(EnchantTable::class);
+        Tile::registerTile(FlowerPot::class);
+        Tile::registerTile(Skull::class);
+        Tile::registerTile(MobSpawner::class);
+        Tile::registerTile(ItemFrame::class);
+        Tile::registerTile(Dispenser::class);
+        Tile::registerTile(Dropper::class);
+        Tile::registerTile(DLDetector::class);
+        Tile::registerTile(Cauldron::class);
+        Tile::registerTile(Hopper::class);
     }
 
     /**
-     * @return string
+     * Loads a level from the data directory
+     *
+     * @param string $name
+     *
+     * @return bool
+     *
+     * @throws LevelException
      */
-    public function getGlowApiVersion()
+    public function loadLevel($name)
     {
-        return GlowstoneInfo::GLOWSTONE_API;
+        if (trim($name) === "") {
+            throw new LevelException("Invalid empty level name");
+        }
+        if ($this->isLevelLoaded($name)) {
+            return true;
+        } elseif (!$this->isLevelGenerated($name)) {
+            $this->logger->notice($this->getLanguage()->translateString("pocketmine.level.notFound", [$name]));
+
+            return false;
+        }
+
+        $path = $this->getDataPath() . "worlds/" . $name . "/";
+
+        $provider = LevelProviderManager::getProvider($path);
+
+        if ($provider === null) {
+            $this->logger->error($this->getLanguage()->translateString("pocketmine.level.loadError", [$name, "Unknown provider"]));
+
+            return false;
+        }
+        //$entities = new Config($path."entities.yml", Config::YAML);
+        //if(file_exists($path . "tileEntities.yml")){
+        //	@rename($path . "tileEntities.yml", $path . "tiles.yml");
+        //}
+
+        try {
+            $level = new Level($this, $name, $path, $provider);
+        } catch (Throwable $e) {
+
+            $this->logger->error($this->getLanguage()->translateString("pocketmine.level.loadError", [$name, $e->getMessage()]));
+            if ($this->logger instanceof MainLogger) {
+                $this->logger->logException($e);
+            }
+            return false;
+        }
+
+        $this->levels[$level->getId()] = $level;
+
+        $level->initLevel();
+
+        $this->getPluginManager()->callEvent(new LevelLoadEvent($level));
+
+        $level->setTickRate($this->baseTickRate);
+
+        return true;
     }
 
     /**
-     * @return string
-     */
-    public function getFilePath()
-    {
-        return $this->filePath;
-    }
-
-    /**
-     * @return string
-     */
-    public function getDataPath()
-    {
-        return $this->dataPath;
-    }
-
-    /**
-     * @return string
-     */
-    public function getPluginPath()
-    {
-        return $this->pluginPath;
-    }
-
-    /**
-     * @return int
-     */
-    public function getMaxPlayers()
-    {
-        return $this->maxPlayers;
-    }
-
-    /**
-     * @return int
-     */
-    public function getPort()
-    {
-        return $this->getConfigInt("server-port", 19132);
-    }
-	//add proxy
-	public function getProxyPort(){
-		return $this->getConfigInt("proxy-port", 10305);
-	}
-    /**
-     * @return int
-     */
-    public function getViewDistance()
-    {
-        return max(56, $this->getProperty("chunk-sending.max-chunks", 256));
-    }
-
-    /**
-     * @return string
-     */
-    public function getIp()
-    {
-        return $this->getConfigString("server-ip", "0.0.0.0");
-    }
-
-    /**
-     * @deprecated
-     */
-    public function getServerName()
-    {
-        return $this->getConfigString("motd", "Glowstone server");
-    }
-
-    public function getServerUniqueId()
-    {
-        return $this->serverID;
-    }
-
-    /**
+     * @param string $name
+     *
      * @return bool
      */
-    public function getAutoSave()
+    public function isLevelLoaded($name)
     {
-        return $this->autoSave;
+        return $this->getLevelByName($name) instanceof Level;
     }
 
     /**
-     * @param bool $value
+     * @param $name
+     *
+     * @return Level
      */
-    public function setAutoSave($value)
+    public function getLevelByName($name)
     {
-        $this->autoSave = (bool)$value;
         foreach ($this->getLevels() as $level) {
-            $level->setAutoSave($this->autoSave);
+            if ($level->getFolderName() === $name) {
+                return $level;
+            }
         }
+
+        return null;
+    }
+
+    /**
+     * @return Level[]
+     */
+    public function getLevels()
+    {
+        return $this->levels;
+    }
+
+    /**
+     * @param string $name
+     *
+     * @return bool
+     */
+    public function isLevelGenerated($name)
+    {
+        if (trim($name) === "") {
+            return false;
+        }
+        $path = $this->getDataPath() . "worlds/" . $name . "/";
+        if (!($this->getLevelByName($name) instanceof Level)) {
+
+            if (LevelProviderManager::getProvider($path) === null) {
+                return false;
+            }
+            /*if(file_exists($path)){
+				$level = new LevelImport($path);
+				if($level->import() === false){ //Try importing a world
+					return false;
+				}
+			}else{
+				return false;
+			}*/
+        }
+
+        return true;
+    }
+
+    /**
+     * @return PluginManager
+     */
+    public function getPluginManager()
+    {
+        return $this->pluginManager;
+    }
+
+    /**
+     * Generates a new level if it does not exists
+     *
+     * @param string $name
+     * @param int $seed
+     * @param string $generator Class name that extends pocketmine\level\generator\Noise
+     * @param array $options
+     *
+     * @return bool
+     */
+    public function generateLevel($name, $seed = null, $generator = null, $options = [])
+    {
+        if (trim($name) === "" or $this->isLevelGenerated($name)) {
+            return false;
+        }
+
+        $seed = $seed === null ? Binary::readInt(@Utils::getRandomBytes(4, false)) : (int)$seed;
+
+        if (!isset($options["preset"])) {
+            $options["preset"] = $this->getConfigString("generator-settings", "");
+        }
+
+        if (!($generator !== null and class_exists($generator, true) and is_subclass_of($generator, Generator::class))) {
+            $generator = Generator::getGenerator($this->getLevelType());
+        }
+
+        if (($provider = LevelProviderManager::getProviderByName($providerName = $this->getProperty("level-settings.default-format", "mcregion"))) === null) {
+            $provider = LevelProviderManager::getProviderByName($providerName = "mcregion");
+        }
+
+        try {
+            $path = $this->getDataPath() . "worlds/" . $name . "/";
+            /** @var LevelProvider $provider */
+            $provider::generate($path, $name, $seed, $generator, $options);
+
+            $level = new Level($this, $name, $path, $provider);
+            $this->levels[$level->getId()] = $level;
+
+            $level->initLevel();
+
+            $level->setTickRate($this->baseTickRate);
+        } catch (Throwable $e) {
+            $this->logger->error($this->getLanguage()->translateString("pocketmine.level.generateError", [$name, $e->getMessage()]));
+            if ($this->logger instanceof MainLogger) {
+                $this->logger->logException($e);
+            }
+            return false;
+        }
+
+        $this->getPluginManager()->callEvent(new LevelInitEvent($level));
+
+        $this->getPluginManager()->callEvent(new LevelLoadEvent($level));
+
+        $this->getLogger()->notice($this->getLanguage()->translateString("pocketmine.level.backgroundGeneration", [$name]));
+
+        $centerX = $level->getSpawnLocation()->getX() >> 4;
+        $centerZ = $level->getSpawnLocation()->getZ() >> 4;
+
+        $order = [];
+
+        for ($X = -3; $X <= 3; ++$X) {
+            for ($Z = -3; $Z <= 3; ++$Z) {
+                $distance = $X ** 2 + $Z ** 2;
+                $chunkX = $X + $centerX;
+                $chunkZ = $Z + $centerZ;
+                $index = Level::chunkHash($chunkX, $chunkZ);
+                $order[$index] = $distance;
+            }
+        }
+
+        asort($order);
+
+        foreach ($order as $index => $distance) {
+            Level::getXZ($index, $chunkX, $chunkZ);
+            $level->populateChunk($chunkX, $chunkZ, true);
+        }
+
+        return true;
     }
 
     /**
@@ -603,27 +1085,184 @@ class Server
     }
 
     /**
-     * @return bool
+     * @param string $variable
+     * @param string $value
      */
-    public function getGenerateStructures()
+    public function setConfigString($variable, $value)
     {
-        return $this->getConfigBoolean("generate-structures", true);
+        $this->properties->set($variable, $value);
     }
 
     /**
-     * @return int
+     * Sets the default level to a different level
+     * This won't change the level-name property,
+     * it only affects the server on runtime
+     *
+     * @param Level $level
      */
-    public function getGamemode()
+    public function setDefaultLevel($level)
     {
-        return $this->getConfigInt("gamemode", 0) & 0b11;
+        if ($level === null or ($this->isLevelLoaded($level->getFolderName()) and $level !== $this->levelDefault)) {
+            $this->levelDefault = $level;
+        }
+    }
+
+    public function forceShutdown()
+    {
+        if ($this->hasStopped) {
+            return;
+        }
+
+        try {
+            if (!$this->isRunning()) {
+                $this->sendUsage(SendUsageTask::TYPE_CLOSE);
+            }
+
+            $this->hasStopped = true;
+
+            $this->shutdown();
+            if ($this->rcon instanceof RCON) {
+                $this->rcon->stop();
+            }
+
+            if ($this->getProperty("network.upnp-forwarding", false) === true) {
+                $this->logger->info("[Glowstone\UPnP] Removing port forward...");
+                UPnP::RemovePortForward($this->getPort());
+            }
+
+            $this->getLogger()->debug("Disabling all plugins");
+            $this->pluginManager->disablePlugins();
+
+            foreach ($this->players as $player) {
+                $player->close($player->getLeaveMessage(), $this->getProperty("settings.shutdown-message", "Server closed"));
+            }
+
+            $this->getLogger()->debug("Unloading all levels");
+            foreach ($this->getLevels() as $level) {
+                $this->unloadLevel($level, true);
+            }
+
+            $this->getLogger()->debug("Removing event handlers");
+            HandlerList::unregisterAll();
+
+            $this->getLogger()->debug("Stopping all tasks");
+            $this->scheduler->cancelAllTasks();
+            $this->scheduler->mainThreadHeartbeat(PHP_INT_MAX);
+
+            $this->getLogger()->debug("Saving properties");
+            $this->properties->save();
+
+            $this->getLogger()->debug("Closing console");
+            $this->console->shutdown();
+            $this->console->notify();
+
+            $this->getLogger()->debug("Stopping network interfaces");
+            foreach ($this->network->getInterfaces() as $interface) {
+                $interface->shutdown();
+                $this->network->unregisterInterface($interface);
+            }
+
+
+            //$this->memoryManager->doObjectCleanup();
+
+            gc_collect_cycles();
+        } catch (Throwable $e) {
+            $this->logger->logException($e);
+            $this->logger->emergency("Crashed while crashing, killing process");
+            @kill(getmypid());
+        }
+
     }
 
     /**
      * @return bool
      */
-    public function getForceGamemode()
+    public function isRunning()
     {
-        return $this->getConfigBoolean("force-gamemode", false);
+        return $this->isRunning === true;
+    }
+
+    public function sendUsage($type = SendUsageTask::TYPE_STATUS)
+    {
+        $this->scheduler->scheduleAsyncTask(new SendUsageTask($this, $type, $this->uniquePlayers));
+        $this->uniquePlayers = [];
+    }
+
+    /**
+     * @param Level $level
+     * @param bool $forceUnload
+     *
+     * @return bool
+     */
+    public function unloadLevel(Level $level, $forceUnload = false)
+    {
+        if ($level === $this->getDefaultLevel() and !$forceUnload) {
+            throw new InvalidStateException("The default level cannot be unloaded while running, please switch levels.");
+        }
+        if ($level->unload($forceUnload) === true) {
+            unset($this->levels[$level->getId()]);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * @return SourceInterface[]
+     * @deprecated
+     *
+     */
+    public function getInterfaces()
+    {
+        return $this->network->getInterfaces();
+    }
+
+    /**
+     * Starts the PocketMine-MP server and starts processing ticks and packets
+     */
+    public function start()
+    {
+        if ($this->getConfigBoolean("enable-query", true) === true) {
+            $this->queryHandler = new QueryHandler();
+        }
+
+        foreach ($this->getIPBans()->getEntries() as $entry) {
+            $this->network->blockAddress($entry->getName(), -1);
+        }
+
+        if ($this->getProperty("settings.send-usage", true)) {
+            $this->sendUsageTicker = 6000;
+            $this->sendUsage(SendUsageTask::TYPE_OPEN);
+        }
+
+
+        if ($this->getProperty("network.upnp-forwarding", false) == true) {
+            $this->logger->info("[Glowstone\UPnP] Trying to port forward...");
+            UPnP::PortForward($this->getPort());
+        }
+
+        $this->tickCounter = 0;
+
+        if (function_exists("pcntl_signal")) {
+            pcntl_signal(SIGTERM, [$this, "handleSignal"]);
+            pcntl_signal(SIGINT, [$this, "handleSignal"]);
+            pcntl_signal(SIGHUP, [$this, "handleSignal"]);
+            $this->dispatchSignals = true;
+        }
+
+        $this->logger->info($this->getLanguage()->translateString("pocketmine.server.defaultGameMode", [self::getGamemodeString($this->getGamemode())]));
+
+        $this->logger->info($this->getLanguage()->translateString("pocketmine.server.startFinished", [round(microtime(true) - START_TIME, 3)]));
+
+        if (!file_exists($this->getPluginPath() . DIRECTORY_SEPARATOR . "Glowstone")) {
+            @mkdir($this->getPluginPath() . DIRECTORY_SEPARATOR . "Glowstone");
+        }
+
+        $this->tickProcessor();
+        $this->forceShutdown();
+
+        gc_collect_cycles();
     }
 
     /**
@@ -647,6 +1286,430 @@ class Server
         }
 
         return "UNKNOWN";
+    }
+
+    /**
+     * @return string
+     */
+    public function getPluginPath()
+    {
+        return $this->pluginPath;
+    }
+
+    private function tickProcessor()
+    {
+        $this->nextTick = microtime(true);
+        while ($this->isRunning) {
+            $this->tick();
+            $next = $this->nextTick - 0.0001;
+            if ($next > microtime(true)) {
+                try {
+                    time_sleep_until($next);
+                } catch (Throwable $e) {
+                    //Sometimes $next is less than the current time. High load?
+                }
+            }
+        }
+    }
+
+    /**
+     * Tries to execute a server tick
+     */
+    private function tick()
+    {
+        $tickTime = microtime(true);
+        if (($tickTime - $this->nextTick) < -0.025) { //Allow half a tick of diff
+            return false;
+        }
+
+        Timings::$serverTickTimer->startTiming();
+
+        ++$this->tickCounter;
+
+        $this->checkConsole();
+
+        Timings::$connectionTimer->startTiming();
+        $this->network->processInterfaces();
+
+        if ($this->rcon !== null) {
+            $this->rcon->check();
+        }
+
+        Timings::$connectionTimer->stopTiming();
+
+        Timings::$schedulerTimer->startTiming();
+        $this->scheduler->mainThreadHeartbeat($this->tickCounter);
+        Timings::$schedulerTimer->stopTiming();
+
+        $this->checkTickUpdates($this->tickCounter, $tickTime);
+
+        foreach ($this->players as $player) {
+            $player->checkNetwork();
+        }
+
+        if (($this->tickCounter & 0b1111) === 0) {
+            $this->titleTick();
+            $this->maxTick = 20;
+            $this->maxUse = 0;
+
+            if (($this->tickCounter & 0b111111111) === 0) {
+                if (($this->dserverConfig["enable"] and $this->dserverConfig["queryTickUpdate"]) or !$this->dserverConfig["enable"]) {
+                    $this->updateQuery();
+                }
+            }
+
+            $this->getNetwork()->updateName();
+        }
+
+        if ($this->autoSave and ++$this->autoSaveTicker >= $this->autoSaveTicks) {
+            $this->autoSaveTicker = 0;
+            $this->doAutoSave();
+        }
+
+        /*if($this->sendUsageTicker > 0 and --$this->sendUsageTicker === 0){
+			$this->sendUsageTicker = 6000;
+			$this->sendUsage(SendUsageTask::TYPE_STATUS);
+		}*/
+
+        if (($this->tickCounter % 100) === 0) {
+            foreach ($this->levels as $level) {
+                $level->clearCache();
+            }
+
+            if ($this->getTicksPerSecondAverage() < 1) {
+                $this->logger->warning($this->getLanguage()->translateString("pocketmine.server.tickOverload"));
+            }
+        }
+
+        if ($this->dispatchSignals and $this->tickCounter % 5 === 0) {
+            pcntl_signal_dispatch();
+        }
+
+        $this->getMemoryManager()->check();
+
+        Timings::$serverTickTimer->stopTiming();
+
+        $now = microtime(true);
+        $tick = min(20, 1 / max(0.001, $now - $tickTime));
+        $use = min(1, ($now - $tickTime) / 0.05);
+
+        //TimingsHandler::tick($tick <= $this->profilingTickRate);
+
+        if ($this->maxTick > $tick) {
+            $this->maxTick = $tick;
+        }
+
+        if ($this->maxUse < $use) {
+            $this->maxUse = $use;
+        }
+
+        array_shift($this->tickAverage);
+        $this->tickAverage[] = $tick;
+        array_shift($this->useAverage);
+        $this->useAverage[] = $use;
+
+        if (($this->nextTick - $tickTime) < -1) {
+            $this->nextTick = $tickTime;
+        } else {
+            $this->nextTick += 0.05;
+        }
+
+        return true;
+    }
+
+    public function checkConsole()
+    {
+        Timings::$serverCommandTimer->startTiming();
+        if (($line = $this->console->getLine()) !== null) {
+            $this->pluginManager->callEvent($ev = new ServerCommandEvent($this->consoleSender, $line));
+            if (!$ev->isCancelled()) {
+                $this->dispatchCommand($ev->getSender(), $ev->getCommand());
+            }
+        }
+        Timings::$serverCommandTimer->stopTiming();
+    }
+
+    /**
+     * Executes a command from a CommandSender
+     *
+     * @param CommandSender $sender
+     * @param string $commandLine
+     *
+     * @return bool
+     *
+     * @throws Throwable
+     */
+    public function dispatchCommand(CommandSender $sender, $commandLine)
+    {
+        if (!($sender instanceof CommandSender)) {
+            throw new ServerException("CommandSender is not valid");
+        }
+
+        if ($this->commandMap->dispatch($sender, $commandLine)) {
+            return true;
+        }
+
+
+        $sender->sendMessage(new TranslationContainer(TextFormat::RED . "%commands.generic.notFound"));
+
+        return false;
+    }
+
+    private function checkTickUpdates($currentTick, $tickTime)
+    {
+        foreach ($this->players as $p) {
+            if (!$p->loggedIn and ($tickTime - $p->creationTime) >= 10) {
+                $p->close("", "Login timeout");
+            } elseif ($this->alwaysTickPlayers) {
+                $p->onUpdate($currentTick);
+            }
+        }
+
+        //Do level ticks
+        foreach ($this->getLevels() as $level) {
+            if ($level->getTickRate() > $this->baseTickRate and --$level->tickRateCounter > 0) {
+                continue;
+            }
+            try {
+                $levelTime = microtime(true);
+                $level->doTick($currentTick);
+                $tickMs = (microtime(true) - $levelTime) * 1000;
+                $level->tickRateTime = $tickMs;
+
+                if ($this->autoTickRate) {
+                    if ($tickMs < 50 and $level->getTickRate() > $this->baseTickRate) {
+                        $level->setTickRate($r = $level->getTickRate() - 1);
+                        if ($r > $this->baseTickRate) {
+                            $level->tickRateCounter = $level->getTickRate();
+                        }
+                        $this->getLogger()->debug("Raising level \"" . $level->getName() . "\" tick rate to " . $level->getTickRate() . " ticks");
+                    } elseif ($tickMs >= 50) {
+                        if ($level->getTickRate() === $this->baseTickRate) {
+                            $level->setTickRate(max($this->baseTickRate + 1, min($this->autoTickRateLimit, floor($tickMs / 50))));
+                            $this->getLogger()->debug("Level \"" . $level->getName() . "\" took " . round($tickMs, 2) . "ms, setting tick rate to " . $level->getTickRate() . " ticks");
+                        } elseif (($tickMs / $level->getTickRate()) >= 50 and $level->getTickRate() < $this->autoTickRateLimit) {
+                            $level->setTickRate($level->getTickRate() + 1);
+                            $this->getLogger()->debug("Level \"" . $level->getName() . "\" took " . round($tickMs, 2) . "ms, setting tick rate to " . $level->getTickRate() . " ticks");
+                        }
+                        $level->tickRateCounter = $level->getTickRate();
+                    }
+                }
+            } catch (Throwable $e) {
+                $this->logger->critical($this->getLanguage()->translateString("pocketmine.level.tickError", [$level->getName(), $e->getMessage()]));
+                if (DEBUG > 1 and $this->logger instanceof MainLogger) {
+                    $this->logger->logException($e);
+                }
+            }
+        }
+    }
+
+    private function titleTick()
+    {
+        if (!Terminal::hasFormattingCodes()) {
+            return;
+        }
+
+        $d = Utils::getRealMemoryUsage();
+
+        $u = Utils::getMemoryUsage(true);
+        $usage = round(($u[0] / 1024) / 1024, 2) . "/" . round(($d[0] / 1024) / 1024, 2) . "/" . round(($u[1] / 1024) / 1024, 2) . "/" . round(($u[2] / 1024) / 1024, 2) . " MB @ " . Utils::getThreadCount() . " threads";
+        $this->network->resetStatistics();
+    }
+
+    public function updateQuery()
+    {
+        try {
+            $this->getPluginManager()->callEvent($this->queryRegenerateTask = new QueryRegenerateEvent($this, 5));
+            if ($this->queryHandler !== null) {
+                $this->queryHandler->regenerateInfo();
+            }
+        } catch (Throwable $e) {
+            $this->logger->logException($e);
+        }
+    }
+
+    public function doAutoSave()
+    {
+        if ($this->getAutoSave()) {
+            Timings::$worldSaveTimer->startTiming();
+            foreach ($this->players as $index => $player) {
+                if ($player->isOnline()) {
+                    $player->save(true);
+                } elseif (!$player->isConnected()) {
+                    $this->removePlayer($player);
+                }
+            }
+
+            foreach ($this->getLevels() as $level) {
+                $level->save(false);
+            }
+            Timings::$worldSaveTimer->stopTiming();
+        }
+    }
+
+    /**
+     * @return bool
+     */
+    public function getAutoSave()
+    {
+        return $this->autoSave;
+    }
+
+    /**
+     * @param bool $value
+     */
+    public function setAutoSave($value)
+    {
+        $this->autoSave = (bool)$value;
+        foreach ($this->getLevels() as $level) {
+            $level->setAutoSave($this->autoSave);
+        }
+    }
+
+    /**
+     * @param Player $player
+     */
+    public function removePlayer(Player $player)
+    {
+        AddressCounter::removeAddress($player->getAddress());
+
+        if (isset($this->identifiers[$hash = spl_object_hash($player)])) {
+            $identifier = $this->identifiers[$hash];
+            unset($this->players[$identifier]);
+            unset($this->identifiers[$hash]);
+            return;
+        }
+
+        foreach ($this->players as $identifier => $p) {
+            if ($player === $p) {
+                unset($this->players[$identifier]);
+                unset($this->identifiers[spl_object_hash($player)]);
+                break;
+            }
+        }
+    }
+
+    /**
+     * Returns the last server TPS average measure
+     *
+     * @return float
+     */
+    public function getTicksPerSecondAverage()
+    {
+        return round(array_sum($this->tickAverage) / count($this->tickAverage), 2);
+    }
+
+    /**
+     * @return MemoryManager
+     */
+    public function getMemoryManager()
+    {
+        return $this->memoryManager;
+    }
+
+    public function exceptionHandler(Throwable $e, $trace = null)
+    {
+        if ($e === null) {
+            return;
+        }
+
+        global $lastError;
+
+        if ($trace === null) {
+            $trace = $e->getTrace();
+        }
+
+        $errstr = $e->getMessage();
+        $errfile = $e->getFile();
+        $errno = $e->getCode();
+        $errline = $e->getLine();
+
+        $type = ($errno === E_ERROR or $errno === E_USER_ERROR) ? LogLevel::ERROR : (($errno === E_USER_WARNING or $errno === E_WARNING) ? LogLevel::WARNING : LogLevel::NOTICE);
+        if (($pos = strpos($errstr, "\n")) !== false) {
+            $errstr = substr($errstr, 0, $pos);
+        }
+
+        $errfile = cleanPath($errfile);
+
+        if ($this->logger instanceof MainLogger) {
+            $this->logger->logException($e, $trace);
+        }
+
+        $lastError = [
+            "type" => $type,
+            "message" => $errstr,
+            "fullFile" => $e->getFile(),
+            "file" => $errfile,
+            "line" => $errline,
+            "trace" => @getTrace(1, $trace)
+        ];
+
+        global $lastExceptionError, $lastError;
+        $lastExceptionError = $lastError;
+        $this->crashDump();
+    }
+
+    public function crashDump()
+    {
+        if ($this->isRunning === false) {
+            return;
+        }
+        if ($this->sendUsageTicker > 0) {
+            $this->sendUsage(SendUsageTask::TYPE_CLOSE);
+        }
+        $this->hasStopped = false;
+
+        ini_set("error_reporting", 0);
+        ini_set("memory_limit", -1); //Fix error dump not dumped on memory problems
+        $this->logger->emergency($this->getLanguage()->translateString("pocketmine.crash.create"));
+        try {
+            $dump = new CrashDump($this);
+        } catch (Throwable $e) {
+            $this->logger->critical($this->getLanguage()->translateString("pocketmine.crash.error", $e->getMessage()));
+            return;
+        }
+
+        $this->logger->emergency($this->getLanguage()->translateString("pocketmine.crash.submit", [$dump->getPath()]));
+
+
+        if ($this->getProperty("auto-report.enabled", true) !== false) {
+            $report = true;
+            $plugin = $dump->getData()["plugin"];
+            if (is_string($plugin)) {
+                $p = $this->pluginManager->getPlugin($plugin);
+                if ($p instanceof Plugin and !($p->getPluginLoader() instanceof PharPluginLoader)) {
+                    $report = false;
+                }
+            } elseif (Phar::running(true) == "") {
+                $report = false;
+            }
+            if ($dump->getData()["error"]["type"] === "E_PARSE" or $dump->getData()["error"]["type"] === "E_COMPILE_ERROR") {
+                $report = false;
+            }
+
+            if ($report) {
+                $reply = Utils::postURL("http://" . $this->getProperty("auto-report.host", "crash.pocketmine.net") . "/submit/api", [
+                    "report" => "yes",
+                    "name" => $this->getName() . " " . $this->getPocketMineVersion(),
+                    "email" => "crash@pocketmine.net",
+                    "reportPaste" => base64_encode($dump->getEncodedData())
+                ]);
+
+                if (($data = json_decode($reply)) !== false and isset($data->crashId)) {
+                    $reportId = $data->crashId;
+                    $reportUrl = $data->crashUrl;
+                    $this->logger->emergency($this->getLanguage()->translateString("pocketmine.crash.archive", [$reportUrl, $reportId]));
+                }
+            }
+        }
+
+        //$this->checkMemory();
+        //$dump .= "Memory Usage Tracking: \r\n" . chunk_split(base64_encode(gzdeflate(implode(";", $this->memoryStats), 9))) . "\r\n";
+
+        $this->forceShutdown();
+        $this->isRunning = false;
+        @kill(getmypid());
+        exit(1);
     }
 
     /**
@@ -714,20 +1777,148 @@ class Server
         return -1;
     }
 
+    public static function microSleep(int $microseconds)
+    {
+        Server::$sleeper->synchronized(function (int $ms) {
+            Server::$sleeper->wait($ms);
+        }, $microseconds);
+    }
+
+    /**
+     * @return string
+     */
+    public function getGlowstoneVersion()
+    {
+        return GlowstoneInfo::VERSION;
+    }
+
+    /**
+     * @return string
+     */
+    public function getMinecraftVersion()
+    {
+        return GlowstoneInfo::MINECRAFT_VERSION;
+    }
+
+    /**
+     * @return string
+     */
+    public function getGlowstoneApiVersion()
+    {
+        return GlowstoneInfo::GLOWSTONE_API;
+    }
+
+    /**
+     * @return string
+     */
+    public function getGlowApiVersion()
+    {
+        return GlowstoneInfo::GLOWSTONE_API;
+    }
+
+    /**
+     * @return string
+     */
+    public function getFilePath()
+    {
+        return $this->filePath;
+    }
+
     /**
      * @return int
      */
-    public function getDifficulty()
+    public function getViewDistance()
     {
-        return $this->getConfigInt("difficulty", 1);
+        return max(56, $this->getProperty("chunk-sending.max-chunks", 256));
+    }
+
+    /**
+     * @param string $variable
+     * @param mixed $defaultValue
+     *
+     * @return mixed
+     */
+    public function getProperty($variable, $defaultValue = null)
+    {
+        if (!array_key_exists($variable, $this->propertyCache)) {
+            $v = getopt("", ["$variable::"]);
+            if (isset($v[$variable])) {
+                $this->propertyCache[$variable] = $v[$variable];
+            } else {
+                $this->propertyCache[$variable] = $this->config->getNested($variable);
+            }
+        }
+
+        return $this->propertyCache[$variable] === null ? $defaultValue : $this->propertyCache[$variable];
+    }
+
+    /**
+     * @deprecated
+     */
+    public function getServerName()
+    {
+        return $this->getConfigString("motd", "Glowstone server");
+    }
+
+    /**
+     * @param string $variable
+     * @param string $defaultValue
+     *
+     * @return string
+     */
+    public function getConfigString($variable, $defaultValue = "")
+    {
+        $v = getopt("", ["$variable::"]);
+        if (isset($v[$variable])) {
+            return (string)$v[$variable];
+        }
+
+        return $this->properties->exists($variable) ? $this->properties->get($variable) : $defaultValue;
     }
 
     /**
      * @return bool
      */
-    public function hasWhitelist()
+    public function getGenerateStructures()
     {
-        return $this->getConfigBoolean("white-list", false);
+        return $this->getConfigBoolean("generate-structures", true);
+    }
+
+    /**
+     * @param string $variable
+     * @param bool $defaultValue
+     *
+     * @return bool
+     */
+    public function getConfigBoolean($variable, $defaultValue = false)
+    {
+        $v = getopt("", ["$variable::"]);
+        if (isset($v[$variable])) {
+            $value = $v[$variable];
+        } else {
+            $value = $this->properties->exists($variable) ? $this->properties->get($variable) : $defaultValue;
+        }
+
+        if (is_bool($value)) {
+            return $value;
+        }
+        switch (strtolower($value)) {
+            case "on":
+            case "true":
+            case "1":
+            case "yes":
+                return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * @return bool
+     */
+    public function getForceGamemode()
+    {
+        return $this->getConfigBoolean("force-gamemode", false);
     }
 
     /**
@@ -736,6 +1927,22 @@ class Server
     public function getSpawnRadius()
     {
         return $this->getConfigInt("spawn-protection", 0);
+    }
+
+    /**
+     * @param string $variable
+     * @param int $defaultValue
+     *
+     * @return int
+     */
+    public function getConfigInt($variable, $defaultValue = 0)
+    {
+        $v = getopt("", ["$variable::"]);
+        if (isset($v[$variable])) {
+            return (int)$v[$variable];
+        }
+
+        return $this->properties->exists($variable) ? (int)$this->properties->get($variable) : (int)$defaultValue;
     }
 
     /**
@@ -763,27 +1970,11 @@ class Server
     }
 
     /**
-     * @return string
-     */
-    public function getMotd()
-    {
-        return $this->getConfigString("motd", "Glowstone server");
-    }
-
-    /**
-     * @return \ClassLoader
+     * @return ClassLoader
      */
     public function getLoader()
     {
         return $this->autoloader;
-    }
-
-    /**
-     * @return MainLogger
-     */
-    public function getLogger()
-    {
-        return $this->logger;
     }
 
     /**
@@ -808,30 +1999,6 @@ class Server
     public function getLevelMetadata()
     {
         return $this->levelMetadata;
-    }
-
-    /**
-     * @return PluginManager
-     */
-    public function getPluginManager()
-    {
-        return $this->pluginManager;
-    }
-
-    /**
-     * @return CraftingManager
-     */
-    public function getCraftingManager()
-    {
-        return $this->craftingManager;
-    }
-
-    /**
-     * @return ServerScheduler
-     */
-    public function getScheduler()
-    {
-        return $this->scheduler;
     }
 
     /**
@@ -868,16 +2035,6 @@ class Server
     }
 
     /**
-     * Returns the last server TPS average measure
-     *
-     * @return float
-     */
-    public function getTicksPerSecondAverage()
-    {
-        return round(array_sum($this->tickAverage) / count($this->tickAverage), 2);
-    }
-
-    /**
      * Returns the TPS usage/load in %
      *
      * @return float
@@ -897,18 +2054,6 @@ class Server
         return round((array_sum($this->useAverage) / count($this->useAverage)) * 100, 2);
     }
 
-
-    /**
-     * @param     $address
-     * @param int $timeout
-     * @deprecated
-     *
-     */
-    public function blockAddress($address, $timeout = 300)
-    {
-        $this->network->blockAddress($address, $timeout);
-    }
-
     /**
      * @param $address
      * @param $port
@@ -919,16 +2064,6 @@ class Server
     public function sendPacket($address, $port, $payload)
     {
         $this->network->sendPacket($address, $port, $payload);
-    }
-
-    /**
-     * @return SourceInterface[]
-     * @deprecated
-     *
-     */
-    public function getInterfaces()
-    {
-        return $this->network->getInterfaces();
     }
 
     /**
@@ -953,6 +2088,31 @@ class Server
     }
 
     /**
+     * Shutdowns the server correctly
+     * @param bool $restart
+     * @param string $msg
+     */
+    public function shutdown(bool $restart = false, string $msg = "")
+    {
+        /*if($this->expEnabled){
+			foreach($this->getLevels() as $level){
+				foreach($level->getEntities() as $e){
+					if($e instanceof ExperienceOrb) $e->close();
+				}
+			}
+		}*/
+        /*if($this->isRunning){
+			$killer = new ServerKiller(90);
+			$killer->start();
+			$killer->kill();
+		}*/
+        $this->isRunning = false;
+        if ($msg != "") {
+            $this->propertyCache["settings.shutdown-message"] = $msg;
+        }
+    }
+
+    /**
      * @return SimpleCommandMap
      */
     public function getCommandMap()
@@ -960,18 +2120,42 @@ class Server
         return $this->commandMap;
     }
 
-    /**
-     * @return Player[]
-     */
-    public function getOnlinePlayers()
-    {
-        return $this->playerList;
-    }
-
     public function addRecipe(Recipe $recipe)
     {
         $this->craftingManager->registerRecipe($recipe);
         $this->generateRecipeList();
+    }
+
+    public function generateRecipeList()
+    {
+
+        $pk = new CraftingDataPacket();
+        $pk->cleanRecipes = true;
+
+        foreach ($this->getCraftingManager()->getRecipes() as $recipe) {
+            if ($recipe instanceof ShapedRecipe) {
+                $pk->addShapedRecipe($recipe);
+            } elseif ($recipe instanceof ShapelessRecipe) {
+                $pk->addShapelessRecipe($recipe);
+            }
+        }
+
+        foreach ($this->getCraftingManager()->getFurnaceRecipes() as $recipe) {
+            $pk->addFurnaceRecipe($recipe);
+        }
+
+        $pk->encode();
+        $pk->isEncoded = true;
+
+        $this->recipeList = $pk;
+    }
+
+    /**
+     * @return CraftingManager
+     */
+    public function getCraftingManager()
+    {
+        return $this->craftingManager;
     }
 
     /**
@@ -994,6 +2178,39 @@ class Server
     /**
      * @param string $name
      *
+     * @return Player
+     */
+    public function getPlayerExact(string $name)
+    {
+        $name = strtolower($name);
+        foreach ($this->getOnlinePlayers() as $player) {
+            if (strtolower($player->getName()) === $name) {
+                return $player;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @return Player[]
+     */
+    public function getOnlinePlayers()
+    {
+        return $this->playerList;
+    }
+
+    /**
+     * @return string
+     */
+    public function getName(): string
+    {
+        return GlowstoneInfo::NAME;
+    }
+
+    /**
+     * @param string $name
+     *
      * @return CompoundTag
      */
     public function getOfflinePlayerData($name)
@@ -1006,7 +2223,7 @@ class Server
                 $nbt->readCompressed(file_get_contents($path . "$name.dat"));
 
                 return $nbt->getData();
-            } catch (\Throwable $e) { //zlib decode error / corrupt data
+            } catch (Throwable $e) { //zlib decode error / corrupt data
                 rename($path . "$name.dat", $path . "$name.dat.bak");
                 $this->logger->notice($this->getLanguage()->translateString("pocketmine.data.playerCorrupted", [$name]));
             }
@@ -1114,6 +2331,38 @@ class Server
     }
 
     /**
+     * @return string
+     */
+    public function getDataPath()
+    {
+        return $this->dataPath;
+    }
+
+    /**
+     * @return BaseLang
+     */
+    public function getLanguage()
+    {
+        return $this->baseLang;
+    }
+
+    /**
+     * @return Level
+     */
+    public function getDefaultLevel()
+    {
+        return $this->levelDefault;
+    }
+
+    /**
+     * @return int
+     */
+    public function getGamemode()
+    {
+        return $this->getConfigInt("gamemode", 0) & 0b11;
+    }
+
+    /**
      * @param string $name
      * @param CompoundTag $nbtTag
      * @param bool $async
@@ -1129,12 +2378,20 @@ class Server
             } else {
                 file_put_contents($this->getDataPath() . "players/" . strtolower($name) . ".dat", $nbt->writeCompressed());
             }
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $this->logger->critical($this->getLanguage()->translateString("pocketmine.data.saveError", [$name, $e->getMessage()]));
-            if (\pocketmine\DEBUG > 1 and $this->logger instanceof MainLogger) {
+            if (DEBUG > 1 and $this->logger instanceof MainLogger) {
                 $this->logger->logException($e);
             }
         }
+    }
+
+    /**
+     * @return ServerScheduler
+     */
+    public function getScheduler()
+    {
+        return $this->scheduler;
     }
 
     /**
@@ -1164,23 +2421,6 @@ class Server
     }
 
     /**
-     * @param string $name
-     *
-     * @return Player
-     */
-    public function getPlayerExact(string $name)
-    {
-        $name = strtolower($name);
-        foreach ($this->getOnlinePlayers() as $player) {
-            if (strtolower($player->getName()) === $name) {
-                return $player;
-            }
-        }
-
-        return null;
-    }
-
-    /**
      * @param string $partialName
      *
      * @return Player[]
@@ -1202,69 +2442,6 @@ class Server
     }
 
     /**
-     * @param Player $player
-     */
-    public function removePlayer(Player $player)
-    {
-        AddressCounter::removeAddress($player->getAddress());
-
-        if (isset($this->identifiers[$hash = spl_object_hash($player)])) {
-            $identifier = $this->identifiers[$hash];
-            unset($this->players[$identifier]);
-            unset($this->identifiers[$hash]);
-            return;
-        }
-
-        foreach ($this->players as $identifier => $p) {
-            if ($player === $p) {
-                unset($this->players[$identifier]);
-                unset($this->identifiers[spl_object_hash($player)]);
-                break;
-            }
-        }
-    }
-
-    /**
-     * @return Level[]
-     */
-    public function getLevels()
-    {
-        return $this->levels;
-    }
-
-    /**
-     * @return Level
-     */
-    public function getDefaultLevel()
-    {
-        return $this->levelDefault;
-    }
-
-    /**
-     * Sets the default level to a different level
-     * This won't change the level-name property,
-     * it only affects the server on runtime
-     *
-     * @param Level $level
-     */
-    public function setDefaultLevel($level)
-    {
-        if ($level === null or ($this->isLevelLoaded($level->getFolderName()) and $level !== $this->levelDefault)) {
-            $this->levelDefault = $level;
-        }
-    }
-
-    /**
-     * @param string $name
-     *
-     * @return bool
-     */
-    public function isLevelLoaded($name)
-    {
-        return $this->getLevelByName($name) instanceof Level;
-    }
-
-    /**
      * @param int $levelId
      *
      * @return Level
@@ -1276,308 +2453,6 @@ class Server
         }
 
         return null;
-    }
-
-    /**
-     * @param $name
-     *
-     * @return Level
-     */
-    public function getLevelByName($name)
-    {
-        foreach ($this->getLevels() as $level) {
-            if ($level->getFolderName() === $name) {
-                return $level;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * @param Level $level
-     * @param bool $forceUnload
-     *
-     * @return bool
-     */
-    public function unloadLevel(Level $level, $forceUnload = false)
-    {
-        if ($level === $this->getDefaultLevel() and !$forceUnload) {
-            throw new \InvalidStateException("The default level cannot be unloaded while running, please switch levels.");
-        }
-        if ($level->unload($forceUnload) === true) {
-            unset($this->levels[$level->getId()]);
-
-            return true;
-        }
-
-        return false;
-    }
-
-    /**
-     * Loads a level from the data directory
-     *
-     * @param string $name
-     *
-     * @return bool
-     *
-     * @throws LevelException
-     */
-    public function loadLevel($name)
-    {
-        if (trim($name) === "") {
-            throw new LevelException("Invalid empty level name");
-        }
-        if ($this->isLevelLoaded($name)) {
-            return true;
-        } elseif (!$this->isLevelGenerated($name)) {
-            $this->logger->notice($this->getLanguage()->translateString("pocketmine.level.notFound", [$name]));
-
-            return false;
-        }
-
-        $path = $this->getDataPath() . "worlds/" . $name . "/";
-
-        $provider = LevelProviderManager::getProvider($path);
-
-        if ($provider === null) {
-            $this->logger->error($this->getLanguage()->translateString("pocketmine.level.loadError", [$name, "Unknown provider"]));
-
-            return false;
-        }
-        //$entities = new Config($path."entities.yml", Config::YAML);
-        //if(file_exists($path . "tileEntities.yml")){
-        //	@rename($path . "tileEntities.yml", $path . "tiles.yml");
-        //}
-
-        try {
-            $level = new Level($this, $name, $path, $provider);
-        } catch (\Throwable $e) {
-
-            $this->logger->error($this->getLanguage()->translateString("pocketmine.level.loadError", [$name, $e->getMessage()]));
-            if ($this->logger instanceof MainLogger) {
-                $this->logger->logException($e);
-            }
-            return false;
-        }
-
-        $this->levels[$level->getId()] = $level;
-
-        $level->initLevel();
-
-        $this->getPluginManager()->callEvent(new LevelLoadEvent($level));
-
-        $level->setTickRate($this->baseTickRate);
-
-        return true;
-    }
-
-    /**
-     * Generates a new level if it does not exists
-     *
-     * @param string $name
-     * @param int $seed
-     * @param string $generator Class name that extends pocketmine\level\generator\Noise
-     * @param array $options
-     *
-     * @return bool
-     */
-    public function generateLevel($name, $seed = null, $generator = null, $options = [])
-    {
-        if (trim($name) === "" or $this->isLevelGenerated($name)) {
-            return false;
-        }
-
-        $seed = $seed === null ? Binary::readInt(@Utils::getRandomBytes(4, false)) : (int)$seed;
-
-        if (!isset($options["preset"])) {
-            $options["preset"] = $this->getConfigString("generator-settings", "");
-        }
-
-        if (!($generator !== null and class_exists($generator, true) and is_subclass_of($generator, Generator::class))) {
-            $generator = Generator::getGenerator($this->getLevelType());
-        }
-
-        if (($provider = LevelProviderManager::getProviderByName($providerName = $this->getProperty("level-settings.default-format", "mcregion"))) === null) {
-            $provider = LevelProviderManager::getProviderByName($providerName = "mcregion");
-        }
-
-        try {
-            $path = $this->getDataPath() . "worlds/" . $name . "/";
-            /** @var \pocketmine\level\format\LevelProvider $provider */
-            $provider::generate($path, $name, $seed, $generator, $options);
-
-            $level = new Level($this, $name, $path, $provider);
-            $this->levels[$level->getId()] = $level;
-
-            $level->initLevel();
-
-            $level->setTickRate($this->baseTickRate);
-        } catch (\Throwable $e) {
-            $this->logger->error($this->getLanguage()->translateString("pocketmine.level.generateError", [$name, $e->getMessage()]));
-            if ($this->logger instanceof MainLogger) {
-                $this->logger->logException($e);
-            }
-            return false;
-        }
-
-        $this->getPluginManager()->callEvent(new LevelInitEvent($level));
-
-        $this->getPluginManager()->callEvent(new LevelLoadEvent($level));
-
-        $this->getLogger()->notice($this->getLanguage()->translateString("pocketmine.level.backgroundGeneration", [$name]));
-
-        $centerX = $level->getSpawnLocation()->getX() >> 4;
-        $centerZ = $level->getSpawnLocation()->getZ() >> 4;
-
-        $order = [];
-
-        for ($X = -3; $X <= 3; ++$X) {
-            for ($Z = -3; $Z <= 3; ++$Z) {
-                $distance = $X ** 2 + $Z ** 2;
-                $chunkX = $X + $centerX;
-                $chunkZ = $Z + $centerZ;
-                $index = Level::chunkHash($chunkX, $chunkZ);
-                $order[$index] = $distance;
-            }
-        }
-
-        asort($order);
-
-        foreach ($order as $index => $distance) {
-            Level::getXZ($index, $chunkX, $chunkZ);
-            $level->populateChunk($chunkX, $chunkZ, true);
-        }
-
-        return true;
-    }
-
-    /**
-     * @param string $name
-     *
-     * @return bool
-     */
-    public function isLevelGenerated($name)
-    {
-        if (trim($name) === "") {
-            return false;
-        }
-        $path = $this->getDataPath() . "worlds/" . $name . "/";
-        if (!($this->getLevelByName($name) instanceof Level)) {
-
-            if (LevelProviderManager::getProvider($path) === null) {
-                return false;
-            }
-            /*if(file_exists($path)){
-				$level = new LevelImport($path);
-				if($level->import() === false){ //Try importing a world
-					return false;
-				}
-			}else{
-				return false;
-			}*/
-        }
-
-        return true;
-    }
-
-    /**
-     * @param string $variable
-     * @param string $defaultValue
-     *
-     * @return string
-     */
-    public function getConfigString($variable, $defaultValue = "")
-    {
-        $v = getopt("", ["$variable::"]);
-        if (isset($v[$variable])) {
-            return (string)$v[$variable];
-        }
-
-        return $this->properties->exists($variable) ? $this->properties->get($variable) : $defaultValue;
-    }
-
-    /**
-     * @param string $variable
-     * @param mixed $defaultValue
-     *
-     * @return mixed
-     */
-    public function getProperty($variable, $defaultValue = null)
-    {
-        if (!array_key_exists($variable, $this->propertyCache)) {
-            $v = getopt("", ["$variable::"]);
-            if (isset($v[$variable])) {
-                $this->propertyCache[$variable] = $v[$variable];
-            } else {
-                $this->propertyCache[$variable] = $this->config->getNested($variable);
-            }
-        }
-
-        return $this->propertyCache[$variable] === null ? $defaultValue : $this->propertyCache[$variable];
-    }
-
-    /**
-     * @param string $variable
-     * @param string $value
-     */
-    public function setConfigString($variable, $value)
-    {
-        $this->properties->set($variable, $value);
-    }
-
-    /**
-     * @param string $variable
-     * @param int $defaultValue
-     *
-     * @return int
-     */
-    public function getConfigInt($variable, $defaultValue = 0)
-    {
-        $v = getopt("", ["$variable::"]);
-        if (isset($v[$variable])) {
-            return (int)$v[$variable];
-        }
-
-        return $this->properties->exists($variable) ? (int)$this->properties->get($variable) : (int)$defaultValue;
-    }
-
-    /**
-     * @param string $variable
-     * @param int $value
-     */
-    public function setConfigInt($variable, $value)
-    {
-        $this->properties->set($variable, (int)$value);
-    }
-
-    /**
-     * @param string $variable
-     * @param boolean $defaultValue
-     *
-     * @return boolean
-     */
-    public function getConfigBoolean($variable, $defaultValue = false)
-    {
-        $v = getopt("", ["$variable::"]);
-        if (isset($v[$variable])) {
-            $value = $v[$variable];
-        } else {
-            $value = $this->properties->exists($variable) ? $this->properties->get($variable) : $defaultValue;
-        }
-
-        if (is_bool($value)) {
-            return $value;
-        }
-        switch (strtolower($value)) {
-            case "on":
-            case "true":
-            case "1":
-            case "yes":
-                return true;
-        }
-
-        return false;
     }
 
     /**
@@ -1609,14 +2484,6 @@ class Server
     public function getNameBans()
     {
         return $this->banByName;
-    }
-
-    /**
-     * @return BanList
-     */
-    public function getIPBans()
-    {
-        return $this->banByIP;
     }
 
     public function getCIDBans()
@@ -1679,6 +2546,14 @@ class Server
     }
 
     /**
+     * @return bool
+     */
+    public function hasWhitelist()
+    {
+        return $this->getConfigBoolean("white-list", false);
+    }
+
+    /**
      * @param string $name
      *
      * @return bool
@@ -1709,60 +2584,52 @@ class Server
         $this->whitelist->reload();
     }
 
-    /**
-     * @return string[]
-     */
-    public function getCommandAliases()
+    public function reload()
     {
-        $section = $this->getProperty("aliases");
-        $result = [];
-        if (is_array($section)) {
-            foreach ($section as $key => $value) {
-                $commands = [];
-                if (is_array($value)) {
-                    $commands = $value;
-                } else {
-                    $commands[] = $value;
-                }
+        $this->logger->info("Saving levels!");
 
-                $result[$key] = $commands;
-            }
+        foreach ($this->levels as $level) {
+            $level->save();
         }
 
-        return $result;
+        $this->pluginManager->disablePlugins();
+        $this->pluginManager->clearPlugins();
+        $this->commandMap->clearCommands();
+
+        $this->logger->info("Reloading properties!");
+        $this->properties->reload();
+        $this->advancedConfig->reload();
+        $this->loadAdvancedConfig();
+        $this->maxPlayers = $this->getConfigInt("max-players", 100);
+
+        if ($this->getConfigBoolean("hardcore", false) === true and $this->getDifficulty() < 3) {
+            $this->setConfigInt("difficulty", 3);
+        }
+
+        $this->banByIP->load();
+        $this->banByName->load();
+        $this->banByCID->load();
+        $this->reloadWhitelist();
+        $this->operators->reload();
+
+        $this->memoryManager->doObjectCleanup();
+
+        foreach ($this->getIPBans()->getEntries() as $entry) {
+            $this->getNetwork()->blockAddress($entry->getName(), -1);
+        }
+
+        $this->pluginManager->registerInterface(PharPluginLoader::class);
+        $this->pluginManager->registerInterface(FolderPluginLoader::class);
+        $this->pluginManager->registerInterface(ScriptPluginLoader::class);
+        $this->pluginManager->loadPlugins($this->pluginPath);
+        $this->enablePlugins(PluginLoadOrder::STARTUP);
+        $this->enablePlugins(PluginLoadOrder::POSTWORLD);
+        TimingsHandler::reload();
     }
 
-    public function getCrashPath()
+    public function disablePlugins()
     {
-        return $this->dataPath . "crashdumps/";
-    }
-
-    /**
-     * @return Server
-     */
-    public static function getInstance(): Server
-    {
-        return self::$instance;
-    }
-
-    public static function microSleep(int $microseconds)
-    {
-        Server::$sleeper->synchronized(function (int $ms) {
-            Server::$sleeper->wait($ms);
-        }, $microseconds);
-    }
-
-    public function getExpectedExperience($level)
-    {
-        $levelSquared = $level ** 2;
-        if ($level < 16) return $levelSquared + 6 * $level;
-        elseif ($level < 31) return 2.5 * $levelSquared - 40.5 * $level + 360;
-        else return 4.5 * $levelSquared - 162.5 * $level + 2220;
-    }
-
-    public function about()
-    {
-        $this->logger->info($this->aboutstring);
+        $this->pluginManager->disablePlugins();
     }
 
     public function loadAdvancedConfig()
@@ -1836,6 +2703,139 @@ class Server
         $this->advancedCommandSelector = $this->getAdvancedProperty("server.advanced-command-selector", false);
     }
 
+    /**
+     * @param             $variable
+     * @param null $defaultValue
+     * @param Config|null $cfg
+     * @return bool|mixed|null
+     */
+    public function getAdvancedProperty($variable, $defaultValue = null, Config $cfg = null)
+    {
+        $vars = explode(".", $variable);
+        $base = array_shift($vars);
+        if ($cfg == null) $cfg = $this->advancedConfig;
+        if ($cfg->exists($base)) {
+            $base = $cfg->get($base);
+        } else {
+            return $defaultValue;
+        }
+
+        while (count($vars) > 0) {
+            $baseKey = array_shift($vars);
+            if (is_array($base) and isset($base[$baseKey])) {
+                $base = $base[$baseKey];
+            } else {
+                return $defaultValue;
+            }
+        }
+
+        return $base;
+    }
+
+    /**
+     * @return MainLogger
+     */
+    public function getLogger()
+    {
+        return $this->logger;
+    }
+
+    /**
+     * @return int
+     */
+    public function getDifficulty()
+    {
+        return $this->getConfigInt("difficulty", 1);
+    }
+
+    /**
+     * @param string $variable
+     * @param int $value
+     */
+    public function setConfigInt($variable, $value)
+    {
+        $this->properties->set($variable, (int)$value);
+    }
+
+    /**
+     * @return BanList
+     */
+    public function getIPBans()
+    {
+        return $this->banByIP;
+    }
+
+    /**
+     * @param     $address
+     * @param int $timeout
+     * @deprecated
+     *
+     */
+    public function blockAddress($address, $timeout = 300)
+    {
+        $this->network->blockAddress($address, $timeout);
+    }
+
+    /**
+     * @return Network
+     */
+    public function getNetwork()
+    {
+        return $this->network;
+    }
+
+    /**
+     * @param int $type
+     */
+    public function enablePlugins(int $type)
+    {
+        foreach ($this->pluginManager->getPlugins() as $plugin) {
+            if (!$plugin->isEnabled() and $plugin->getDescription()->getOrder() === $type) {
+                $this->enablePlugin($plugin);
+            }
+        }
+
+        if ($type === PluginLoadOrder::POSTWORLD) {
+            $this->commandMap->registerServerAliases();
+            DefaultPermissions::registerCorePermissions();
+        }
+    }
+
+    /**
+     * @param Plugin $plugin
+     */
+    public function enablePlugin(Plugin $plugin)
+    {
+        $this->pluginManager->enablePlugin($plugin);
+    }
+
+    /**
+     * @return string[]
+     */
+    public function getCommandAliases()
+    {
+        $section = $this->getProperty("aliases");
+        $result = [];
+        if (is_array($section)) {
+            foreach ($section as $key => $value) {
+                $commands = [];
+                if (is_array($value)) {
+                    $commands = $value;
+                } else {
+                    $commands[] = $value;
+                }
+
+                $result[$key] = $commands;
+            }
+        }
+
+        return $result;
+    }
+
+    public function getCrashPath()
+    {
+        return $this->dataPath . "crashdumps/";
+    }
 
     /**
      * @return int
@@ -1845,6 +2845,14 @@ class Server
     public function getDServerMaxPlayers()
     {
         return ($this->dserverAllPlayers + $this->getMaxPlayers());
+    }
+
+    /**
+     * @return int
+     */
+    public function getMaxPlayers()
+    {
+        return $this->maxPlayers;
     }
 
     /**
@@ -1867,13 +2875,6 @@ class Server
         $this->scheduler->scheduleAsyncTask(new DServerTask($this->dserverConfig["serverList"], $this->dserverConfig["retryTimes"]));
     }
 
-    public function generateExpCache($level)
-    {
-        for ($i = 0; $i <= $level; $i++) {
-            $this->getExpectedExperience($i);
-        }
-    }
-
     public function getBuild()
     {
         return $this->version->getBuild();
@@ -1884,415 +2885,9 @@ class Server
         return $this->version->getRelease();
     }
 
-    /**
-     * @return string
-     */
-    public function getServerOS(): string
-    {
-        switch (strtolower(Utils::getOS())) {
-            case "win":
-                $os = "Windows";
-                break;
-
-            case "linux":
-                $os = "Linux";
-                break;
-
-            case "mac":
-                $os = "macOS";
-                break;
-
-            case "android":
-                $os = "Android";
-                break;
-
-            case "ios":
-                $os = "iOS";
-                break;
-
-            case "bsd":
-                $os = "BSD";
-                break;
-
-            default:
-            case "other":
-                $os = "Other";
-                break;
-        }
-        return $os;
-    }
-
-    /**
-     * @param \ClassLoader $autoloader
-     * @param \ThreadedLogger $logger
-     * @param string $filePath
-     * @param string $dataPath
-     * @param string $pluginPath
-     * @param string $defaultLang
-     */
-    public function __construct(\ClassLoader $autoloader, \ThreadedLogger $logger, $filePath, $dataPath, $pluginPath, $defaultLang = "unknown")
-    {
-        self::$instance = $this;
-        self::$sleeper = new \Threaded;
-
-        $this->autoloader = $autoloader;
-        $this->logger = $logger;
-        $this->filePath = $filePath;
-        $this->startTime = microtime(true);
-
-        try {
-            if (!file_exists($dataPath . "worlds/")) {
-                mkdir($dataPath . "worlds/", 0777);
-            }
-
-            if (!file_exists($dataPath . "players/")) {
-                mkdir($dataPath . "players/", 0777);
-            }
-
-            if (!file_exists($pluginPath)) {
-                mkdir($pluginPath, 0777);
-            }
-
-            if (!file_exists($dataPath . "crashdumps/")) {
-                mkdir($dataPath . "crashdumps/", 0777);
-            }
-
-            $this->dataPath = realpath($dataPath) . DIRECTORY_SEPARATOR;
-            $this->pluginPath = realpath($pluginPath) . DIRECTORY_SEPARATOR;
-
-            $this->console = new CommandReader($logger);
-
-            $version = new VersionString($this->getPocketMineVersion());
-            $this->version = $version;
-
-            $this->aboutstring = "\n
-		    §6Glowstone §fis a fork of PocketMine-MP
-		    §fVersion: §e" . $this->getVersion() . "
-		    §fMCPE: §e" . GlowstoneInfo::MINECRAFT_VERSION . "
-		    §fPHP: §e" . PHP_VERSION . "
-		    §fOS: §e" . $this->getServerOS() . "
-		    §fAuthor: §eLunarelly
-		    §fGitHub: §ehttps://github.com/Lunarelly
-		    \n";
-
-            $this->about();
-
-            $this->logger->info("Loading pocketmine.yml...");
-            if (!file_exists($this->dataPath . "pocketmine.yml")) {
-                $content = file_get_contents($this->filePath . "src/pocketmine/resources/pocketmine.yml");
-                if ($version->isDev()) {
-                    $content = str_replace("preferred-channel: stable", "preferred-channel: beta", $content);
-                }
-                @file_put_contents($this->dataPath . "pocketmine.yml", $content);
-            }
-            $this->config = new Config($configPath = $this->dataPath . "pocketmine.yml", Config::YAML, []);
-            $nowLang = $this->getProperty("settings.language", "eng");
-            if ($defaultLang != "unknown" and $nowLang != $defaultLang) {
-                @file_put_contents($configPath, str_replace('language: "' . $nowLang . '"', 'language: "' . $defaultLang . '"', file_get_contents($configPath)));
-                $this->config->reload();
-                unset($this->propertyCache["settings.language"]);
-            }
-
-            $this->logger->info("Loading glowstone.yml...");
-
-            $lang = $this->getProperty("settings.language", BaseLang::FALLBACK_LANGUAGE);
-            if (file_exists($this->filePath . "src/pocketmine/resources/glowstone_$lang.yml")) {
-                $content = file_get_contents($file = $this->filePath . "src/pocketmine/resources/glowstone_$lang.yml");
-            } else {
-                $content = file_get_contents($file = $this->filePath . "src/pocketmine/resources/glowstone_eng.yml");
-            }
-
-            if (!file_exists($this->dataPath . "glowstone.yml")) {
-                @file_put_contents($this->dataPath . "glowstone.yml", $content);
-            }
-            $internelConfig = new Config($file, Config::YAML, []);
-            $this->advancedConfig = new Config($this->dataPath . "glowstone.yml", Config::YAML, []);
-            $cfgVer = $this->getAdvancedProperty("config.version", 0, $internelConfig);
-            $advVer = $this->getAdvancedProperty("config.version", 0);
-
-            $this->loadAdvancedConfig();
-
-            if ($this->expWriteAhead > 0) $this->generateExpCache($this->expWriteAhead);
-
-            $this->logger->info("Loading server.properties...");
-            $this->properties = new Config($this->dataPath . "server.properties", Config::PROPERTIES, [
-                "motd" => "Glowstone server",
-                "server-port" => 19132,
-				"proxy-port" => 10305,
-                "white-list" => false,
-                "announce-player-achievements" => false,
-                "spawn-protection" => 0,
-                "max-players" => 100,
-                "allow-flight" => true,
-                "spawn-animals" => false,
-                "spawn-mobs" => false,
-                "gamemode" => 0,
-                "force-gamemode" => false,
-                "hardcore" => false,
-                "pvp" => true,
-                "difficulty" => 1,
-                "generator-settings" => "",
-                "level-name" => "world",
-                "level-seed" => "",
-                "level-type" => "DEFAULT",
-                "enable-query" => false,
-                "enable-rcon" => false,
-                "rcon.password" => substr(base64_encode(@Utils::getRandomBytes(20, false)), 3, 10),
-                "auto-save" => true,
-				"use-proxy" => false,
-            ]);
-
-            $this->forceLanguage = $this->getProperty("settings.force-language", false);
-            $this->baseLang = new BaseLang($this->getProperty("settings.language", BaseLang::FALLBACK_LANGUAGE));
-            $this->logger->info($this->getLanguage()->translateString("language.selected", [$this->getLanguage()->getName(), $this->getLanguage()->getLang()]));
-
-            $this->memoryManager = new MemoryManager($this);
-
-            $this->logger->info($this->getLanguage()->translateString("pocketmine.server.start", [TextFormat::AQUA . $this->getVersion() . TextFormat::WHITE]));
-
-            if (($poolSize = $this->getProperty("settings.async-workers", "auto")) === "auto") {
-                $poolSize = ServerScheduler::$WORKERS;
-                $processors = Utils::getCoreCount() - 2;
-
-                if ($processors > 0) {
-                    $poolSize = max(1, $processors);
-                }
-            }
-
-            ServerScheduler::$WORKERS = $poolSize;
-
-            if ($this->getProperty("network.batch-threshold", 256) >= 0) {
-                Network::$BATCH_THRESHOLD = (int)$this->getProperty("network.batch-threshold", 256);
-            } else {
-                Network::$BATCH_THRESHOLD = -1;
-            }
-            $this->networkCompressionLevel = $this->getProperty("network.compression-level", 7);
-            $this->networkCompressionAsync = $this->getProperty("network.async-compression", true);
-
-            $this->autoTickRate = (bool)$this->getProperty("level-settings.auto-tick-rate", true);
-            $this->autoTickRateLimit = (int)$this->getProperty("level-settings.auto-tick-rate-limit", 20);
-            $this->alwaysTickPlayers = (int)$this->getProperty("level-settings.always-tick-players", false);
-            $this->baseTickRate = (int)$this->getProperty("level-settings.base-tick-rate", 1);
-
-            $this->scheduler = new ServerScheduler();
-
-            if ($this->getConfigBoolean("enable-rcon", false) === true) {
-                $this->rcon = new RCON($this, $this->getConfigString("rcon.password", ""), $this->getConfigInt("rcon.port", $this->getPort()), ($ip = $this->getIp()) != "" ? $ip : "0.0.0.0", $this->getConfigInt("rcon.threads", 1), $this->getConfigInt("rcon.clients-per-thread", 50));
-            }
-
-            $this->entityMetadata = new EntityMetadataStore();
-            $this->playerMetadata = new PlayerMetadataStore();
-            $this->levelMetadata = new LevelMetadataStore();
-
-            $this->operators = new Config($this->dataPath . "ops.txt", Config::ENUM);
-            $this->whitelist = new Config($this->dataPath . "white-list.txt", Config::ENUM);
-            if (file_exists($this->dataPath . "banned.txt") and !file_exists($this->dataPath . "banned-players.txt")) {
-                @rename($this->dataPath . "banned.txt", $this->dataPath . "banned-players.txt");
-            }
-            @touch($this->dataPath . "banned-players.txt");
-            $this->banByName = new BanList($this->dataPath . "banned-players.txt");
-            $this->banByName->load();
-            @touch($this->dataPath . "banned-ips.txt");
-            $this->banByIP = new BanList($this->dataPath . "banned-ips.txt");
-            $this->banByIP->load();
-            @touch($this->dataPath . "banned-cids.txt");
-            $this->banByCID = new BanList($this->dataPath . "banned-cids.txt");
-            $this->banByCID->load();
-
-            $this->maxPlayers = $this->getConfigInt("max-players", 20);
-            $this->setAutoSave($this->getConfigBoolean("auto-save", true));
-
-            if ($this->getConfigBoolean("hardcore", false) === true and $this->getDifficulty() < 3) {
-                $this->setConfigInt("difficulty", 3);
-            }
-
-            define("pocketmine\\DEBUG", (int)$this->getProperty("debug.level", 1));
-            if ($this->logger instanceof MainLogger) {
-                $this->logger->setLogDebug(\pocketmine\DEBUG > 1);
-            }
-
-            if (\pocketmine\DEBUG >= 0) {
-                @cli_set_process_title($this->getName() . " " . $this->getPocketMineVersion());
-            }
-
-            $this->logger->info($this->getLanguage()->translateString("pocketmine.server.networkStart", [$this->getIp() === "" ? "*" : $this->getIp(), $this->getPort()]));
-            define("BOOTUP_RANDOM", @Utils::getRandomBytes(16));
-            $this->serverID = Utils::getMachineUniqueId($this->getIp() . $this->getPort());
-
-            $this->getLogger()->debug("Server unique id: " . $this->getServerUniqueId());
-            $this->getLogger()->debug("Machine unique id: " . Utils::getMachineUniqueId());
-
-            $this->network = new Network($this);
-            $this->network->setName($this->getMotd());
-
-
-            $this->logger->info($this->getLanguage()->translateString("pocketmine.server.info", [
-                $this->getName(),
-                $this->getPocketMineVersion(),
-                $this->getCodename(),
-                $this->getApiVersion()
-            ]));
-            $this->logger->info($this->getLanguage()->translateString("pocketmine.server.license", [$this->getName()]));
-
-            Timings::init();
-
-            $this->consoleSender = new ConsoleCommandSender();
-            $this->commandMap = new SimpleCommandMap($this);
-
-            $this->registerEntities();
-            $this->registerTiles();
-
-            InventoryType::init($this->inventoryNum);
-            Block::init();
-            Item::init($this->creativeItemsFromJson);
-            Biome::init();
-            Effect::init();
-            Enchantment::init();
-            Attribute::init();
-            EnchantmentLevelTable::init();
-            Color::init();
-            //TextWrapper::init();
-            $this->craftingManager = new CraftingManager($this->recipesFromJson);
-
-            $this->pluginManager = new PluginManager($this, $this->commandMap);
-            $this->pluginManager->subscribeToPermission(Server::BROADCAST_CHANNEL_ADMINISTRATIVE, $this->consoleSender);
-            $this->pluginManager->setUseTimings($this->getProperty("settings.enable-profiling", false));
-            $this->profilingTickRate = (float)$this->getProperty("settings.profile-report-trigger", 20);
-            $this->pluginManager->registerInterface(PharPluginLoader::class);
-            $this->pluginManager->registerInterface(FolderPluginLoader::class);
-            $this->pluginManager->registerInterface(ScriptPluginLoader::class);
-
-            //set_exception_handler([$this, "exceptionHandler"]);
-            register_shutdown_function([$this, "crashDump"]);
-
-            $this->queryRegenerateTask = new QueryRegenerateEvent($this, 5);
-			// add proxy
-			//Тут по идее можно вирубить раклиб для случаев когда пакети сервер будет кушать только от прокси
-			$useProxy = $this->getConfigBoolean("use-proxy", false);
-            $this->network->registerInterface(new RakLibInterface($this));
-			if($useProxy){
-				$this->network->registerInterface(new ProxyInterface($this));
-			}
-			
-            $this->pluginManager->loadPlugins($this->pluginPath);
-
-            $this->enablePlugins(PluginLoadOrder::STARTUP);
-
-            LevelProviderManager::addProvider($this, Anvil::class);
-            LevelProviderManager::addProvider($this, McRegion::class);
-            if (extension_loaded("leveldb")) {
-                $this->logger->debug($this->getLanguage()->translateString("pocketmine.debug.enable"));
-                LevelProviderManager::addProvider($this, LevelDB::class);
-            }
-
-
-            Generator::addGenerator(Flat::class, "flat");
-            Generator::addGenerator(Normal::class, "normal");
-            Generator::addGenerator(Normal::class, "default");
-            Generator::addGenerator(Nether::class, "hell");
-            Generator::addGenerator(Nether::class, "nether");
-            Generator::addGenerator(VoidGenerator::class, "void");
-
-            foreach ((array)$this->getProperty("worlds", []) as $name => $worldSetting) {
-                if ($this->loadLevel($name) === false) {
-                    $seed = $this->getProperty("worlds.$name.seed", time());
-                    $options = explode(":", $this->getProperty("worlds.$name.generator", Generator::getGenerator("default")));
-                    $generator = Generator::getGenerator(array_shift($options));
-                    if (count($options) > 0) {
-                        $options = [
-                            "preset" => implode(":", $options),
-                        ];
-                    } else {
-                        $options = [];
-                    }
-
-                    $this->generateLevel($name, $seed, $generator, $options);
-                }
-            }
-
-            if ($this->getDefaultLevel() === null) {
-                $default = $this->getConfigString("level-name", "world");
-                if (trim($default) == "") {
-                    $this->getLogger()->warning("level-name cannot be null, using default");
-                    $default = "world";
-                    $this->setConfigString("level-name", "world");
-                }
-                if ($this->loadLevel($default) === false) {
-                    $seed = getopt("", ["level-seed::"])["level-seed"] ?? $this->properties->get("level-seed", time());
-                    if (!is_numeric($seed) or bccomp($seed, "9223372036854775807") > 0) {
-                        $seed = Utils::javaStringHash($seed);
-                    } elseif (PHP_INT_SIZE === 8) {
-                        $seed = (int)$seed;
-                    }
-                    $this->generateLevel($default, $seed === 0 ? time() : $seed);
-                }
-
-                $this->setDefaultLevel($this->getLevelByName($default));
-            }
-
-
-            $this->properties->save(true);
-
-            if (!($this->getDefaultLevel() instanceof Level)) {
-                $this->getLogger()->emergency($this->getLanguage()->translateString("pocketmine.level.defaultError"));
-                $this->forceShutdown();
-
-                return;
-            }
-
-            if ($this->netherEnabled) {
-                if (!$this->loadLevel($this->netherName)) {
-                    //$this->logger->info("正在生成地狱 ".$this->netherName);
-                    $this->generateLevel($this->netherName, time(), Generator::getGenerator("nether"));
-                }
-                $this->netherLevel = $this->getLevelByName($this->netherName);
-            }
-
-            if ($this->getProperty("ticks-per.autosave", 6000) > 0) {
-                $this->autoSaveTicks = (int)$this->getProperty("ticks-per.autosave", 6000);
-            }
-
-            $this->enablePlugins(PluginLoadOrder::POSTWORLD);
-
-            if ($this->aiEnabled) $this->aiHolder = new AIHolder($this);
-            if ($this->dserverConfig["enable"] and ($this->getAdvancedProperty("dserver.server-list", "") != "")) $this->scheduler->scheduleRepeatingTask(new CallbackTask([
-                $this,
-                "updateDServerInfo"
-            ]), $this->dserverConfig["timer"]);
-
-            $this->generateRecipeList();
-
-            $this->start();
-        } catch (\Throwable $e) {
-            $this->exceptionHandler($e);
-        }
-    }
-
     public function cleanLookupCache()
     {
         $this->lookup = [];
-    }
-
-    private function lookupAddress($address)
-    {
-        //IP address
-        if (preg_match("/^[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}$/", $address) > 0) {
-            return $address;
-        }
-
-        $address = strtolower($address);
-
-        if (isset($this->lookup[$address])) {
-            return $this->lookup[$address];
-        }
-
-        $host = gethostbyname($address);
-        if ($host === $address) {
-            return null;
-        }
-
-        $this->lookup[$address] = $host;
-        return $host;
     }
 
     /**
@@ -2308,6 +2903,31 @@ class Server
         }
 
         /** @var Player[] $recipients */
+        foreach ($recipients as $recipient) {
+            $recipient->sendMessage($message);
+        }
+
+        return count($recipients);
+    }
+
+    /**
+     * @param string $message
+     * @param string $permissions
+     *
+     * @return int
+     */
+    public function broadcast($message, string $permissions): int
+    {
+        /** @var CommandSender[] $recipients */
+        $recipients = [];
+        foreach (explode(";", $permissions) as $permission) {
+            foreach ($this->pluginManager->getPermissionSubscriptions($permission) as $permissible) {
+                if ($permissible instanceof CommandSender and $permissible->hasPermission($permission)) {
+                    $recipients[spl_object_hash($permissible)] = $permissible; // do not send messages directly, or some might be repeated
+                }
+            }
+        }
+
         foreach ($recipients as $recipient) {
             $recipient->sendMessage($message);
         }
@@ -2370,28 +2990,77 @@ class Server
     }
 
     /**
-     * @param string $message
-     * @param string $permissions
+     * @param Plugin $plugin
      *
-     * @return int
+     * @deprecated
      */
-    public function broadcast($message, string $permissions): int
+    public function loadPlugin(Plugin $plugin)
     {
-        /** @var CommandSender[] $recipients */
-        $recipients = [];
-        foreach (explode(";", $permissions) as $permission) {
-            foreach ($this->pluginManager->getPermissionSubscriptions($permission) as $permissible) {
-                if ($permissible instanceof CommandSender and $permissible->hasPermission($permission)) {
-                    $recipients[spl_object_hash($permissible)] = $permissible; // do not send messages directly, or some might be repeated
-                }
-            }
+        $this->enablePlugin($plugin);
+    }
+
+    public function getQueryInformation()
+    {
+        return $this->queryRegenerateTask;
+    }
+
+    public function handleSignal($signo)
+    {
+        if ($signo === SIGTERM or $signo === SIGINT or $signo === SIGHUP) {
+            $this->shutdown();
+        }
+    }
+
+    public function __debugInfo()
+    {
+        return [];
+    }
+
+    public function onPlayerLogin(Player $player)
+    {
+        if ($this->sendUsageTicker > 0) {
+            $this->uniquePlayers[$player->getRawUniqueId()] = $player->getRawUniqueId();
         }
 
-        foreach ($recipients as $recipient) {
-            $recipient->sendMessage($message);
+        $this->sendFullPlayerListData($player);
+        $this->sendRecipeList($player);
+    }
+
+    public function sendFullPlayerListData(Player $p)
+    {
+        $pk = new PlayerListPacket();
+        $pk->type = PlayerListPacket::TYPE_ADD;
+        foreach ($this->playerList as $player) {
+            $pk->entries[] = [$player->getUniqueId(), $player->getId(), $player->getDisplayName(), $player->getSkinName(), $player->getSkinData()];
         }
 
-        return count($recipients);
+        $p->dataPacket($pk);
+    }
+
+    public function sendRecipeList(Player $p)
+    {
+        $p->dataPacket($this->recipeList);
+    }
+
+    public function addPlayer($identifier, Player $player)
+    {
+        $this->players[$identifier] = $player;
+        $this->identifiers[spl_object_hash($player)] = $identifier;
+    }
+
+    public function addOnlinePlayer(Player $player)
+    {
+        $this->playerList[$player->getRawUniqueId()] = $player;
+
+        $this->updatePlayerListData($player->getUniqueId(), $player->getId(), $player->getDisplayName(), $player->getSkinName(), $player->getSkinData());
+    }
+
+    public function updatePlayerListData(UUID $uuid, $entityId, $name, $skinName, $skinData, array $players = null)
+    {
+        $pk = new PlayerListPacket();
+        $pk->type = PlayerListPacket::TYPE_ADD;
+        $pk->entries[] = [$uuid, $entityId, $name, $skinName, $skinData];
+        Server::broadcastPacket($players === null ? $this->playerList : $players, $pk);
     }
 
     /**
@@ -2471,426 +3140,12 @@ class Server
         }
     }
 
-
     /**
-     * @param int $type
+     * @return Server
      */
-    public function enablePlugins(int $type)
+    public static function getInstance(): Server
     {
-        foreach ($this->pluginManager->getPlugins() as $plugin) {
-            if (!$plugin->isEnabled() and $plugin->getDescription()->getOrder() === $type) {
-                $this->enablePlugin($plugin);
-            }
-        }
-
-        if ($type === PluginLoadOrder::POSTWORLD) {
-            $this->commandMap->registerServerAliases();
-            DefaultPermissions::registerCorePermissions();
-        }
-    }
-
-    /**
-     * @param Plugin $plugin
-     */
-    public function enablePlugin(Plugin $plugin)
-    {
-        $this->pluginManager->enablePlugin($plugin);
-    }
-
-    /**
-     * @param Plugin $plugin
-     *
-     * @deprecated
-     */
-    public function loadPlugin(Plugin $plugin)
-    {
-        $this->enablePlugin($plugin);
-    }
-
-    public function disablePlugins()
-    {
-        $this->pluginManager->disablePlugins();
-    }
-
-    public function checkConsole()
-    {
-        Timings::$serverCommandTimer->startTiming();
-        if (($line = $this->console->getLine()) !== null) {
-            $this->pluginManager->callEvent($ev = new ServerCommandEvent($this->consoleSender, $line));
-            if (!$ev->isCancelled()) {
-                $this->dispatchCommand($ev->getSender(), $ev->getCommand());
-            }
-        }
-        Timings::$serverCommandTimer->stopTiming();
-    }
-
-    /**
-     * Executes a command from a CommandSender
-     *
-     * @param CommandSender $sender
-     * @param string $commandLine
-     *
-     * @return bool
-     *
-     * @throws \Throwable
-     */
-    public function dispatchCommand(CommandSender $sender, $commandLine)
-    {
-        if (!($sender instanceof CommandSender)) {
-            throw new ServerException("CommandSender is not valid");
-        }
-
-        if ($this->commandMap->dispatch($sender, $commandLine)) {
-            return true;
-        }
-
-
-        $sender->sendMessage(new TranslationContainer(TextFormat::RED . "%commands.generic.notFound"));
-
-        return false;
-    }
-
-    public function reload()
-    {
-        $this->logger->info("Saving levels!");
-
-        foreach ($this->levels as $level) {
-            $level->save();
-        }
-
-        $this->pluginManager->disablePlugins();
-        $this->pluginManager->clearPlugins();
-        $this->commandMap->clearCommands();
-
-        $this->logger->info("Reloading properties!");
-        $this->properties->reload();
-        $this->advancedConfig->reload();
-        $this->loadAdvancedConfig();
-        $this->maxPlayers = $this->getConfigInt("max-players", 100);
-
-        if ($this->getConfigBoolean("hardcore", false) === true and $this->getDifficulty() < 3) {
-            $this->setConfigInt("difficulty", 3);
-        }
-
-        $this->banByIP->load();
-        $this->banByName->load();
-        $this->banByCID->load();
-        $this->reloadWhitelist();
-        $this->operators->reload();
-
-        $this->memoryManager->doObjectCleanup();
-
-        foreach ($this->getIPBans()->getEntries() as $entry) {
-            $this->getNetwork()->blockAddress($entry->getName(), -1);
-        }
-
-        $this->pluginManager->registerInterface(PharPluginLoader::class);
-        $this->pluginManager->registerInterface(FolderPluginLoader::class);
-        $this->pluginManager->registerInterface(ScriptPluginLoader::class);
-        $this->pluginManager->loadPlugins($this->pluginPath);
-        $this->enablePlugins(PluginLoadOrder::STARTUP);
-        $this->enablePlugins(PluginLoadOrder::POSTWORLD);
-        TimingsHandler::reload();
-    }
-
-    /**
-     * Shutdowns the server correctly
-     * @param bool $restart
-     * @param string $msg
-     */
-    public function shutdown(bool $restart = false, string $msg = "")
-    {
-        /*if($this->expEnabled){
-			foreach($this->getLevels() as $level){
-				foreach($level->getEntities() as $e){
-					if($e instanceof ExperienceOrb) $e->close();
-				}
-			}
-		}*/
-        /*if($this->isRunning){
-			$killer = new ServerKiller(90);
-			$killer->start();
-			$killer->kill();
-		}*/
-        $this->isRunning = false;
-        if ($msg != "") {
-            $this->propertyCache["settings.shutdown-message"] = $msg;
-        }
-    }
-
-    public function forceShutdown()
-    {
-        if ($this->hasStopped) {
-            return;
-        }
-
-        try {
-            if (!$this->isRunning()) {
-                $this->sendUsage(SendUsageTask::TYPE_CLOSE);
-            }
-
-            $this->hasStopped = true;
-
-            $this->shutdown();
-            if ($this->rcon instanceof RCON) {
-                $this->rcon->stop();
-            }
-
-            if ($this->getProperty("network.upnp-forwarding", false) === true) {
-                $this->logger->info("[Glowstone\UPnP] Removing port forward...");
-                UPnP::RemovePortForward($this->getPort());
-            }
-
-            $this->getLogger()->debug("Disabling all plugins");
-            $this->pluginManager->disablePlugins();
-
-            foreach ($this->players as $player) {
-                $player->close($player->getLeaveMessage(), $this->getProperty("settings.shutdown-message", "Server closed"));
-            }
-
-            $this->getLogger()->debug("Unloading all levels");
-            foreach ($this->getLevels() as $level) {
-                $this->unloadLevel($level, true);
-            }
-
-            $this->getLogger()->debug("Removing event handlers");
-            HandlerList::unregisterAll();
-
-            $this->getLogger()->debug("Stopping all tasks");
-            $this->scheduler->cancelAllTasks();
-            $this->scheduler->mainThreadHeartbeat(PHP_INT_MAX);
-
-            $this->getLogger()->debug("Saving properties");
-            $this->properties->save();
-
-            $this->getLogger()->debug("Closing console");
-            $this->console->shutdown();
-            $this->console->notify();
-
-            $this->getLogger()->debug("Stopping network interfaces");
-            foreach ($this->network->getInterfaces() as $interface) {
-                $interface->shutdown();
-                $this->network->unregisterInterface($interface);
-            }
-
-
-            //$this->memoryManager->doObjectCleanup();
-
-            gc_collect_cycles();
-        } catch (\Throwable $e) {
-            $this->logger->logException($e);
-            $this->logger->emergency("Crashed while crashing, killing process");
-            @kill(getmypid());
-        }
-
-    }
-
-    public function getQueryInformation()
-    {
-        return $this->queryRegenerateTask;
-    }
-
-    /**
-     * Starts the PocketMine-MP server and starts processing ticks and packets
-     */
-    public function start()
-    {
-        if ($this->getConfigBoolean("enable-query", true) === true) {
-            $this->queryHandler = new QueryHandler();
-        }
-
-        foreach ($this->getIPBans()->getEntries() as $entry) {
-            $this->network->blockAddress($entry->getName(), -1);
-        }
-
-        if ($this->getProperty("settings.send-usage", true)) {
-            $this->sendUsageTicker = 6000;
-            $this->sendUsage(SendUsageTask::TYPE_OPEN);
-        }
-
-
-        if ($this->getProperty("network.upnp-forwarding", false) == true) {
-            $this->logger->info("[Glowstone\UPnP] Trying to port forward...");
-            UPnP::PortForward($this->getPort());
-        }
-
-        $this->tickCounter = 0;
-
-        if (function_exists("pcntl_signal")) {
-            pcntl_signal(SIGTERM, [$this, "handleSignal"]);
-            pcntl_signal(SIGINT, [$this, "handleSignal"]);
-            pcntl_signal(SIGHUP, [$this, "handleSignal"]);
-            $this->dispatchSignals = true;
-        }
-
-        $this->logger->info($this->getLanguage()->translateString("pocketmine.server.defaultGameMode", [self::getGamemodeString($this->getGamemode())]));
-
-        $this->logger->info($this->getLanguage()->translateString("pocketmine.server.startFinished", [round(microtime(true) - \pocketmine\START_TIME, 3)]));
-
-        if (!file_exists($this->getPluginPath() . DIRECTORY_SEPARATOR . "Glowstone")) {
-            @mkdir($this->getPluginPath() . DIRECTORY_SEPARATOR . "Glowstone");
-        }
-
-        $this->tickProcessor();
-        $this->forceShutdown();
-
-        gc_collect_cycles();
-    }
-
-    public function handleSignal($signo)
-    {
-        if ($signo === SIGTERM or $signo === SIGINT or $signo === SIGHUP) {
-            $this->shutdown();
-        }
-    }
-
-    public function exceptionHandler(\Throwable $e, $trace = null)
-    {
-        if ($e === null) {
-            return;
-        }
-
-        global $lastError;
-
-        if ($trace === null) {
-            $trace = $e->getTrace();
-        }
-
-        $errstr = $e->getMessage();
-        $errfile = $e->getFile();
-        $errno = $e->getCode();
-        $errline = $e->getLine();
-
-        $type = ($errno === E_ERROR or $errno === E_USER_ERROR) ? \LogLevel::ERROR : (($errno === E_USER_WARNING or $errno === E_WARNING) ? \LogLevel::WARNING : \LogLevel::NOTICE);
-        if (($pos = strpos($errstr, "\n")) !== false) {
-            $errstr = substr($errstr, 0, $pos);
-        }
-
-        $errfile = cleanPath($errfile);
-
-        if ($this->logger instanceof MainLogger) {
-            $this->logger->logException($e, $trace);
-        }
-
-        $lastError = [
-            "type" => $type,
-            "message" => $errstr,
-            "fullFile" => $e->getFile(),
-            "file" => $errfile,
-            "line" => $errline,
-            "trace" => @getTrace(1, $trace)
-        ];
-
-        global $lastExceptionError, $lastError;
-        $lastExceptionError = $lastError;
-        $this->crashDump();
-    }
-
-    public function crashDump()
-    {
-        if ($this->isRunning === false) {
-            return;
-        }
-        if ($this->sendUsageTicker > 0) {
-            $this->sendUsage(SendUsageTask::TYPE_CLOSE);
-        }
-        $this->hasStopped = false;
-
-        ini_set("error_reporting", 0);
-        ini_set("memory_limit", -1); //Fix error dump not dumped on memory problems
-        $this->logger->emergency($this->getLanguage()->translateString("pocketmine.crash.create"));
-        try {
-            $dump = new CrashDump($this);
-        } catch (\Throwable $e) {
-            $this->logger->critical($this->getLanguage()->translateString("pocketmine.crash.error", $e->getMessage()));
-            return;
-        }
-
-        $this->logger->emergency($this->getLanguage()->translateString("pocketmine.crash.submit", [$dump->getPath()]));
-
-
-        if ($this->getProperty("auto-report.enabled", true) !== false) {
-            $report = true;
-            $plugin = $dump->getData()["plugin"];
-            if (is_string($plugin)) {
-                $p = $this->pluginManager->getPlugin($plugin);
-                if ($p instanceof Plugin and !($p->getPluginLoader() instanceof PharPluginLoader)) {
-                    $report = false;
-                }
-            } elseif (\Phar::running(true) == "") {
-                $report = false;
-            }
-            if ($dump->getData()["error"]["type"] === "E_PARSE" or $dump->getData()["error"]["type"] === "E_COMPILE_ERROR") {
-                $report = false;
-            }
-
-            if ($report) {
-                $reply = Utils::postURL("http://" . $this->getProperty("auto-report.host", "crash.pocketmine.net") . "/submit/api", [
-                    "report" => "yes",
-                    "name" => $this->getName() . " " . $this->getPocketMineVersion(),
-                    "email" => "crash@pocketmine.net",
-                    "reportPaste" => base64_encode($dump->getEncodedData())
-                ]);
-
-                if (($data = json_decode($reply)) !== false and isset($data->crashId)) {
-                    $reportId = $data->crashId;
-                    $reportUrl = $data->crashUrl;
-                    $this->logger->emergency($this->getLanguage()->translateString("pocketmine.crash.archive", [$reportUrl, $reportId]));
-                }
-            }
-        }
-
-        //$this->checkMemory();
-        //$dump .= "Memory Usage Tracking: \r\n" . chunk_split(base64_encode(gzdeflate(implode(";", $this->memoryStats), 9))) . "\r\n";
-
-        $this->forceShutdown();
-        $this->isRunning = false;
-        @kill(getmypid());
-        exit(1);
-    }
-
-    public function __debugInfo()
-    {
-        return [];
-    }
-
-    private function tickProcessor()
-    {
-        $this->nextTick = microtime(true);
-        while ($this->isRunning) {
-            $this->tick();
-            $next = $this->nextTick - 0.0001;
-            if ($next > microtime(true)) {
-                try {
-                    time_sleep_until($next);
-                } catch (\Throwable $e) {
-                    //Sometimes $next is less than the current time. High load?
-                }
-            }
-        }
-    }
-
-    public function onPlayerLogin(Player $player)
-    {
-        if ($this->sendUsageTicker > 0) {
-            $this->uniquePlayers[$player->getRawUniqueId()] = $player->getRawUniqueId();
-        }
-
-        $this->sendFullPlayerListData($player);
-        $this->sendRecipeList($player);
-    }
-
-    public function addPlayer($identifier, Player $player)
-    {
-        $this->players[$identifier] = $player;
-        $this->identifiers[spl_object_hash($player)] = $identifier;
-    }
-
-    public function addOnlinePlayer(Player $player)
-    {
-        $this->playerList[$player->getRawUniqueId()] = $player;
-
-        $this->updatePlayerListData($player->getUniqueId(), $player->getId(), $player->getDisplayName(), $player->getSkinName(), $player->getSkinData());
+        return self::$instance;
     }
 
     public function removeOnlinePlayer(Player $player)
@@ -2905,14 +3160,6 @@ class Server
         }
     }
 
-    public function updatePlayerListData(UUID $uuid, $entityId, $name, $skinName, $skinData, array $players = null)
-    {
-        $pk = new PlayerListPacket();
-        $pk->type = PlayerListPacket::TYPE_ADD;
-        $pk->entries[] = [$uuid, $entityId, $name, $skinName, $skinData];
-        Server::broadcastPacket($players === null ? $this->playerList : $players, $pk);
-    }
-
     public function removePlayerListData(UUID $uuid, array $players = null)
     {
         $pk = new PlayerListPacket();
@@ -2921,163 +3168,12 @@ class Server
         Server::broadcastPacket($players === null ? $this->playerList : $players, $pk);
     }
 
-    public function sendFullPlayerListData(Player $p)
-    {
-        $pk = new PlayerListPacket();
-        $pk->type = PlayerListPacket::TYPE_ADD;
-        foreach ($this->playerList as $player) {
-            $pk->entries[] = [$player->getUniqueId(), $player->getId(), $player->getDisplayName(), $player->getSkinName(), $player->getSkinData()];
-        }
-
-        $p->dataPacket($pk);
-    }
-
-    public function generateRecipeList()
-    {
-
-        $pk = new CraftingDataPacket();
-        $pk->cleanRecipes = true;
-
-        foreach ($this->getCraftingManager()->getRecipes() as $recipe) {
-            if ($recipe instanceof ShapedRecipe) {
-                $pk->addShapedRecipe($recipe);
-            } elseif ($recipe instanceof ShapelessRecipe) {
-                $pk->addShapelessRecipe($recipe);
-            }
-        }
-
-        foreach ($this->getCraftingManager()->getFurnaceRecipes() as $recipe) {
-            $pk->addFurnaceRecipe($recipe);
-        }
-
-        $pk->encode();
-        $pk->isEncoded = true;
-
-        $this->recipeList = $pk;
-    }
-
-    public function sendRecipeList(Player $p)
-    {
-        $p->dataPacket($this->recipeList);
-    }
-
-    private function checkTickUpdates($currentTick, $tickTime)
-    {
-        foreach ($this->players as $p) {
-            if (!$p->loggedIn and ($tickTime - $p->creationTime) >= 10) {
-                $p->close("", "Login timeout");
-            } elseif ($this->alwaysTickPlayers) {
-                $p->onUpdate($currentTick);
-            }
-        }
-
-        //Do level ticks
-        foreach ($this->getLevels() as $level) {
-            if ($level->getTickRate() > $this->baseTickRate and --$level->tickRateCounter > 0) {
-                continue;
-            }
-            try {
-                $levelTime = microtime(true);
-                $level->doTick($currentTick);
-                $tickMs = (microtime(true) - $levelTime) * 1000;
-                $level->tickRateTime = $tickMs;
-
-                if ($this->autoTickRate) {
-                    if ($tickMs < 50 and $level->getTickRate() > $this->baseTickRate) {
-                        $level->setTickRate($r = $level->getTickRate() - 1);
-                        if ($r > $this->baseTickRate) {
-                            $level->tickRateCounter = $level->getTickRate();
-                        }
-                        $this->getLogger()->debug("Raising level \"" . $level->getName() . "\" tick rate to " . $level->getTickRate() . " ticks");
-                    } elseif ($tickMs >= 50) {
-                        if ($level->getTickRate() === $this->baseTickRate) {
-                            $level->setTickRate(max($this->baseTickRate + 1, min($this->autoTickRateLimit, floor($tickMs / 50))));
-                            $this->getLogger()->debug("Level \"" . $level->getName() . "\" took " . round($tickMs, 2) . "ms, setting tick rate to " . $level->getTickRate() . " ticks");
-                        } elseif (($tickMs / $level->getTickRate()) >= 50 and $level->getTickRate() < $this->autoTickRateLimit) {
-                            $level->setTickRate($level->getTickRate() + 1);
-                            $this->getLogger()->debug("Level \"" . $level->getName() . "\" took " . round($tickMs, 2) . "ms, setting tick rate to " . $level->getTickRate() . " ticks");
-                        }
-                        $level->tickRateCounter = $level->getTickRate();
-                    }
-                }
-            } catch (\Throwable $e) {
-                $this->logger->critical($this->getLanguage()->translateString("pocketmine.level.tickError", [$level->getName(), $e->getMessage()]));
-                if (\pocketmine\DEBUG > 1 and $this->logger instanceof MainLogger) {
-                    $this->logger->logException($e);
-                }
-            }
-        }
-    }
-
-    public function doAutoSave()
-    {
-        if ($this->getAutoSave()) {
-            Timings::$worldSaveTimer->startTiming();
-            foreach ($this->players as $index => $player) {
-                if ($player->isOnline()) {
-                    $player->save(true);
-                } elseif (!$player->isConnected()) {
-                    $this->removePlayer($player);
-                }
-            }
-
-            foreach ($this->getLevels() as $level) {
-                $level->save(false);
-            }
-            Timings::$worldSaveTimer->stopTiming();
-        }
-    }
-
-    public function sendUsage($type = SendUsageTask::TYPE_STATUS)
-    {
-        $this->scheduler->scheduleAsyncTask(new SendUsageTask($this, $type, $this->uniquePlayers));
-        $this->uniquePlayers = [];
-    }
-
-
-    /**
-     * @return BaseLang
-     */
-    public function getLanguage()
-    {
-        return $this->baseLang;
-    }
-
     /**
      * @return bool
      */
     public function isLanguageForced()
     {
         return $this->forceLanguage;
-    }
-
-    /**
-     * @return Network
-     */
-    public function getNetwork()
-    {
-        return $this->network;
-    }
-
-    /**
-     * @return MemoryManager
-     */
-    public function getMemoryManager()
-    {
-        return $this->memoryManager;
-    }
-
-    private function titleTick()
-    {
-        if (!Terminal::hasFormattingCodes()) {
-            return;
-        }
-
-        $d = Utils::getRealMemoryUsage();
-
-        $u = Utils::getMemoryUsage(true);
-        $usage = round(($u[0] / 1024) / 1024, 2) . "/" . round(($d[0] / 1024) / 1024, 2) . "/" . round(($u[1] / 1024) / 1024, 2) . "/" . round(($u[2] / 1024) / 1024, 2) . " MB @ " . Utils::getThreadCount() . " threads";
-        $this->network->resetStatistics();
     }
 
     /**
@@ -3093,8 +3189,8 @@ class Server
             if (strlen($payload) > 2 and substr($payload, 0, 2) === "\xfe\xfd" and $this->queryHandler instanceof QueryHandler) {
                 $this->queryHandler->handle($address, $port, $payload);
             }
-        } catch (\Throwable $e) {
-            if (\pocketmine\DEBUG > 1) {
+        } catch (Throwable $e) {
+            if (DEBUG > 1) {
                 if ($this->logger instanceof MainLogger) {
                     $this->logger->logException($e);
                 }
@@ -3105,218 +3201,25 @@ class Server
         //TODO: add raw packet events
     }
 
-    /**
-     * @param             $variable
-     * @param null $defaultValue
-     * @param Config|null $cfg
-     * @return bool|mixed|null
-     */
-    public function getAdvancedProperty($variable, $defaultValue = null, Config $cfg = null)
+    private function lookupAddress($address)
     {
-        $vars = explode(".", $variable);
-        $base = array_shift($vars);
-        if ($cfg == null) $cfg = $this->advancedConfig;
-        if ($cfg->exists($base)) {
-            $base = $cfg->get($base);
-        } else {
-            return $defaultValue;
+        //IP address
+        if (preg_match("/^[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}$/", $address) > 0) {
+            return $address;
         }
 
-        while (count($vars) > 0) {
-            $baseKey = array_shift($vars);
-            if (is_array($base) and isset($base[$baseKey])) {
-                $base = $base[$baseKey];
-            } else {
-                return $defaultValue;
-            }
+        $address = strtolower($address);
+
+        if (isset($this->lookup[$address])) {
+            return $this->lookup[$address];
         }
 
-        return $base;
-    }
-
-    public function updateQuery()
-    {
-        try {
-            $this->getPluginManager()->callEvent($this->queryRegenerateTask = new QueryRegenerateEvent($this, 5));
-            if ($this->queryHandler !== null) {
-                $this->queryHandler->regenerateInfo();
-            }
-        } catch (\Throwable $e) {
-            $this->logger->logException($e);
-        }
-    }
-
-
-    /**
-     * Tries to execute a server tick
-     */
-    private function tick()
-    {
-        $tickTime = microtime(true);
-        if (($tickTime - $this->nextTick) < -0.025) { //Allow half a tick of diff
-            return false;
+        $host = gethostbyname($address);
+        if ($host === $address) {
+            return null;
         }
 
-        Timings::$serverTickTimer->startTiming();
-
-        ++$this->tickCounter;
-
-        $this->checkConsole();
-
-        Timings::$connectionTimer->startTiming();
-        $this->network->processInterfaces();
-
-        if ($this->rcon !== null) {
-            $this->rcon->check();
-        }
-
-        Timings::$connectionTimer->stopTiming();
-
-        Timings::$schedulerTimer->startTiming();
-        $this->scheduler->mainThreadHeartbeat($this->tickCounter);
-        Timings::$schedulerTimer->stopTiming();
-
-        $this->checkTickUpdates($this->tickCounter, $tickTime);
-
-        foreach ($this->players as $player) {
-            $player->checkNetwork();
-        }
-
-        if (($this->tickCounter & 0b1111) === 0) {
-            $this->titleTick();
-            $this->maxTick = 20;
-            $this->maxUse = 0;
-
-            if (($this->tickCounter & 0b111111111) === 0) {
-                if (($this->dserverConfig["enable"] and $this->dserverConfig["queryTickUpdate"]) or !$this->dserverConfig["enable"]) {
-                    $this->updateQuery();
-                }
-            }
-
-            $this->getNetwork()->updateName();
-        }
-
-        if ($this->autoSave and ++$this->autoSaveTicker >= $this->autoSaveTicks) {
-            $this->autoSaveTicker = 0;
-            $this->doAutoSave();
-        }
-
-        /*if($this->sendUsageTicker > 0 and --$this->sendUsageTicker === 0){
-			$this->sendUsageTicker = 6000;
-			$this->sendUsage(SendUsageTask::TYPE_STATUS);
-		}*/
-
-        if (($this->tickCounter % 100) === 0) {
-            foreach ($this->levels as $level) {
-                $level->clearCache();
-            }
-
-            if ($this->getTicksPerSecondAverage() < 1) {
-                $this->logger->warning($this->getLanguage()->translateString("pocketmine.server.tickOverload"));
-            }
-        }
-
-        if ($this->dispatchSignals and $this->tickCounter % 5 === 0) {
-            pcntl_signal_dispatch();
-        }
-
-        $this->getMemoryManager()->check();
-
-        Timings::$serverTickTimer->stopTiming();
-
-        $now = microtime(true);
-        $tick = min(20, 1 / max(0.001, $now - $tickTime));
-        $use = min(1, ($now - $tickTime) / 0.05);
-
-        //TimingsHandler::tick($tick <= $this->profilingTickRate);
-
-        if ($this->maxTick > $tick) {
-            $this->maxTick = $tick;
-        }
-
-        if ($this->maxUse < $use) {
-            $this->maxUse = $use;
-        }
-
-        array_shift($this->tickAverage);
-        $this->tickAverage[] = $tick;
-        array_shift($this->useAverage);
-        $this->useAverage[] = $use;
-
-        if (($this->nextTick - $tickTime) < -1) {
-            $this->nextTick = $tickTime;
-        } else {
-            $this->nextTick += 0.05;
-        }
-
-        return true;
-    }
-
-    private function registerEntities()
-    {
-        Entity::registerEntity(Arrow::class);
-        Entity::registerEntity(DroppedItem::class);
-        Entity::registerEntity(FallingSand::class);
-        Entity::registerEntity(PrimedTNT::class);
-        Entity::registerEntity(Snowball::class);
-        Entity::registerEntity(Villager::class);
-        Entity::registerEntity(Zombie::class);
-        Entity::registerEntity(Squid::class);
-        Entity::registerEntity(Chicken::class);
-        Entity::registerEntity(Cow::class);
-        Entity::registerEntity(Pig::class);
-        Entity::registerEntity(Sheep::class);
-        Entity::registerEntity(Wolf::class);
-        Entity::registerEntity(Mooshroom::class);
-        Entity::registerEntity(Creeper::class);
-        Entity::registerEntity(Skeleton::class);
-        Entity::registerEntity(Spider::class);
-        Entity::registerEntity(PigZombie::class);
-        Entity::registerEntity(Slime::class);
-        Entity::registerEntity(Enderman::class);
-        Entity::registerEntity(Silverfish::class);
-        Entity::registerEntity(CaveSpider::class);
-        Entity::registerEntity(Ghast::class);
-        Entity::registerEntity(LavaSlime::class);
-        Entity::registerEntity(Bat::class);
-        Entity::registerEntity(Blaze::class);
-        Entity::registerEntity(Ocelot::class);
-        Entity::registerEntity(SnowGolem::class);
-        Entity::registerEntity(IronGolem::class);
-        Entity::registerEntity(Lightning::class);
-        Entity::registerEntity(XPOrb::class);
-        Entity::registerEntity(ThrownExpBottle::class);
-        Entity::registerEntity(Boat::class);
-        Entity::registerEntity(Minecart::class);
-        Entity::registerEntity(ThrownPotion::class);
-        Entity::registerEntity(Painting::class);
-        Entity::registerEntity(FishingHook::class);
-        Entity::registerEntity(Egg::class);
-        Entity::registerEntity(ZombieVillager::class);
-        Entity::registerEntity(Rabbit::class);
-        Entity::registerEntity(MinecartChest::class);
-        Entity::registerEntity(MinecartHopper::class);
-        Entity::registerEntity(MinecartTNT::class);
-        Entity::registerEntity(Witch::class);
-
-        Entity::registerEntity(Human::class, true);
-    }
-
-    private function registerTiles()
-    {
-        Tile::registerTile(BrewingStand::class);
-        Tile::registerTile(Chest::class);
-        Tile::registerTile(Furnace::class);
-        Tile::registerTile(Sign::class);
-        Tile::registerTile(EnchantTable::class);
-        Tile::registerTile(FlowerPot::class);
-        Tile::registerTile(Skull::class);
-        Tile::registerTile(MobSpawner::class);
-        Tile::registerTile(ItemFrame::class);
-        Tile::registerTile(Dispenser::class);
-        Tile::registerTile(Dropper::class);
-        Tile::registerTile(DLDetector::class);
-        Tile::registerTile(Cauldron::class);
-        Tile::registerTile(Hopper::class);
+        $this->lookup[$address] = $host;
+        return $host;
     }
 }

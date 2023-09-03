@@ -121,9 +121,9 @@ class XPOrb extends Entity
         return $hasUpdate or !$this->onGround or abs($this->motionX) > 0.00001 or abs($this->motionY) > 0.00001 or abs($this->motionZ) > 0.00001;
     }
 
-    public function canCollideWith(Entity $entity)
+    public function getExperience()
     {
-        return false;
+        return $this->experience;
     }
 
     public function setExperience($exp)
@@ -131,9 +131,9 @@ class XPOrb extends Entity
         $this->experience = $exp;
     }
 
-    public function getExperience()
+    public function canCollideWith(Entity $entity)
     {
-        return $this->experience;
+        return false;
     }
 
     public function spawnTo(Player $player)

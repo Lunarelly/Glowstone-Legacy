@@ -52,18 +52,6 @@ abstract class TextFormat
     const RESET = TextFormat::ESCAPE . "r";
 
     /**
-     * Splits the string by Format tokens
-     *
-     * @param string $string
-     *
-     * @return array
-     */
-    public static function tokenize($string)
-    {
-        return preg_split("/(" . TextFormat::ESCAPE . "[0123456789abcdefklmnor])/", $string, -1, PREG_SPLIT_NO_EMPTY | PREG_SPLIT_DELIM_CAPTURE);
-    }
-
-    /**
      * Cleans the string from Minecraft codes and ANSI Escape Codes
      *
      * @param string $string
@@ -266,6 +254,18 @@ abstract class TextFormat
         }
 
         return json_encode($newString, JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
+     * Splits the string by Format tokens
+     *
+     * @param string $string
+     *
+     * @return array
+     */
+    public static function tokenize($string)
+    {
+        return preg_split("/(" . TextFormat::ESCAPE . "[0123456789abcdefklmnor])/", $string, -1, PREG_SPLIT_NO_EMPTY | PREG_SPLIT_DELIM_CAPTURE);
     }
 
     /**

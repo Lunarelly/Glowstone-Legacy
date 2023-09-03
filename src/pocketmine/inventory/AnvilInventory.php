@@ -30,14 +30,6 @@ class AnvilInventory extends ContainerInventory
         parent::__construct(new FakeBlockMenu($this, $pos), InventoryType::get(InventoryType::ANVIL));
     }
 
-    /**
-     * @return FakeBlockMenu
-     */
-    public function getHolder()
-    {
-        return $this->holder;
-    }
-
     public function onClose(Player $who)
     {
         $who->updateExperience();
@@ -49,6 +41,14 @@ class AnvilInventory extends ContainerInventory
         $this->clear(0);
         $this->clear(1);
         $this->clear(2);
+    }
+
+    /**
+     * @return FakeBlockMenu
+     */
+    public function getHolder()
+    {
+        return $this->holder;
     }
 
 }

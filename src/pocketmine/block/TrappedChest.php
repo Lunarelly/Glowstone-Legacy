@@ -49,6 +49,18 @@ class TrappedChest extends RedstoneSource
         return $this->boundingBox;
     }
 
+    protected function recalculateBoundingBox()
+    {
+        return new AxisAlignedBB(
+            $this->x + 0.0625,
+            $this->y,
+            $this->z + 0.0625,
+            $this->x + 0.9375,
+            $this->y + 0.9475,
+            $this->z + 0.9375
+        );
+    }
+
     public function isSolid()
     {
         return true;
@@ -64,14 +76,14 @@ class TrappedChest extends RedstoneSource
         return true;
     }
 
-    public function getHardness()
-    {
-        return 2.5;
-    }
-
     public function getResistance()
     {
         return $this->getHardness() * 5;
+    }
+
+    public function getHardness()
+    {
+        return 2.5;
     }
 
     public function getName(): string
@@ -82,18 +94,6 @@ class TrappedChest extends RedstoneSource
     public function getToolType()
     {
         return Tool::TYPE_AXE;
-    }
-
-    protected function recalculateBoundingBox()
-    {
-        return new AxisAlignedBB(
-            $this->x + 0.0625,
-            $this->y,
-            $this->z + 0.0625,
-            $this->x + 0.9375,
-            $this->y + 0.9475,
-            $this->z + 0.9375
-        );
     }
 
     public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)

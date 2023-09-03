@@ -20,6 +20,7 @@
 
 namespace pocketmine\inventory;
 
+use InvalidArgumentException;
 use pocketmine\entity\Entity;
 use pocketmine\event\entity\EntityInventoryChangeEvent;
 use pocketmine\event\inventory\InventoryOpenEvent;
@@ -78,52 +79,6 @@ abstract class BaseInventory implements Inventory
         $this->setContents($items);
     }
 
-    public function __destruct()
-    {
-        $this->holder = null;
-        $this->slots = [];
-    }
-
-    public function getSize()
-    {
-        return $this->size;
-    }
-
-    public function getHotbarSize()
-    {
-        return 0;
-    }
-
-    public function setSize($size)
-    {
-        $this->size = (int)$size;
-    }
-
-    public function getMaxStackSize()
-    {
-        return $this->maxStackSize;
-    }
-
-    public function getName(): string
-    {
-        return $this->name;
-    }
-
-    public function getTitle()
-    {
-        return $this->title;
-    }
-
-    public function getItem($index)
-    {
-        return isset($this->slots[$index]) ? clone $this->slots[$index] : Item::get(Item::AIR, null, 0);
-    }
-
-    public function getContents()
-    {
-        return $this->slots;
-    }
-
     /**
      * @param Item[] $items
      */
@@ -144,6 +99,89 @@ abstract class BaseInventory implements Inventory
                 }
             }
         }
+    }
+
+    public function clear($index)
+    {
+        if (isset($this->slots[$index])) {
+            $item = Item::get(Item::AIR, null, 0);
+            $old = $this->slots[$index];
+            $holder = $this->getHolder();
+            if ($holder instanceof Entity) {
+                Server::getInstance()->getPluginManager()->callEvent($ev = new EntityInventoryChangeEvent($holder, $old, $item, $index));
+                if ($ev->isCancelled()) {
+                    $this->sendSlot($index, $this->getViewers());
+                    return false;
+                }
+                $item = $ev->getNewItem();
+            }
+            if ($item->getId() !== Item::AIR) {
+                $this->slots[$index] = clone $item;
+            } else {
+                unset($this->slots[$index]);
+            }
+
+            $this->onSlotChange($index, $old);
+        }
+
+        return true;
+    }
+
+    public function getHolder()
+    {
+        return $this->holder;
+    }
+
+    /**
+     * @param int $index
+     * @param Player|Player[] $target
+     */
+    public function sendSlot($index, $target)
+    {
+        if ($target instanceof Player) {
+            $target = [$target];
+        }
+
+        $pk = new ContainerSetSlotPacket();
+        $pk->slot = $index;
+        $pk->item = clone $this->getItem($index);
+
+        foreach ($target as $player) {
+            if (($id = $player->getWindowId($this)) === -1) {
+                $this->close($player);
+                continue;
+            }
+            $pk->windowid = $id;
+            $player->dataPacket($pk);
+        }
+    }
+
+    public function getItem($index)
+    {
+        return isset($this->slots[$index]) ? clone $this->slots[$index] : Item::get(Item::AIR, null, 0);
+    }
+
+    public function close(Player $who)
+    {
+        $this->onClose($who);
+    }
+
+    public function onClose(Player $who)
+    {
+        unset($this->viewers[spl_object_hash($who)]);
+    }
+
+    /**
+     * @return Player[]
+     */
+    public function getViewers()
+    {
+        return $this->viewers;
+    }
+
+    public function onSlotChange($index, $before)
+    {
+        $this->sendSlot($index, $this->getViewers());
     }
 
     public function setItem($index, Item $item)
@@ -184,6 +222,62 @@ abstract class BaseInventory implements Inventory
         return true;
     }
 
+    public function getHotbarSize()
+    {
+        return 0;
+    }
+
+    /**
+     * @param Player|Player[] $target
+     */
+    public function sendContents($target)
+    {
+        if ($target instanceof Player) {
+            $target = [$target];
+        }
+
+        $pk = new ContainerSetContentPacket();
+        $pk->slots = [];
+        for ($i = 0; $i < $this->getSize(); ++$i) {
+            $pk->slots[$i] = $this->getItem($i);
+        }
+
+        foreach ($target as $player) {
+            if (($id = $player->getWindowId($this)) === -1 or $player->spawned !== true) {
+                $this->close($player);
+                continue;
+            }
+            $pk->windowid = $id;
+            $player->dataPacket($pk);
+        }
+    }
+
+    public function getSize()
+    {
+        return $this->size;
+    }
+
+    public function setSize($size)
+    {
+        $this->size = (int)$size;
+    }
+
+    public function __destruct()
+    {
+        $this->holder = null;
+        $this->slots = [];
+    }
+
+    public function getName(): string
+    {
+        return $this->name;
+    }
+
+    public function getTitle()
+    {
+        return $this->title;
+    }
+
     public function contains(Item $item)
     {
         $count = max(1, $item->getCount());
@@ -199,6 +293,11 @@ abstract class BaseInventory implements Inventory
         }
 
         return false;
+    }
+
+    public function getContents()
+    {
+        return $this->slots;
     }
 
     public function all(Item $item)
@@ -278,6 +377,16 @@ abstract class BaseInventory implements Inventory
         return false;
     }
 
+    public function getMaxStackSize()
+    {
+        return $this->maxStackSize;
+    }
+
+    public function setMaxStackSize($size)
+    {
+        $this->maxStackSize = (int)$size;
+    }
+
     public function addItem(...$slots)
     {
         /** @var Item[] $itemSlots */
@@ -285,7 +394,7 @@ abstract class BaseInventory implements Inventory
         $itemSlots = [];
         foreach ($slots as $slot) {
             if (!($slot instanceof Item)) {
-                throw new \InvalidArgumentException("Expected Item[], got " . gettype($slot));
+                throw new InvalidArgumentException("Expected Item[], got " . gettype($slot));
             }
             if ($slot->getId() !== 0 and $slot->getCount() > 0) {
                 $itemSlots[] = clone $slot;
@@ -346,7 +455,7 @@ abstract class BaseInventory implements Inventory
         $itemSlots = [];
         foreach ($slots as $slot) {
             if (!($slot instanceof Item)) {
-                throw new \InvalidArgumentException("Expected Item[], got " . gettype($slot));
+                throw new InvalidArgumentException("Expected Item[], got " . gettype($slot));
             }
             if ($slot->getId() !== 0 and $slot->getCount() > 0) {
                 $itemSlots[] = clone $slot;
@@ -379,55 +488,11 @@ abstract class BaseInventory implements Inventory
         return $itemSlots;
     }
 
-    public function clear($index)
-    {
-        if (isset($this->slots[$index])) {
-            $item = Item::get(Item::AIR, null, 0);
-            $old = $this->slots[$index];
-            $holder = $this->getHolder();
-            if ($holder instanceof Entity) {
-                Server::getInstance()->getPluginManager()->callEvent($ev = new EntityInventoryChangeEvent($holder, $old, $item, $index));
-                if ($ev->isCancelled()) {
-                    $this->sendSlot($index, $this->getViewers());
-                    return false;
-                }
-                $item = $ev->getNewItem();
-            }
-            if ($item->getId() !== Item::AIR) {
-                $this->slots[$index] = clone $item;
-            } else {
-                unset($this->slots[$index]);
-            }
-
-            $this->onSlotChange($index, $old);
-        }
-
-        return true;
-    }
-
     public function clearAll()
     {
         foreach ($this->getContents() as $index => $i) {
             $this->clear($index);
         }
-    }
-
-    /**
-     * @return Player[]
-     */
-    public function getViewers()
-    {
-        return $this->viewers;
-    }
-
-    public function getHolder()
-    {
-        return $this->holder;
-    }
-
-    public function setMaxStackSize($size)
-    {
-        $this->maxStackSize = (int)$size;
     }
 
     public function open(Player $who)
@@ -441,74 +506,9 @@ abstract class BaseInventory implements Inventory
         return true;
     }
 
-    public function close(Player $who)
-    {
-        $this->onClose($who);
-    }
-
     public function onOpen(Player $who)
     {
         $this->viewers[spl_object_hash($who)] = $who;
-    }
-
-    public function onClose(Player $who)
-    {
-        unset($this->viewers[spl_object_hash($who)]);
-    }
-
-    public function onSlotChange($index, $before)
-    {
-        $this->sendSlot($index, $this->getViewers());
-    }
-
-
-    /**
-     * @param Player|Player[] $target
-     */
-    public function sendContents($target)
-    {
-        if ($target instanceof Player) {
-            $target = [$target];
-        }
-
-        $pk = new ContainerSetContentPacket();
-        $pk->slots = [];
-        for ($i = 0; $i < $this->getSize(); ++$i) {
-            $pk->slots[$i] = $this->getItem($i);
-        }
-
-        foreach ($target as $player) {
-            if (($id = $player->getWindowId($this)) === -1 or $player->spawned !== true) {
-                $this->close($player);
-                continue;
-            }
-            $pk->windowid = $id;
-            $player->dataPacket($pk);
-        }
-    }
-
-    /**
-     * @param int $index
-     * @param Player|Player[] $target
-     */
-    public function sendSlot($index, $target)
-    {
-        if ($target instanceof Player) {
-            $target = [$target];
-        }
-
-        $pk = new ContainerSetSlotPacket();
-        $pk->slot = $index;
-        $pk->item = clone $this->getItem($index);
-
-        foreach ($target as $player) {
-            if (($id = $player->getWindowId($this)) === -1) {
-                $this->close($player);
-                continue;
-            }
-            $pk->windowid = $id;
-            $player->dataPacket($pk);
-        }
     }
 
     public function getType()

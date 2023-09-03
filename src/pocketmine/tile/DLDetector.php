@@ -38,6 +38,39 @@ class DLDetector extends Spawnable
         $this->scheduleUpdate();
     }
 
+    public function onUpdate()
+    {
+        if (($this->getLevel()->getServer()->getTick() % 3) == 0) { //Update per 3 ticks
+            if ($this->getType() != $this->lastType) { //Update when changed
+                /** @var DaylightDetector $block */
+                $block = $this->getBlock();
+                if ($this->isActivated()) {
+                    $block->activate();
+                } else {
+                    $block->deactivate();
+                }
+                $this->lastType = $block->getId();
+            }
+        }
+        return true;
+    }
+
+    private function getType(): int
+    {
+        return $this->getBlock()->getId();
+    }
+
+    public function isActivated(): bool
+    {
+        if ($this->getType() == Block::DAYLIGHT_SENSOR) {
+            if ($this->getLightByTime() == 15) return true;
+            return false;
+        } else {
+            if ($this->getLightByTime() == 0) return true;
+            return false;
+        }
+    }
+
     public function getLightByTime()
     {
         /*	$strength = 1;
@@ -83,39 +116,6 @@ class DLDetector extends Spawnable
         if (($time >= Level::TIME_DAY and $time <= Level::TIME_SUNSET) or
             ($time >= Level::TIME_SUNRISE and $time <= Level::TIME_FULL)) return 15;
         return 0;
-    }
-
-    public function isActivated(): bool
-    {
-        if ($this->getType() == Block::DAYLIGHT_SENSOR) {
-            if ($this->getLightByTime() == 15) return true;
-            return false;
-        } else {
-            if ($this->getLightByTime() == 0) return true;
-            return false;
-        }
-    }
-
-    private function getType(): int
-    {
-        return $this->getBlock()->getId();
-    }
-
-    public function onUpdate()
-    {
-        if (($this->getLevel()->getServer()->getTick() % 3) == 0) { //Update per 3 ticks
-            if ($this->getType() != $this->lastType) { //Update when changed
-                /** @var DaylightDetector $block */
-                $block = $this->getBlock();
-                if ($this->isActivated()) {
-                    $block->activate();
-                } else {
-                    $block->deactivate();
-                }
-                $this->lastType = $block->getId();
-            }
-        }
-        return true;
     }
 
     public function getSpawnCompound()

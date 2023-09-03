@@ -49,16 +49,6 @@ class Flat extends Generator
     private $populators = [];
     private $structure, $chunks, $options, $floorLevel, $preset;
 
-    public function getSettings()
-    {
-        return $this->options;
-    }
-
-    public function getName(): string
-    {
-        return "flat";
-    }
-
     public function __construct(array $options = [])
     {
         $this->preset = "2;7,2x3,2;1;";
@@ -84,6 +74,46 @@ class Flat extends Generator
         /*if(isset($this->options["mineshaft"])){
             $this->populators[] = new MineshaftPopulator(isset($this->options["mineshaft"]["chance"]) ? floatval($this->options["mineshaft"]["chance"]) : 0.01);
         }*/
+    }
+
+    public function getSettings()
+    {
+        return $this->options;
+    }
+
+    public function getName(): string
+    {
+        return "flat";
+    }
+
+    public function init(ChunkManager $level, Random $random)
+    {
+        $this->level = $level;
+        $this->random = $random;
+
+        /*
+          // Commented out : We want to delay this
+        if(isset($this->options["preset"]) and $this->options["preset"] != ""){
+            $this->parsePreset($this->options["preset"]);
+        }else{
+            $this->parsePreset($this->preset);
+        }
+        */
+    }
+
+    public function generateChunk($chunkX, $chunkZ)
+    {
+        if ($this->chunk === null) {
+            if (isset($this->options["preset"]) and $this->options["preset"] != "") {
+                $this->parsePreset($this->options["preset"], $chunkX, $chunkZ);
+            } else {
+                $this->parsePreset($this->preset, $chunkX, $chunkZ);
+            }
+        }
+        $chunk = clone $this->chunk;
+        $chunk->setX($chunkX);
+        $chunk->setZ($chunkZ);
+        $this->level->setChunk($chunkX, $chunkZ, $chunk);
     }
 
     protected function parsePreset($preset, $chunkX, $chunkZ)
@@ -146,36 +176,6 @@ class Flat extends Generator
             }
             $this->options[$option] = $params;
         }
-    }
-
-    public function init(ChunkManager $level, Random $random)
-    {
-        $this->level = $level;
-        $this->random = $random;
-
-        /*
-          // Commented out : We want to delay this
-        if(isset($this->options["preset"]) and $this->options["preset"] != ""){
-            $this->parsePreset($this->options["preset"]);
-        }else{
-            $this->parsePreset($this->preset);
-        }
-        */
-    }
-
-    public function generateChunk($chunkX, $chunkZ)
-    {
-        if ($this->chunk === null) {
-            if (isset($this->options["preset"]) and $this->options["preset"] != "") {
-                $this->parsePreset($this->options["preset"], $chunkX, $chunkZ);
-            } else {
-                $this->parsePreset($this->preset, $chunkX, $chunkZ);
-            }
-        }
-        $chunk = clone $this->chunk;
-        $chunk->setX($chunkX);
-        $chunk->setZ($chunkZ);
-        $this->level->setChunk($chunkX, $chunkZ, $chunk);
     }
 
     public function populateChunk($chunkX, $chunkZ)

@@ -57,12 +57,6 @@ class DeadBush extends Populator
         }
     }
 
-    private function canDeadBushStay($x, $y, $z)
-    {
-        $b = $this->level->getBlockIdAt($x, $y, $z);
-        return ($b === Block::AIR or $b === Block::SNOW_LAYER) and $this->level->getBlockIdAt($x, $y - 1, $z) === Block::SAND;
-    }
-
     private function getHighestWorkableBlock($x, $z)
     {
         for ($y = 127; $y >= 0; --$y) {
@@ -73,5 +67,11 @@ class DeadBush extends Populator
         }
 
         return $y === 0 ? -1 : ++$y;
+    }
+
+    private function canDeadBushStay($x, $y, $z)
+    {
+        $b = $this->level->getBlockIdAt($x, $y, $z);
+        return ($b === Block::AIR or $b === Block::SNOW_LAYER) and $this->level->getBlockIdAt($x, $y - 1, $z) === Block::SAND;
     }
 }

@@ -52,7 +52,8 @@ use pocketmine\utils\Random;
 class Normal extends Generator
 {
     const NAME = "Normal";
-
+    private static $GAUSSIAN_KERNEL = null;
+    private static $SMOOTH_SIZE = 2;
     /** @var Populator[] */
     private $populators = [];
     /** @var ChunkManager */
@@ -61,17 +62,12 @@ class Normal extends Generator
     private $random;
     private $waterHeight = 62;
     private $bedrockDepth = 5;
-
     /** @var Populator[] */
     private $generationPopulators = [];
     /** @var Simplex */
     private $noiseBase;
-
     /** @var BiomeSelector */
     private $selector;
-
-    private static $GAUSSIAN_KERNEL = null;
-    private static $SMOOTH_SIZE = 2;
 
     public function __construct(array $options = [])
     {
@@ -111,22 +107,6 @@ class Normal extends Generator
     public function getSettings()
     {
         return [];
-    }
-
-    public function pickBiome($x, $z)
-    {
-        $hash = $x * 2345803 ^ $z * 9236449 ^ $this->level->getSeed();
-        $hash *= $hash + 223;
-        $xNoise = $hash >> 20 & 3;
-        $zNoise = $hash >> 22 & 3;
-        if ($xNoise == 3) {
-            $xNoise = 1;
-        }
-        if ($zNoise == 3) {
-            $zNoise = 1;
-        }
-
-        return $this->selector->pickBiome($x + $xNoise - 1, $z + $zNoise - 1);
     }
 
     public function init(ChunkManager $level, Random $random)
@@ -290,6 +270,22 @@ class Normal extends Generator
         foreach ($this->generationPopulators as $populator) {
             $populator->populate($this->level, $chunkX, $chunkZ, $this->random);
         }
+    }
+
+    public function pickBiome($x, $z)
+    {
+        $hash = $x * 2345803 ^ $z * 9236449 ^ $this->level->getSeed();
+        $hash *= $hash + 223;
+        $xNoise = $hash >> 20 & 3;
+        $zNoise = $hash >> 22 & 3;
+        if ($xNoise == 3) {
+            $xNoise = 1;
+        }
+        if ($zNoise == 3) {
+            $zNoise = 1;
+        }
+
+        return $this->selector->pickBiome($x + $xNoise - 1, $z + $zNoise - 1);
     }
 
     public function populateChunk($chunkX, $chunkZ)

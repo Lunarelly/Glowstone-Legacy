@@ -113,22 +113,6 @@ class Cauldron extends Solid
         return [];
     }
 
-    public function update()
-    {//umm... right update method...?
-        $this->getLevel()->setBlock($this, Block::get($this->id, $this->meta + 1), true);
-        $this->getLevel()->setBlock($this, $this, true);//Undo the damage value
-    }
-
-    public function isEmpty()
-    {
-        return $this->meta === 0x00;
-    }
-
-    public function isFull()
-    {
-        return $this->meta === 0x06;
-    }
-
     public function onActivate(Item $item, Player $player = null)
     {
         $tile = $this->getLevel()->getTile($this);
@@ -300,6 +284,22 @@ class Cauldron extends Solid
                 break;
         }
         return true;
+    }
+
+    public function isFull()
+    {
+        return $this->meta === 0x06;
+    }
+
+    public function update()
+    {//umm... right update method...?
+        $this->getLevel()->setBlock($this, Block::get($this->id, $this->meta + 1), true);
+        $this->getLevel()->setBlock($this, $this, true);//Undo the damage value
+    }
+
+    public function isEmpty()
+    {
+        return $this->meta === 0x00;
     }
 
     public function addItem(Item $item, Player $player, Item $result)

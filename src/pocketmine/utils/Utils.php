@@ -28,15 +28,12 @@ use pocketmine\ThreadManager;
  */
 class Utils
 {
+    const CIPHER = 0;
+    const MODE = 0;
     public static $online = true;
     public static $ip = false;
     public static $os;
     private static $serverUniqueId = null;
-
-    const CIPHER = 0;
-    const MODE = 0;
-
-    const BOT_SKIN_NAME = "Standasd_Steve";
 
     /**
      * PHP <= 7.1
@@ -84,11 +81,6 @@ class Utils
         return Utils::toUUID(Binary::writeInt(time()) . Binary::writeShort(getmypid()) . Binary::writeShort(getmyuid()) . Binary::writeInt(mt_rand(-0x7fffffff, 0x7fffffff)) . Binary::writeInt(mt_rand(-0x7fffffff, 0x7fffffff)), 2);
     }
 
-    public static function dataToUUID(...$params): string
-    {
-        return Utils::toUUID(hash("md5", implode($params), true), 3);
-    }
-
     public static function toUUID(string $data, int $version = 2, string $fixed = "8"): string
     {
         if (strlen($data) !== 16) {
@@ -99,6 +91,11 @@ class Utils
 
         //xxxxxxxx-xxxx-Mxxx-Nxxx-xxxxxxxxxxxx 8-4-4-12
         return substr($hex, 0, 8) . "-" . substr($hex, 8, 4) . "-" . hexdec($version) . substr($hex, 13, 3) . "-" . $fixed[0] . substr($hex, 17, 3) . "-" . substr($hex, 20, 12);
+    }
+
+    public static function dataToUUID(...$params): string
+    {
+        return Utils::toUUID(hash("md5", implode($params), true), 3);
     }
 
     /**
@@ -171,44 +168,6 @@ class Utils
     }
 
     /**
-     * Gets the External IP using an external service, it is cached
-     *
-     * @param bool $force Force IP check even when cached
-     *
-     * @return string|bool
-     */
-    public static function getIP(bool $force = false)
-    {
-        if (Utils::$online === false) {
-            return false;
-        } elseif (Utils::$ip !== false and $force !== true) {
-            return Utils::$ip;
-        }
-        $ip = trim(strip_tags(Utils::getURL("http://checkip.dyndns.org/")));
-        if (preg_match('#Current IP Address\: ([0-9a-fA-F\:\.]*)#', $ip, $matches) > 0) {
-            Utils::$ip = $matches[1];
-        } else {
-            $ip = Utils::getURL("http://www.checkip.org/");
-            if (preg_match('#">([0-9a-fA-F\:\.]*)</span>#', $ip, $matches) > 0) {
-                Utils::$ip = $matches[1];
-            } else {
-                $ip = Utils::getURL("http://checkmyip.org/");
-                if (preg_match('#Your IP address is ([0-9a-fA-F\:\.]*)#', $ip, $matches) > 0) {
-                    Utils::$ip = $matches[1];
-                } else {
-                    $ip = trim(Utils::getURL("http://ifconfig.me/ip"));
-                    if ($ip != "") {
-                        Utils::$ip = $ip;
-                    } else {
-                        return false;
-                    }
-                }
-            }
-        }
-        return Utils::$ip;
-    }
-
-    /**
      * Returns current Operating System
      * Windows => win
      * macOS => mac
@@ -249,6 +208,75 @@ class Utils
         return self::$os;
     }
 
+    /**
+     * Gets the External IP using an external service, it is cached
+     *
+     * @param bool $force Force IP check even when cached
+     *
+     * @return string|bool
+     */
+    public static function getIP(bool $force = false)
+    {
+        if (Utils::$online === false) {
+            return false;
+        } elseif (Utils::$ip !== false and $force !== true) {
+            return Utils::$ip;
+        }
+        $ip = trim(strip_tags(Utils::getURL("http://checkip.dyndns.org/")));
+        if (preg_match('#Current IP Address\: ([0-9a-fA-F\:\.]*)#', $ip, $matches) > 0) {
+            Utils::$ip = $matches[1];
+        } else {
+            $ip = Utils::getURL("http://www.checkip.org/");
+            if (preg_match('#">([0-9a-fA-F\:\.]*)</span>#', $ip, $matches) > 0) {
+                Utils::$ip = $matches[1];
+            } else {
+                $ip = Utils::getURL("http://checkmyip.org/");
+                if (preg_match('#Your IP address is ([0-9a-fA-F\:\.]*)#', $ip, $matches) > 0) {
+                    Utils::$ip = $matches[1];
+                } else {
+                    $ip = trim(Utils::getURL("http://ifconfig.me/ip"));
+                    if ($ip != "") {
+                        Utils::$ip = $ip;
+                    } else {
+                        return false;
+                    }
+                }
+            }
+        }
+        return Utils::$ip;
+    }
+
+    /**
+     * GETs a URL using cURL
+     *
+     * @param $page
+     * @param int $timeout default 10
+     * @param array $extraHeaders
+     *
+     * @return bool|mixed
+     */
+    public static function getURL($page, $timeout = 10, array $extraHeaders = [])
+    {
+        if (Utils::$online === false) {
+            return false;
+        }
+
+        $ch = curl_init($page);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, array_merge(["User-Agent: Mozilla/5.0 (Windows NT 6.1; WOW64; rv:12.0) Gecko/20100101 Firefox/12.0 PocketMine-MP"], $extraHeaders));
+        curl_setopt($ch, CURLOPT_AUTOREFERER, true);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
+        curl_setopt($ch, CURLOPT_FORBID_REUSE, 1);
+        curl_setopt($ch, CURLOPT_FRESH_CONNECT, 1);
+        curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, (int)$timeout);
+        curl_setopt($ch, CURLOPT_TIMEOUT, (int)$timeout);
+        $ret = curl_exec($ch);
+        curl_close($ch);
+
+        return $ret;
+    }
 
     public static function getRealMemoryUsage(): array
     {
@@ -338,7 +366,7 @@ class Utils
                 } elseif (preg_match("/^([0-9]+)\\-([0-9]+)$/", trim(@file_get_contents("/sys/devices/system/cpu/present")), $matches) > 0) {
                     $processors = (int)($matches[2] - $matches[1]);
                 }
-            break;
+                break;
             case "bsd":
             case "mac":
                 $processors = (int)`sysctl -n hw.ncpu`;
@@ -369,7 +397,6 @@ class Utils
 
         return $output;
     }
-
 
     /**
      * Returns a string that can be printed, replaces non-printable characters
@@ -502,38 +529,6 @@ class Utils
         $lastRandom = hash("sha512", $lastRandom, true);
 
         return $raw === false ? bin2hex($output) : $output;
-    }
-
-    /**
-     * GETs a URL using cURL
-     *
-     * @param $page
-     * @param int $timeout default 10
-     * @param array $extraHeaders
-     *
-     * @return bool|mixed
-     */
-    public static function getURL($page, $timeout = 10, array $extraHeaders = [])
-    {
-        if (Utils::$online === false) {
-            return false;
-        }
-
-        $ch = curl_init($page);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, array_merge(["User-Agent: Mozilla/5.0 (Windows NT 6.1; WOW64; rv:12.0) Gecko/20100101 Firefox/12.0 PocketMine-MP"], $extraHeaders));
-        curl_setopt($ch, CURLOPT_AUTOREFERER, true);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
-        curl_setopt($ch, CURLOPT_FORBID_REUSE, 1);
-        curl_setopt($ch, CURLOPT_FRESH_CONNECT, 1);
-        curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, (int)$timeout);
-        curl_setopt($ch, CURLOPT_TIMEOUT, (int)$timeout);
-        $ret = curl_exec($ch);
-        curl_close($ch);
-
-        return $ret;
     }
 
     /**

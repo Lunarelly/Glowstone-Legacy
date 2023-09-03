@@ -25,6 +25,8 @@ use pocketmine\command\CommandSender;
 use pocketmine\command\PluginIdentifiableCommand;
 use pocketmine\Server;
 use pocketmine\utils\Config;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
 
 abstract class PluginBase implements Plugin
 {
@@ -32,7 +34,7 @@ abstract class PluginBase implements Plugin
     /** @var PluginLoader */
     private $loader;
 
-    /** @var \pocketmine\Server */
+    /** @var Server */
     private $server;
 
     /** @var bool */
@@ -62,6 +64,29 @@ abstract class PluginBase implements Plugin
 
     }
 
+    /**
+     * @return bool
+     */
+    final public function isEnabled()
+    {
+        return $this->isEnabled === true;
+    }
+
+    /**
+     * @param bool $boolean
+     */
+    final public function setEnabled($boolean = true)
+    {
+        if ($this->isEnabled !== $boolean) {
+            $this->isEnabled = $boolean;
+            if ($this->isEnabled === true) {
+                $this->onEnable();
+            } else {
+                $this->onDisable();
+            }
+        }
+    }
+
     public function onEnable()
     {
 
@@ -75,45 +100,22 @@ abstract class PluginBase implements Plugin
     /**
      * @return bool
      */
-    public final function isEnabled()
-    {
-        return $this->isEnabled === true;
-    }
-
-    /**
-     * @param bool $boolean
-     */
-    public final function setEnabled($boolean = true)
-    {
-        if ($this->isEnabled !== $boolean) {
-            $this->isEnabled = $boolean;
-            if ($this->isEnabled === true) {
-                $this->onEnable();
-            } else {
-                $this->onDisable();
-            }
-        }
-    }
-
-    /**
-     * @return bool
-     */
-    public final function isDisabled()
+    final public function isDisabled()
     {
         return $this->isEnabled === false;
     }
 
-    public final function getDataFolder()
+    final public function getDataFolder()
     {
         return $this->dataFolder;
     }
 
-    public final function getDescription()
+    final public function getDescription()
     {
         return $this->description;
     }
 
-    public final function init(PluginLoader $loader, Server $server, PluginDescription $description, $dataFolder, $file)
+    final public function init(PluginLoader $loader, Server $server, PluginDescription $description, $dataFolder, $file)
     {
         if ($this->initialized === false) {
             $this->initialized = true;
@@ -128,17 +130,9 @@ abstract class PluginBase implements Plugin
     }
 
     /**
-     * @return PluginLogger
-     */
-    public function getLogger()
-    {
-        return $this->logger;
-    }
-
-    /**
      * @return bool
      */
-    public final function isInitialized()
+    final public function isInitialized()
     {
         return $this->initialized;
     }
@@ -163,6 +157,22 @@ abstract class PluginBase implements Plugin
     }
 
     /**
+     * @return Server
+     */
+    final public function getServer()
+    {
+        return $this->server;
+    }
+
+    /**
+     * @return string
+     */
+    final public function getName()
+    {
+        return $this->description->getName();
+    }
+
+    /**
      * @param CommandSender $sender
      * @param Command $command
      * @param string $label
@@ -176,11 +186,48 @@ abstract class PluginBase implements Plugin
     }
 
     /**
-     * @return bool
+     * Returns all the resources incrusted on the plugin
+     *
+     * @return string[]
      */
-    protected function isPhar()
+    public function getResources()
     {
-        return substr($this->file, 0, 7) === "phar://";
+        $resources = [];
+        if (is_dir($this->file . "resources/")) {
+            foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($this->file . "resources/")) as $resource) {
+                $resources[] = $resource;
+            }
+        }
+
+        return $resources;
+    }
+
+    public function saveConfig()
+    {
+        if ($this->getConfig()->save() === false) {
+            $this->getLogger()->critical("Could not save config to " . $this->configFile);
+        }
+    }
+
+    /**
+     * @return Config
+     */
+    public function getConfig()
+    {
+        if (!isset($this->config)) {
+            $this->reloadConfig();
+        }
+
+        return $this->config;
+    }
+
+    public function reloadConfig()
+    {
+        $this->config = new Config($this->configFile);
+        if (($configStream = $this->getResource("config.yml")) !== null) {
+            $this->config->setDefaults(yaml_parse(config::fixYAMLIndexes(stream_get_contents($configStream))));
+            fclose($configStream);
+        }
     }
 
     /**
@@ -199,6 +246,21 @@ abstract class PluginBase implements Plugin
         }
 
         return null;
+    }
+
+    /**
+     * @return PluginLogger
+     */
+    public function getLogger()
+    {
+        return $this->logger;
+    }
+
+    public function saveDefaultConfig()
+    {
+        if (!file_exists($this->configFile)) {
+            $this->saveResource("config.yml", false);
+        }
     }
 
     /**
@@ -234,84 +296,11 @@ abstract class PluginBase implements Plugin
     }
 
     /**
-     * Returns all the resources incrusted on the plugin
-     *
-     * @return string[]
-     */
-    public function getResources()
-    {
-        $resources = [];
-        if (is_dir($this->file . "resources/")) {
-            foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->file . "resources/")) as $resource) {
-                $resources[] = $resource;
-            }
-        }
-
-        return $resources;
-    }
-
-    /**
-     * @return Config
-     */
-    public function getConfig()
-    {
-        if (!isset($this->config)) {
-            $this->reloadConfig();
-        }
-
-        return $this->config;
-    }
-
-    public function saveConfig()
-    {
-        if ($this->getConfig()->save() === false) {
-            $this->getLogger()->critical("Could not save config to " . $this->configFile);
-        }
-    }
-
-    public function saveDefaultConfig()
-    {
-        if (!file_exists($this->configFile)) {
-            $this->saveResource("config.yml", false);
-        }
-    }
-
-    public function reloadConfig()
-    {
-        $this->config = new Config($this->configFile);
-        if (($configStream = $this->getResource("config.yml")) !== null) {
-            $this->config->setDefaults(yaml_parse(config::fixYAMLIndexes(stream_get_contents($configStream))));
-            fclose($configStream);
-        }
-    }
-
-    /**
-     * @return Server
-     */
-    public final function getServer()
-    {
-        return $this->server;
-    }
-
-    /**
      * @return string
      */
-    public final function getName()
-    {
-        return $this->description->getName();
-    }
-
-    /**
-     * @return string
-     */
-    public final function getFullName()
+    final public function getFullName()
     {
         return $this->description->getFullName();
-    }
-
-    protected function getFile()
-    {
-        return $this->file;
     }
 
     /**
@@ -320,6 +309,19 @@ abstract class PluginBase implements Plugin
     public function getPluginLoader()
     {
         return $this->loader;
+    }
+
+    /**
+     * @return bool
+     */
+    protected function isPhar()
+    {
+        return substr($this->file, 0, 7) === "phar://";
+    }
+
+    protected function getFile()
+    {
+        return $this->file;
     }
 
 }

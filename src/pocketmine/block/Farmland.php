@@ -49,6 +49,13 @@ class Farmland extends Solid
         return Tool::TYPE_SHOVEL;
     }
 
+    public function getDrops(Item $item): array
+    {
+        return [
+            [Item::DIRT, 0, 1],
+        ];
+    }
+
     protected function recalculateBoundingBox()
     {
         return new AxisAlignedBB(
@@ -59,12 +66,5 @@ class Farmland extends Solid
             $this->y + 0.9375,
             $this->z + 1
         );
-    }
-
-    public function getDrops(Item $item): array
-    {
-        return [
-            [Item::DIRT, 0, 1],
-        ];
     }
 }

@@ -48,14 +48,14 @@ class PlayerKickEvent extends PlayerEvent implements Cancellable
         return $this->reason;
     }
 
-    public function setQuitMessage($quitMessage)
-    {
-        $this->quitMessage = $quitMessage;
-    }
-
     public function getQuitMessage()
     {
         return $this->quitMessage;
+    }
+
+    public function setQuitMessage($quitMessage)
+    {
+        $this->quitMessage = $quitMessage;
     }
 
 }

@@ -20,14 +20,17 @@
 
 namespace pocketmine\scheduler;
 
+use Collectable;
 use pocketmine\Server;
+use Threaded;
+use Throwable;
 
 /**
  * Class used to run async tasks in other threads.
  *
  * WARNING: Do not call PocketMine-MP API methods, or save objects from/on other Threads!!
  */
-abstract class AsyncTask extends \Threaded implements \Collectable
+abstract class AsyncTask extends Threaded implements Collectable
 {
 
     /** @var AsyncWorker $worker */
@@ -44,11 +47,6 @@ abstract class AsyncTask extends \Threaded implements \Collectable
     private $isGarbage = false;
 
     private $isFinished = false;
-
-    public function isGarbage(): bool
-    {
-        return $this->isGarbage;
-    }
 
     public function setGarbage()
     {
@@ -68,7 +66,7 @@ abstract class AsyncTask extends \Threaded implements \Collectable
         if ($this->cancelRun !== true) {
             try {
                 $this->onRun();
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 $this->crashed = true;
                 $this->worker->handleException($e);
             }
@@ -77,6 +75,13 @@ abstract class AsyncTask extends \Threaded implements \Collectable
         $this->isFinished = true;
         //$this->setGarbage();
     }
+
+    /**
+     * Actions to execute when run
+     *
+     * @return void
+     */
+    abstract public function onRun();
 
     public function isCrashed()
     {
@@ -89,6 +94,16 @@ abstract class AsyncTask extends \Threaded implements \Collectable
     public function getResult()
     {
         return $this->serialized ? unserialize($this->result) : $this->result;
+    }
+
+    /**
+     * @param mixed $result
+     * @param bool $serialize
+     */
+    public function setResult($result, $serialize = true)
+    {
+        $this->result = $serialize ? serialize($result) : $result;
+        $this->serialized = $serialize;
     }
 
     public function cancelRun()
@@ -109,24 +124,14 @@ abstract class AsyncTask extends \Threaded implements \Collectable
         return $this->result !== null;
     }
 
-    /**
-     * @param mixed $result
-     * @param bool $serialize
-     */
-    public function setResult($result, $serialize = true)
+    public function getTaskId()
     {
-        $this->result = $serialize ? serialize($result) : $result;
-        $this->serialized = $serialize;
+        return $this->taskId;
     }
 
     public function setTaskId($taskId)
     {
         $this->taskId = $taskId;
-    }
-
-    public function getTaskId()
-    {
-        return $this->taskId;
     }
 
     /**
@@ -140,6 +145,11 @@ abstract class AsyncTask extends \Threaded implements \Collectable
     {
         global $store;
         return $this->isGarbage() ? null : $store[$identifier];
+    }
+
+    public function isGarbage(): bool
+    {
+        return $this->isGarbage;
     }
 
     /**
@@ -158,13 +168,6 @@ abstract class AsyncTask extends \Threaded implements \Collectable
     }
 
     /**
-     * Actions to execute when run
-     *
-     * @return void
-     */
-    public abstract function onRun();
-
-    /**
      * Actions to execute when completed (on main thread)
      * Implement this if you want to handle the data in your AsyncTask after it has been processed
      *
@@ -180,7 +183,7 @@ abstract class AsyncTask extends \Threaded implements \Collectable
     public function cleanObject()
     {
         foreach ($this as $p => $v) {
-            if (!($v instanceof \Threaded) and !in_array($p, ["isFinished", "isGarbage", "cancelRun"])) {
+            if (!($v instanceof Threaded) and !in_array($p, ["isFinished", "isGarbage", "cancelRun"])) {
                 $this->{$p} = null;
             }
         }

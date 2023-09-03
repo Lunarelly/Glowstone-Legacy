@@ -40,19 +40,19 @@ class PlayerJoinEvent extends PlayerEvent
     }
 
     /**
-     * @param string|TextContainer $joinMessage
-     */
-    public function setJoinMessage($joinMessage)
-    {
-        $this->joinMessage = $joinMessage;
-    }
-
-    /**
      * @return string|TextContainer
      */
     public function getJoinMessage()
     {
         return $this->joinMessage;
+    }
+
+    /**
+     * @param string|TextContainer $joinMessage
+     */
+    public function setJoinMessage($joinMessage)
+    {
+        $this->joinMessage = $joinMessage;
     }
 
 }

@@ -53,11 +53,6 @@ class VersionString
         }
     }
 
-    public function getNumber()
-    {
-        return (int)(($this->generation << 9) + ($this->major << 5) + $this->minor);
-    }
-
     /**
      * @deprecated
      */
@@ -81,19 +76,14 @@ class VersionString
         return $this->minor;
     }
 
-    public function getRelease()
-    {
-        return $this->generation . "." . $this->major . ($this->minor > 0 ? "." . $this->minor : "");
-    }
-
-    public function getBuild()
-    {
-        return $this->build;
-    }
-
     public function isDev()
     {
         return $this->development === true;
+    }
+
+    public function __toString()
+    {
+        return $this->get();
     }
 
     public function get($build = false)
@@ -101,9 +91,9 @@ class VersionString
         return $this->getRelease() . ($this->development === true ? "dev" : "") . (($this->build > 0 and $build === true) ? "-" . $this->build : "");
     }
 
-    public function __toString()
+    public function getRelease()
     {
-        return $this->get();
+        return $this->generation . "." . $this->major . ($this->minor > 0 ? "." . $this->minor : "");
     }
 
     public function compare($target, $diff = false)
@@ -127,5 +117,15 @@ class VersionString
         } else {
             return 0; //Same version
         }
+    }
+
+    public function getNumber()
+    {
+        return (int)(($this->generation << 9) + ($this->major << 5) + $this->minor);
+    }
+
+    public function getBuild()
+    {
+        return $this->build;
     }
 }

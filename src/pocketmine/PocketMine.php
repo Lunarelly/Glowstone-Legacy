@@ -62,12 +62,17 @@ namespace {
 
 namespace pocketmine {
 
+    use Exception;
+    use Phar;
     use pocketmine\utils\Binary;
     use pocketmine\utils\MainLogger;
     use pocketmine\utils\ServerKiller;
     use pocketmine\utils\Terminal;
     use pocketmine\utils\Utils;
     use pocketmine\wizard\Installer;
+    use ReflectionClass;
+    use function getcwd;
+    use function profiler_enable;
 
     /*
      * Startup code. Do not look at it, it may harm you.
@@ -76,10 +81,10 @@ namespace pocketmine {
      * Enjoy it as much as I did writing it. I don't want to do it again.
      */
 
-    if (\Phar::running(true) !== "") {
-        @define('pocketmine\PATH', \Phar::running(true) . "/");
+    if (Phar::running(true) !== "") {
+        @define('pocketmine\PATH', Phar::running(true) . "/");
     } else {
-        @define('pocketmine\PATH', \getcwd() . DIRECTORY_SEPARATOR);
+        @define('pocketmine\PATH', getcwd() . DIRECTORY_SEPARATOR);
     }
 
     if (version_compare("7.0", PHP_VERSION) > 0) {
@@ -95,14 +100,14 @@ namespace pocketmine {
     }
 
     if (!class_exists("ClassLoader", false)) {
-        require_once(\pocketmine\PATH . "src/spl/ClassLoader.php");
-        require_once(\pocketmine\PATH . "src/spl/BaseClassLoader.php");
-        require_once(\pocketmine\PATH . "src/pocketmine/CompatibleClassLoader.php");
+        require_once(PATH . "src/spl/ClassLoader.php");
+        require_once(PATH . "src/spl/BaseClassLoader.php");
+        require_once(PATH . "src/pocketmine/CompatibleClassLoader.php");
     }
 
     $autoloader = new CompatibleClassLoader();
-    $autoloader->addPath(\pocketmine\PATH . "src");
-    $autoloader->addPath(\pocketmine\PATH . "src" . DIRECTORY_SEPARATOR . "spl");
+    $autoloader->addPath(PATH . "src");
+    $autoloader->addPath(PATH . "src" . DIRECTORY_SEPARATOR . "spl");
     $autoloader->register(true);
 
     if (GlowstoneInfo::NAME !== "Glowstone") {
@@ -120,7 +125,7 @@ namespace pocketmine {
     const GLOWSTONE_API_VERSION = GlowstoneInfo::GLOWSTONE_API;
 
 
-    set_time_limit(0); //Who set it to 30 seconds?!?!
+    set_time_limit(0);
 
     gc_enable();
     error_reporting(-1);
@@ -134,21 +139,21 @@ namespace pocketmine {
 
     $opts = getopt("", ["data:", "plugins:", "no-wizard", "enable-profiler"]);
 
-    define('pocketmine\DATA', isset($opts["data"]) ? $opts["data"] . DIRECTORY_SEPARATOR : \getcwd() . DIRECTORY_SEPARATOR);
-    define('pocketmine\PLUGIN_PATH', isset($opts["plugins"]) ? $opts["plugins"] . DIRECTORY_SEPARATOR : \getcwd() . DIRECTORY_SEPARATOR . "plugins" . DIRECTORY_SEPARATOR);
+    define('pocketmine\DATA', isset($opts["data"]) ? $opts["data"] . DIRECTORY_SEPARATOR : getcwd() . DIRECTORY_SEPARATOR);
+    define('pocketmine\PLUGIN_PATH', isset($opts["plugins"]) ? $opts["plugins"] . DIRECTORY_SEPARATOR : getcwd() . DIRECTORY_SEPARATOR . "plugins" . DIRECTORY_SEPARATOR);
 
     Terminal::init();
 
     define('pocketmine\ANSI', Terminal::hasFormattingCodes());
 
-    if (!file_exists(\pocketmine\DATA)) {
-        mkdir(\pocketmine\DATA, 0777, true);
+    if (!file_exists(DATA)) {
+        mkdir(DATA, 0777, true);
     }
 
     //Logger has a dependency on timezone, so we'll set it to UTC until we can get the actual timezone.
     date_default_timezone_set("UTC");
 
-    $logger = new MainLogger(\pocketmine\DATA . "server.log", \pocketmine\ANSI);
+    $logger = new MainLogger(DATA . "server.log", ANSI);
 
     if (!ini_get("date.timezone")) {
         if (($timezone = detect_system_timezone()) and date_default_timezone_set($timezone)) {
@@ -312,7 +317,7 @@ namespace pocketmine {
 
     if (isset($opts["enable-profiler"])) {
         if (function_exists("profiler_enable")) {
-            \profiler_enable();
+            profiler_enable();
             $logger->notice("Execution is being profiled");
         } else {
             $logger->notice("No profiler found. Please install https://github.com/krakjoe/profiler");
@@ -361,7 +366,7 @@ namespace pocketmine {
             if (function_exists("xdebug_get_function_stack")) {
                 $trace = array_reverse(xdebug_get_function_stack());
             } else {
-                $e = new \Exception();
+                $e = new Exception();
                 $trace = $e->getTrace();
             }
         }
@@ -388,7 +393,7 @@ namespace pocketmine {
 
     function cleanPath($path)
     {
-        return rtrim(str_replace(["\\", ".php", "phar://", rtrim(str_replace(["\\", "phar://"], ["/", ""], \pocketmine\PATH), "/"), rtrim(str_replace(["\\", "phar://"], ["/", ""], \pocketmine\PLUGIN_PATH), "/")], ["/", "", "", "", ""], $path), "/");
+        return rtrim(str_replace(["\\", ".php", "phar://", rtrim(str_replace(["\\", "phar://"], ["/", ""], PATH), "/"), rtrim(str_replace(["\\", "phar://"], ["/", ""], PLUGIN_PATH), "/")], ["/", "", "", "", ""], $path), "/");
     }
 
     $errors = 0;
@@ -449,8 +454,8 @@ namespace pocketmine {
         exit(1); //Exit with error
     }
 
-    if (file_exists(\pocketmine\PATH . ".git/refs/heads/master")) { //Found Git information!
-        define('pocketmine\GIT_COMMIT', strtolower(trim(file_get_contents(\pocketmine\PATH . ".git/refs/heads/master"))));
+    if (file_exists(PATH . ".git/refs/heads/master")) { //Found Git information!
+        define('pocketmine\GIT_COMMIT', strtolower(trim(file_get_contents(PATH . ".git/refs/heads/master"))));
     } else { //Unknown :(
         define('pocketmine\GIT_COMMIT', str_repeat("00", 20));
     }
@@ -460,17 +465,17 @@ namespace pocketmine {
     @ini_set("opcache.mmap_base", bin2hex(Utils::getRandomBytes(8, false))); //Fix OPCache address errors
 
     $lang = "unknown";
-    if (!file_exists(\pocketmine\DATA . "server.properties") and !isset($opts["no-wizard"])) {
+    if (!file_exists(DATA . "server.properties") and !isset($opts["no-wizard"])) {
         $inst = new Installer();
         $lang = $inst->getDefaultLang();
     }
     ThreadManager::init();
-    $server = new Server($autoloader, $logger, \pocketmine\PATH, \pocketmine\DATA, \pocketmine\PLUGIN_PATH, $lang);
+    $server = new Server($autoloader, $logger, PATH, DATA, PLUGIN_PATH, $lang);
 
     $logger->info("Stopping Glowstone");
 
     foreach (ThreadManager::getInstance()->getAll() as $id => $thread) {
-        $logger->debug("Stopping " . (new \ReflectionClass($thread))->getShortName() . " thread");
+        $logger->debug("Stopping " . (new ReflectionClass($thread))->getShortName() . " thread");
         $thread->quit();
     }
 
@@ -481,7 +486,5 @@ namespace pocketmine {
     $logger->join();
 
     echo "Server stopped." . Terminal::$FORMAT_RESET . "\n";
-
     exit(0);
-
 }

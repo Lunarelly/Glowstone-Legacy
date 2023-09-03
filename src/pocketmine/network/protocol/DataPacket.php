@@ -20,14 +20,11 @@
 
 namespace pocketmine\network\protocol;
 
-#include <rules/DataPacket.h>
-
 use pocketmine\utils\BinaryStream;
 use pocketmine\utils\Utils;
 
 abstract class DataPacket extends BinaryStream
 {
-
     const NETWORK_ID = 0;
 
     public $isEncoded = false;
@@ -48,6 +45,11 @@ abstract class DataPacket extends BinaryStream
         $this->offset = 0;
     }
 
+    public function getChannel()
+    {
+        return $this->channel;
+    }
+
     /**
      * This adds extra overhead on the network, so its usage is now discouraged. It was a test for the viability of this.
      */
@@ -55,11 +57,6 @@ abstract class DataPacket extends BinaryStream
     {
         $this->channel = (int)$channel;
         return $this;
-    }
-
-    public function getChannel()
-    {
-        return $this->channel;
     }
 
     public function clean()
@@ -82,7 +79,6 @@ abstract class DataPacket extends BinaryStream
                 $data[$k] = $v;
             }
         }
-
         return $data;
     }
 }

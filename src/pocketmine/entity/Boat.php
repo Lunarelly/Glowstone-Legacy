@@ -29,6 +29,7 @@ use pocketmine\nbt\tag\IntTag;
 use pocketmine\network\protocol\AddEntityPacket;
 use pocketmine\network\protocol\EntityEventPacket;
 use pocketmine\Player;
+use ReflectionClass;
 
 class Boat extends Vehicle
 {
@@ -141,7 +142,7 @@ class Boat extends Vehicle
 
     public function getSaveId()
     {
-        $class = new \ReflectionClass(static::class);
+        $class = new ReflectionClass(static::class);
         return $class->getShortName();
     }
 }

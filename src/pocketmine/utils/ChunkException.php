@@ -20,7 +20,9 @@
 
 namespace pocketmine\utils;
 
-class ChunkException extends \RuntimeException
+use RuntimeException;
+
+class ChunkException extends RuntimeException
 {
 
 }

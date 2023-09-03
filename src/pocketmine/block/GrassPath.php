@@ -48,18 +48,6 @@ class GrassPath extends Transparent
         return Tool::TYPE_SHOVEL;
     }
 
-    protected function recalculateBoundingBox()
-    {
-        return new AxisAlignedBB(
-            $this->x,
-            $this->y,
-            $this->z,
-            $this->x + 1,
-            $this->y + 0.9375,
-            $this->z + 1
-        );
-    }
-
     public function onUpdate($type)
     {
         if ($type == Level::BLOCK_UPDATE_NORMAL) {
@@ -88,5 +76,17 @@ class GrassPath extends Transparent
                 [Item::DIRT, 0, 1],
             ];
         }
+    }
+
+    protected function recalculateBoundingBox()
+    {
+        return new AxisAlignedBB(
+            $this->x,
+            $this->y,
+            $this->z,
+            $this->x + 1,
+            $this->y + 0.9375,
+            $this->z + 1
+        );
     }
 }

@@ -57,12 +57,6 @@ class TallCacti extends Populator
         }
     }
 
-    private function canTallCactiStay($x, $y, $z)
-    {
-        $b = $this->level->getBlockIdAt($x, $y, $z);
-        return ($b === Block::AIR) and $this->level->getBlockIdAt($x, $y - 1, $z) === Block::CACTUS;
-    }
-
     private function getHighestWorkableBlock($x, $z)
     {
         for ($y = 127; $y >= 0; --$y) {
@@ -73,5 +67,11 @@ class TallCacti extends Populator
         }
 
         return $y === 0 ? -1 : ++$y;
+    }
+
+    private function canTallCactiStay($x, $y, $z)
+    {
+        $b = $this->level->getBlockIdAt($x, $y, $z);
+        return ($b === Block::AIR) and $this->level->getBlockIdAt($x, $y - 1, $z) === Block::CACTUS;
     }
 }

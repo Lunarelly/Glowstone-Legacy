@@ -40,17 +40,6 @@ class Bat extends FlyingAnimal
     public $flySpeed = 0.8;
     public $switchDirectionTicks = 100;
 
-    public function getName(): string
-    {
-        return "Bat";
-    }
-
-    public function initEntity()
-    {
-        $this->setMaxHealth(6);
-        parent::initEntity();
-    }
-
     public function __construct(FullChunk $chunk, CompoundTag $nbt)
     {
         if (!isset($nbt->isResting)) {
@@ -64,6 +53,17 @@ class Bat extends FlyingAnimal
     public function isResting(): int
     {
         return (int)$this->namedtag["isResting"];
+    }
+
+    public function getName(): string
+    {
+        return "Bat";
+    }
+
+    public function initEntity()
+    {
+        $this->setMaxHealth(6);
+        parent::initEntity();
     }
 
     public function setResting(bool $resting)

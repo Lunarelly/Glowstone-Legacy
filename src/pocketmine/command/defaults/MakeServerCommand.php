@@ -18,7 +18,7 @@ class MakeServerCommand extends VanillaCommand
     {
         parent::__construct(
             $name,
-            "Creates a Glowstone Phar",
+            "Creates a PocketMine Phar",
             "/makeserver (nogz)",
             ["ms"]
         );
@@ -44,7 +44,7 @@ class MakeServerCommand extends VanillaCommand
             "api" => $server->getApiVersion(),
             "minecraft" => $server->getVersion(),
             "protocol" => Info::CURRENT_PROTOCOL,
-            "creator" => "Glowstone MakeServer command",
+            "creator" => "Glowstone MakeServer Command",
             "creationDate" => time()
         ]);
         $phar->setStub('<?php define("pocketmine\\\\PATH", "phar://". __FILE__ ."/"); require_once("phar://". __FILE__ ."/src/pocketmine/PocketMine.php");  __HALT_COMPILER();');

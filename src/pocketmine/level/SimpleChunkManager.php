@@ -25,6 +25,7 @@ namespace pocketmine\level;
 use pocketmine\block\Block;
 use pocketmine\level\format\FullChunk;
 use pocketmine\math\Vector3;
+use SplQueue;
 
 class SimpleChunkManager implements ChunkManager
 {
@@ -47,23 +48,6 @@ class SimpleChunkManager implements ChunkManager
     }
 
     /**
-     * Gets the raw block id.
-     *
-     * @param int $x
-     * @param int $y
-     * @param int $z
-     *
-     * @return int 0-255
-     */
-    public function getBlockIdAt(int $x, int $y, int $z): int
-    {
-        if ($chunk = $this->getChunk($x >> 4, $z >> 4)) {
-            return $chunk->getBlockId($x & 0xf, $y & 0x7f, $z & 0xf);
-        }
-        return 0;
-    }
-
-    /**
      * Sets the raw block id.
      *
      * @param int $x
@@ -76,6 +60,17 @@ class SimpleChunkManager implements ChunkManager
         if ($chunk = $this->getChunk($x >> 4, $z >> 4)) {
             $chunk->setBlockId($x & 0xf, $y & 0x7f, $z & 0xf, $id);
         }
+    }
+
+    /**
+     * @param int $chunkX
+     * @param int $chunkZ
+     *
+     * @return FullChunk|null
+     */
+    public function getChunk(int $chunkX, int $chunkZ)
+    {
+        return isset($this->chunks[$index = Level::chunkHash($chunkX, $chunkZ)]) ? $this->chunks[$index] : null;
     }
 
     /**
@@ -111,38 +106,6 @@ class SimpleChunkManager implements ChunkManager
     }
 
     /**
-     * Gets the raw block light level
-     *
-     * @param int $x
-     * @param int $y
-     * @param int $z
-     *
-     * @return int 0-15
-     */
-    public function getBlockLightAt($x, $y, $z)
-    {
-        if ($chunk = $this->getChunk($x >> 4, $z >> 4)) {
-            return $chunk->getBlockLight($x & 0x0f, $y & 0x7f, $z & 0x0f);
-        }
-        return 0;
-    }
-
-    /**
-     * Sets the raw block light level.
-     *
-     * @param int $x
-     * @param int $y
-     * @param int $z
-     * @param int $level 0-15
-     */
-    public function setBlockLightAt($x, $y, $z, $level)
-    {
-        if ($chunk = $this->getChunk($x >> 4, $z >> 4)) {
-            $chunk->setBlockLight($x & 0x0f, $y & 0x7f, $z & 0x0f, $level & 0x0f);
-        }
-    }
-
-    /**
      * Updates the light around the block
      *
      * @param $x
@@ -151,8 +114,8 @@ class SimpleChunkManager implements ChunkManager
      */
     public function updateBlockLight($x, $y, $z)
     {
-        $lightPropagationQueue = new \SplQueue();
-        $lightRemovalQueue = new \SplQueue();
+        $lightPropagationQueue = new SplQueue();
+        $lightRemovalQueue = new SplQueue();
         $visited = [];
         $removalVisited = [];
 
@@ -202,7 +165,56 @@ class SimpleChunkManager implements ChunkManager
         }
     }
 
-    private function computeRemoveBlockLight($x, $y, $z, $currentLight, \SplQueue $queue, \SplQueue $spreadQueue, array &$visited, array &$spreadVisited)
+    /**
+     * Gets the raw block light level
+     *
+     * @param int $x
+     * @param int $y
+     * @param int $z
+     *
+     * @return int 0-15
+     */
+    public function getBlockLightAt($x, $y, $z)
+    {
+        if ($chunk = $this->getChunk($x >> 4, $z >> 4)) {
+            return $chunk->getBlockLight($x & 0x0f, $y & 0x7f, $z & 0x0f);
+        }
+        return 0;
+    }
+
+    /**
+     * Gets the raw block id.
+     *
+     * @param int $x
+     * @param int $y
+     * @param int $z
+     *
+     * @return int 0-255
+     */
+    public function getBlockIdAt(int $x, int $y, int $z): int
+    {
+        if ($chunk = $this->getChunk($x >> 4, $z >> 4)) {
+            return $chunk->getBlockId($x & 0xf, $y & 0x7f, $z & 0xf);
+        }
+        return 0;
+    }
+
+    /**
+     * Sets the raw block light level.
+     *
+     * @param int $x
+     * @param int $y
+     * @param int $z
+     * @param int $level 0-15
+     */
+    public function setBlockLightAt($x, $y, $z, $level)
+    {
+        if ($chunk = $this->getChunk($x >> 4, $z >> 4)) {
+            $chunk->setBlockLight($x & 0x0f, $y & 0x7f, $z & 0x0f, $level & 0x0f);
+        }
+    }
+
+    private function computeRemoveBlockLight($x, $y, $z, $currentLight, SplQueue $queue, SplQueue $spreadQueue, array &$visited, array &$spreadVisited)
     {
         $current = $this->getBlockLightAt($x, $y, $z);
 
@@ -223,7 +235,7 @@ class SimpleChunkManager implements ChunkManager
         }
     }
 
-    private function computeSpreadBlockLight($x, $y, $z, $currentLight, \SplQueue $queue, array &$visited)
+    private function computeSpreadBlockLight($x, $y, $z, $currentLight, SplQueue $queue, array &$visited)
     {
         $current = $this->getBlockLightAt($x, $y, $z);
 
@@ -237,17 +249,6 @@ class SimpleChunkManager implements ChunkManager
                 }
             }
         }
-    }
-
-    /**
-     * @param int $chunkX
-     * @param int $chunkZ
-     *
-     * @return FullChunk|null
-     */
-    public function getChunk(int $chunkX, int $chunkZ)
-    {
-        return isset($this->chunks[$index = Level::chunkHash($chunkX, $chunkZ)]) ? $this->chunks[$index] : null;
     }
 
     /**

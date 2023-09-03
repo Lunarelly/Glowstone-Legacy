@@ -18,7 +18,7 @@
  *
  */
 
-abstract class ThreadedLogger extends \Thread implements Logger
+abstract class ThreadedLogger extends Thread implements Logger
 {
 
 }

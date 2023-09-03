@@ -49,12 +49,6 @@ class Rabbit extends Animal
 
     public $dropExp = [1, 3];
 
-    public function initEntity()
-    {
-        $this->setMaxHealth(3);
-        parent::initEntity();
-    }
-
     public function __construct(FullChunk $chunk, CompoundTag $nbt)
     {
         if (!isset($nbt->RabbitType)) {
@@ -71,14 +65,20 @@ class Rabbit extends Animal
         return $arr[mt_rand(0, count($arr) - 1)];
     }
 
-    public function setRabbitType(int $type)
-    {
-        $this->namedtag->RabbitType = new ByteTag("RabbitType", $type);
-    }
-
     public function getRabbitType(): int
     {
         return (int)$this->namedtag["RabbitType"];
+    }
+
+    public function initEntity()
+    {
+        $this->setMaxHealth(3);
+        parent::initEntity();
+    }
+
+    public function setRabbitType(int $type)
+    {
+        $this->namedtag->RabbitType = new ByteTag("RabbitType", $type);
     }
 
     public function getName(): string

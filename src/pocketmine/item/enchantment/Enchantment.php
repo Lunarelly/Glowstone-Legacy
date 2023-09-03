@@ -66,6 +66,7 @@ use pocketmine\item\WoodenHoe;
 use pocketmine\item\WoodenPickaxe;
 use pocketmine\item\WoodenShovel;
 use pocketmine\item\WoodenSword;
+use SplFixedArray;
 
 class Enchantment
 {
@@ -135,10 +136,25 @@ class Enchantment
 
     /** @var Enchantment[] */
     protected static $enchantments;
+    private $id;
+    private $level = 1;
+    private $name;
+    private $rarity;
+    private $activationType;
+    private $slot;
+
+    private function __construct($id, $name, $rarity, $activationType, $slot)
+    {
+        $this->id = (int)$id;
+        $this->name = (string)$name;
+        $this->rarity = (int)$rarity;
+        $this->activationType = (int)$activationType;
+        $this->slot = (int)$slot;
+    }
 
     public static function init()
     {
-        self::$enchantments = new \SplFixedArray(256);
+        self::$enchantments = new SplFixedArray(256);
 
         self::$enchantments[self::TYPE_ARMOR_PROTECTION] = new Enchantment(self::TYPE_ARMOR_PROTECTION, "%enchantment.protect.all", self::RARITY_COMMON, self::ACTIVATION_EQUIP, self::SLOT_ARMOR);
         self::$enchantments[self::TYPE_ARMOR_FIRE_PROTECTION] = new Enchantment(self::TYPE_ARMOR_FIRE_PROTECTION, "%enchantment.protect.fire", self::RARITY_UNCOMMON, self::ACTIVATION_EQUIP, self::SLOT_ARMOR);
@@ -170,6 +186,14 @@ class Enchantment
 
     }
 
+    public static function getEffectByName($name)
+    {
+        if (defined(Enchantment::class . "::TYPE_" . strtoupper($name))) {
+            return self::getEnchantment(constant(Enchantment::class . "::TYPE_" . strtoupper($name)));
+        }
+        return null;
+    }
+
     /**
      * @param int $id
      * @return $this
@@ -180,14 +204,6 @@ class Enchantment
             return clone self::$enchantments[(int)$id];
         }
         return new Enchantment(self::TYPE_INVALID, "unknown", 0, 0, 0);
-    }
-
-    public static function getEffectByName($name)
-    {
-        if (defined(Enchantment::class . "::TYPE_" . strtoupper($name))) {
-            return self::getEnchantment(constant(Enchantment::class . "::TYPE_" . strtoupper($name)));
-        }
-        return null;
     }
 
     public static function getEnchantAbility(Item $item)
@@ -216,6 +232,11 @@ class Enchantment
         }
 
         return 0;
+    }
+
+    public function getId()
+    {
+        return $this->id;
     }
 
     public static function getEnchantWeight(int $enchantmentId)
@@ -311,40 +332,19 @@ class Enchantment
         return 999;
     }
 
-    private $id;
-    private $level = 1;
-    private $name;
-    private $rarity;
-    private $activationType;
-    private $slot;
-
-    private function __construct($id, $name, $rarity, $activationType, $slot)
+    public static function generateName()
     {
-        $this->id = (int)$id;
-        $this->name = (string)$name;
-        $this->rarity = (int)$rarity;
-        $this->activationType = (int)$activationType;
-        $this->slot = (int)$slot;
-    }
-
-    public function getId()
-    {
-        return $this->id;
+        $count = mt_rand(3, 6);
+        $set = [];
+        while (count($set) < $count) {
+            $set[] = self::$words[mt_rand(0, count(self::$words) - 1)];
+        }
+        return implode(" ", $set);
     }
 
     public function getName(): string
     {
         return $this->name;
-    }
-
-    public function getRarity()
-    {
-        return $this->rarity;
-    }
-
-    public function getActivationType()
-    {
-        return $this->activationType;
     }
 
     public function getSlot()
@@ -355,6 +355,14 @@ class Enchantment
     public function hasSlot($slot)
     {
         return ($this->slot & $slot) > 0;
+    }
+
+    public function equals(Enchantment $ent)
+    {
+        if ($ent->getId() == $this->getId() and $ent->getLevel() == $this->getLevel() and $ent->getActivationType() == $this->getActivationType() and $ent->getRarity() == $this->getRarity()) {
+            return true;
+        }
+        return false;
     }
 
     public function getLevel()
@@ -369,21 +377,13 @@ class Enchantment
         return $this;
     }
 
-    public function equals(Enchantment $ent)
+    public function getActivationType()
     {
-        if ($ent->getId() == $this->getId() and $ent->getLevel() == $this->getLevel() and $ent->getActivationType() == $this->getActivationType() and $ent->getRarity() == $this->getRarity()) {
-            return true;
-        }
-        return false;
+        return $this->activationType;
     }
 
-    public static function generateName()
+    public function getRarity()
     {
-        $count = mt_rand(3, 6);
-        $set = [];
-        while (count($set) < $count) {
-            $set[] = self::$words[mt_rand(0, count(self::$words) - 1)];
-        }
-        return implode(" ", $set);
+        return $this->rarity;
     }
 }

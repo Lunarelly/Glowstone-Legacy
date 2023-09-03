@@ -114,20 +114,9 @@ abstract class BaseFullChunk implements FullChunk
         $this->NBTentities = $entities;
     }
 
-    protected function checkOldBiomes($data)
+    public static function fromFastBinary($data, LevelProvider $provider = null)
     {
-        if (strlen($data) !== 256) {
-            return;
-        }
-
-        for ($x = 0; $x < 16; ++$x) {
-            for ($z = 0; $z < 16; ++$z) {
-                $biome = Biome::getBiome(ord($data[($z << 4) + $x]));
-                $this->setBiomeId($x, $z, $biome->getId());
-                $c = $biome->getColor();
-                $this->setBiomeColor($x, $z, $c >> 16, ($c >> 8) & 0xff, $c & 0xff);
-            }
-        }
+        return static::fromBinary($data, $provider);
     }
 
     public function initChunk()
@@ -190,36 +179,6 @@ abstract class BaseFullChunk implements FullChunk
         }
     }
 
-    public function getX()
-    {
-        return $this->x;
-    }
-
-    public function getZ()
-    {
-        return $this->z;
-    }
-
-    public function setX($x)
-    {
-        $this->x = $x;
-    }
-
-    public function setZ($z)
-    {
-        $this->z = $z;
-    }
-
-    /**
-     * @return LevelProvider
-     *
-     * @deprecated
-     */
-    public function getLevel()
-    {
-        return $this->getProvider();
-    }
-
     /**
      * @return LevelProvider
      */
@@ -233,15 +192,24 @@ abstract class BaseFullChunk implements FullChunk
         $this->provider = $provider;
     }
 
+    /**
+     * @return LevelProvider
+     *
+     * @deprecated
+     */
+    public function getLevel()
+    {
+        return $this->getProvider();
+    }
+
+    public function setChanged($changed = true)
+    {
+        $this->hasChanged = (bool)$changed;
+    }
+
     public function getBiomeId($x, $z)
     {
         return ($this->biomeColors[($z << 4) + $x] & 0xFF000000) >> 24;
-    }
-
-    public function setBiomeId($x, $z, $biomeId)
-    {
-        $this->hasChanged = true;
-        $this->biomeColors[($z << 4) + $x] = ($this->biomeColors[($z << 4) + $x] & 0xFFFFFF) | ($biomeId << 24);
     }
 
     public function getBiomeColor($x, $z)
@@ -251,10 +219,34 @@ abstract class BaseFullChunk implements FullChunk
         return [$color >> 16, ($color >> 8) & 0xFF, $color & 0xFF];
     }
 
-    public function setBiomeColor($x, $z, $R, $G, $B)
+    public function recalculateHeightMap()
     {
-        $this->hasChanged = true;
-        $this->biomeColors[($z << 4) + $x] = ($this->biomeColors[($z << 4) + $x] & 0xFF000000) | (($R & 0xFF) << 16) | (($G & 0xFF) << 8) | ($B & 0xFF);
+        for ($z = 0; $z < 16; ++$z) {
+            for ($x = 0; $x < 16; ++$x) {
+                $this->setHeightMap($x, $z, $this->getHighestBlockAt($x, $z, false));
+            }
+        }
+    }
+
+    public function getHighestBlockAt($x, $z, $cache = true)
+    {
+        if ($cache) {
+            $h = $this->getHeightMap($x, $z);
+
+            if ($h !== 0 and $h !== 127) {
+                return $h;
+            }
+        }
+
+        $column = $this->getBlockIdColumn($x, $z);
+        for ($y = 127; $y >= 0; --$y) {
+            if ($column[$y] !== "\x00") {
+                $this->setHeightMap($x, $z, $y);
+                return $y;
+            }
+        }
+
+        return 0;
     }
 
     public function getHeightMap($x, $z)
@@ -265,15 +257,6 @@ abstract class BaseFullChunk implements FullChunk
     public function setHeightMap($x, $z, $value)
     {
         $this->heightMap[($z << 4) + $x] = $value;
-    }
-
-    public function recalculateHeightMap()
-    {
-        for ($z = 0; $z < 16; ++$z) {
-            for ($x = 0; $x < 16; ++$x) {
-                $this->setHeightMap($x, $z, $this->getHighestBlockAt($x, $z, false));
-            }
-        }
     }
 
     public function getBlockExtraData($x, $y, $z)
@@ -318,27 +301,6 @@ abstract class BaseFullChunk implements FullChunk
         }
     }
 
-    public function getHighestBlockAt($x, $z, $cache = true)
-    {
-        if ($cache) {
-            $h = $this->getHeightMap($x, $z);
-
-            if ($h !== 0 and $h !== 127) {
-                return $h;
-            }
-        }
-
-        $column = $this->getBlockIdColumn($x, $z);
-        for ($y = 127; $y >= 0; --$y) {
-            if ($column[$y] !== "\x00") {
-                $this->setHeightMap($x, $z, $y);
-                return $y;
-            }
-        }
-
-        return 0;
-    }
-
     public function addEntity(Entity $entity)
     {
         $this->entities[$entity->getId()] = $entity;
@@ -376,16 +338,6 @@ abstract class BaseFullChunk implements FullChunk
         }
     }
 
-    public function getEntities()
-    {
-        return $this->entities;
-    }
-
-    public function getTiles()
-    {
-        return $this->tiles;
-    }
-
     public function getBlockExtraDataArray()
     {
         return $this->extraData;
@@ -400,6 +352,26 @@ abstract class BaseFullChunk implements FullChunk
     public function isLoaded()
     {
         return $this->getProvider() === null ? false : $this->getProvider()->isChunkLoaded($this->getX(), $this->getZ());
+    }
+
+    public function getX()
+    {
+        return $this->x;
+    }
+
+    public function setX($x)
+    {
+        $this->x = $x;
+    }
+
+    public function getZ()
+    {
+        return $this->z;
+    }
+
+    public function setZ($z)
+    {
+        $this->z = $z;
     }
 
     public function load($generate = true)
@@ -435,6 +407,16 @@ abstract class BaseFullChunk implements FullChunk
         }
         $this->provider = null;
         return true;
+    }
+
+    public function getEntities()
+    {
+        return $this->entities;
+    }
+
+    public function getTiles()
+    {
+        return $this->tiles;
     }
 
     public function getBlockIdArray()
@@ -481,16 +463,6 @@ abstract class BaseFullChunk implements FullChunk
         return $this->hasChanged;
     }
 
-    public function setChanged($changed = true)
-    {
-        $this->hasChanged = (bool)$changed;
-    }
-
-    public static function fromFastBinary($data, LevelProvider $provider = null)
-    {
-        return static::fromBinary($data, $provider);
-    }
-
     public function toFastBinary()
     {
         return $this->toBinary();
@@ -504,6 +476,34 @@ abstract class BaseFullChunk implements FullChunk
     public function setLightPopulated($value = 1)
     {
 
+    }
+
+    protected function checkOldBiomes($data)
+    {
+        if (strlen($data) !== 256) {
+            return;
+        }
+
+        for ($x = 0; $x < 16; ++$x) {
+            for ($z = 0; $z < 16; ++$z) {
+                $biome = Biome::getBiome(ord($data[($z << 4) + $x]));
+                $this->setBiomeId($x, $z, $biome->getId());
+                $c = $biome->getColor();
+                $this->setBiomeColor($x, $z, $c >> 16, ($c >> 8) & 0xff, $c & 0xff);
+            }
+        }
+    }
+
+    public function setBiomeId($x, $z, $biomeId)
+    {
+        $this->hasChanged = true;
+        $this->biomeColors[($z << 4) + $x] = ($this->biomeColors[($z << 4) + $x] & 0xFFFFFF) | ($biomeId << 24);
+    }
+
+    public function setBiomeColor($x, $z, $R, $G, $B)
+    {
+        $this->hasChanged = true;
+        $this->biomeColors[($z << 4) + $x] = ($this->biomeColors[($z << 4) + $x] & 0xFF000000) | (($R & 0xFF) << 16) | (($G & 0xFF) << 8) | ($B & 0xFF);
     }
 
 }

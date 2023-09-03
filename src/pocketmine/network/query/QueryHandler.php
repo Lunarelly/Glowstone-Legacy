@@ -31,11 +31,10 @@ use pocketmine\utils\Utils;
 
 class QueryHandler
 {
-    private $server, $lastToken, $token, $longData, $shortData, $timeout;
-
     const MAGIC = "\xfe\xfd";
     const HANDSHAKE = 9;
     const STATISTICS = 0;
+    private $server, $lastToken, $token, $longData, $shortData, $timeout;
 
     /**
      * The Query protocol is built on top of the existing Minecraft PE UDP network stack.
@@ -57,23 +56,18 @@ class QueryHandler
         $this->server->getLogger()->info($this->server->getLanguage()->translateString("pocketmine.server.query.running", [$addr, $port]));
     }
 
-    public function regenerateInfo()
-    {
-        $ev = $this->server->getQueryInformation();
-        $this->longData = $ev->getLongQuery();
-        $this->shortData = $ev->getShortQuery();
-        $this->timeout = microtime(true) + $ev->getTimeout();
-    }
-
     public function regenerateToken()
     {
         $this->lastToken = $this->token;
         $this->token = @Utils::getRandomBytes(16, false);
     }
 
-    public static function getTokenString($token, $salt)
+    public function regenerateInfo()
     {
-        return Binary::readInt(substr(hash("sha512", $salt . ":" . $token, true), 7, 4));
+        $ev = $this->server->getQueryInformation();
+        $this->longData = $ev->getLongQuery();
+        $this->shortData = $ev->getShortQuery();
+        $this->timeout = microtime(true) + $ev->getTimeout();
     }
 
     public function handle($address, $port, $packet)
@@ -117,5 +111,10 @@ class QueryHandler
                 $this->server->getNetwork()->sendPacket($address, $port, $reply);
                 break;
         }
+    }
+
+    public static function getTokenString($token, $salt)
+    {
+        return Binary::readInt(substr(hash("sha512", $salt . ":" . $token, true), 7, 4));
     }
 }

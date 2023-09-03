@@ -90,18 +90,6 @@ class Binary
     }
 
     /**
-     * Writes a byte boolean
-     *
-     * @param $b
-     *
-     * @return bool|string
-     */
-    public static function writeBool($b)
-    {
-        return self::writeByte($b === true ? 1 : 0);
-    }
-
-    /**
      * Reads an unsigned/signed byte
      *
      * @param string $c
@@ -111,8 +99,7 @@ class Binary
      */
     public static function readByte($c, $signed = true)
     {
-        $b = ord($c[
-        0]);
+        $b = ord($c[0]);
 
         if ($signed) {
             if (PHP_INT_SIZE === 8) {
@@ -126,6 +113,18 @@ class Binary
     }
 
     /**
+     * Writes a byte boolean
+     *
+     * @param $b
+     *
+     * @return bool|string
+     */
+    public static function writeBool($b)
+    {
+        return self::writeByte($b === true ? 1 : 0);
+    }
+
+    /**
      * Writes an unsigned/signed byte
      *
      * @param $c
@@ -135,18 +134,6 @@ class Binary
     public static function writeByte($c)
     {
         return chr($c);
-    }
-
-    /**
-     * Reads a 16-bit unsigned big-endian number
-     *
-     * @param $str
-     *
-     * @return int
-     */
-    public static function readShort($str)
-    {
-        return unpack("n", $str)[1];
     }
 
     /**
@@ -163,18 +150,6 @@ class Binary
         } else {
             return unpack("n", $str)[1] << 16 >> 16;
         }
-    }
-
-    /**
-     * Writes a 16-bit signed/unsigned big-endian number
-     *
-     * @param $value
-     *
-     * @return string
-     */
-    public static function writeShort($value)
-    {
-        return pack("n", $value);
     }
 
     /**
@@ -280,6 +255,11 @@ class Binary
         return ENDIANNESS === self::BIG_ENDIAN ? strrev(pack("d", $value)) : pack("d", $value);
     }
 
+    public static function readLLong($str)
+    {
+        return self::readLong(strrev($str));
+    }
+
     public static function readLong($x)
     {
         if (PHP_INT_SIZE === 8) {
@@ -299,6 +279,23 @@ class Binary
 
             return $value;
         }
+    }
+
+    /**
+     * Reads a 16-bit unsigned big-endian number
+     *
+     * @param $str
+     *
+     * @return int
+     */
+    public static function readShort($str)
+    {
+        return unpack("n", $str)[1];
+    }
+
+    public static function writeLLong($value)
+    {
+        return strrev(self::writeLong($value));
     }
 
     public static function writeLong($value)
@@ -321,13 +318,15 @@ class Binary
         }
     }
 
-    public static function readLLong($str)
+    /**
+     * Writes a 16-bit signed/unsigned big-endian number
+     *
+     * @param $value
+     *
+     * @return string
+     */
+    public static function writeShort($value)
     {
-        return self::readLong(strrev($str));
-    }
-
-    public static function writeLLong($value)
-    {
-        return strrev(self::writeLong($value));
+        return pack("n", $value);
     }
 }

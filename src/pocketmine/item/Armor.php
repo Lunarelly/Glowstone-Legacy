@@ -83,6 +83,11 @@ abstract class Armor extends Item
         return $tag !== null and $tag->getValue() > 0;
     }
 
+    public function getMaxDurability()
+    {
+        return false;
+    }
+
     public function setCustomColor(Color $color)
     {
         if (($hasTag = $this->hasCompoundTag())) {
@@ -120,11 +125,6 @@ abstract class Armor extends Item
     }
 
     public function getArmorType()
-    {
-        return false;
-    }
-
-    public function getMaxDurability()
     {
         return false;
     }

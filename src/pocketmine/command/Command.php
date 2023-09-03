@@ -32,42 +32,32 @@ use pocketmine\utils\TextFormat;
 
 abstract class Command
 {
+    /** @var TimingsHandler */
+    public $timings;
+    /** @var string */
+    protected $description = "";
+    /** @var string */
+    protected $usageMessage;
     /** @var string */
     private $name;
-
     /** @var string */
     private $nextLabel;
-
     /** @var string */
     private $label;
-
     /**
      * @var string[]
      */
     private $aliases = [];
-
     /**
      * @var string[]
      */
     private $activeAliases = [];
-
     /** @var CommandMap */
     private $commandMap = null;
-
-    /** @var string */
-    protected $description = "";
-
-    /** @var string */
-    protected $usageMessage;
-
     /** @var string */
     private $permission = null;
-
     /** @var string */
     private $permissionMessage = null;
-
-    /** @var TimingsHandler */
-    public $timings;
 
     /**
      * @param string $name
@@ -88,13 +78,43 @@ abstract class Command
     }
 
     /**
-     * @param CommandSender $sender
-     * @param string $commandLabel
-     * @param string[] $args
-     *
-     * @return mixed
+     * @param CommandSender $source
+     * @param string $message
+     * @param bool $sendToSource
      */
-    abstract public function execute(CommandSender $sender, $commandLabel, array $args);
+    public static function broadcastCommandMessage(CommandSender $source, $message, $sendToSource = true)
+    {
+        if ($message instanceof TextContainer) {
+            $m = clone $message;
+            $result = "[" . $source->getName() . ": " . ($source->getServer()->getLanguage()->get($m->getText()) !== $m->getText() ? "%" : "") . $m->getText() . "]";
+
+            $users = $source->getServer()->getPluginManager()->getPermissionSubscriptions(Server::BROADCAST_CHANNEL_ADMINISTRATIVE);
+            $colored = TextFormat::GRAY . TextFormat::ITALIC . $result;
+
+            $m->setText($result);
+            $result = clone $m;
+            $m->setText($colored);
+            $colored = clone $m;
+        } else {
+            $users = $source->getServer()->getPluginManager()->getPermissionSubscriptions(Server::BROADCAST_CHANNEL_ADMINISTRATIVE);
+            $result = new TranslationContainer("chat.type.admin", [$source->getName(), $message]);
+            $colored = new TranslationContainer(TextFormat::GRAY . TextFormat::ITALIC . "%chat.type.admin", [$source->getName(), $message]);
+        }
+
+        if ($sendToSource === true and !($source instanceof ConsoleCommandSender)) {
+            $source->sendMessage($message);
+        }
+
+        foreach ($users as $user) {
+            if ($user instanceof CommandSender) {
+                if ($user instanceof ConsoleCommandSender) {
+                    $user->sendMessage($result);
+                } elseif ($user !== $source) {
+                    $user->sendMessage($colored);
+                }
+            }
+        }
+    }
 
     /**
      * @return string
@@ -103,6 +123,15 @@ abstract class Command
     {
         return $this->name;
     }
+
+    /**
+     * @param CommandSender $sender
+     * @param string $commandLabel
+     * @param string[] $args
+     *
+     * @return mixed
+     */
+    abstract public function execute(CommandSender $sender, $commandLabel, array $args);
 
     /**
      * @return string
@@ -182,6 +211,14 @@ abstract class Command
     }
 
     /**
+     * @return bool
+     */
+    public function isRegistered()
+    {
+        return $this->commandMap !== null;
+    }
+
+    /**
      * Registers the command into a Command map
      *
      * @param CommandMap $commandMap
@@ -204,6 +241,16 @@ abstract class Command
      *
      * @return bool
      */
+    private function allowChangesFrom(CommandMap $commandMap)
+    {
+        return $this->commandMap === null or $this->commandMap === $commandMap;
+    }
+
+    /**
+     * @param CommandMap $commandMap
+     *
+     * @return bool
+     */
     public function unregister(CommandMap $commandMap)
     {
         if ($this->allowChangesFrom($commandMap)) {
@@ -218,53 +265,11 @@ abstract class Command
     }
 
     /**
-     * @param CommandMap $commandMap
-     *
-     * @return bool
-     */
-    private function allowChangesFrom(CommandMap $commandMap)
-    {
-        return $this->commandMap === null or $this->commandMap === $commandMap;
-    }
-
-    /**
-     * @return bool
-     */
-    public function isRegistered()
-    {
-        return $this->commandMap !== null;
-    }
-
-    /**
      * @return string[]
      */
     public function getAliases()
     {
         return $this->activeAliases;
-    }
-
-    /**
-     * @return string
-     */
-    public function getPermissionMessage()
-    {
-        return $this->permissionMessage;
-    }
-
-    /**
-     * @return string
-     */
-    public function getDescription()
-    {
-        return $this->description;
-    }
-
-    /**
-     * @return string
-     */
-    public function getUsage()
-    {
-        return $this->usageMessage;
     }
 
     /**
@@ -279,11 +284,11 @@ abstract class Command
     }
 
     /**
-     * @param string $description
+     * @return string
      */
-    public function setDescription($description)
+    public function getPermissionMessage()
     {
-        $this->description = $description;
+        return $this->permissionMessage;
     }
 
     /**
@@ -295,50 +300,35 @@ abstract class Command
     }
 
     /**
+     * @return string
+     */
+    public function getDescription()
+    {
+        return $this->description;
+    }
+
+    /**
+     * @param string $description
+     */
+    public function setDescription($description)
+    {
+        $this->description = $description;
+    }
+
+    /**
+     * @return string
+     */
+    public function getUsage()
+    {
+        return $this->usageMessage;
+    }
+
+    /**
      * @param string $usage
      */
     public function setUsage($usage)
     {
         $this->usageMessage = $usage;
-    }
-
-    /**
-     * @param CommandSender $source
-     * @param string $message
-     * @param bool $sendToSource
-     */
-    public static function broadcastCommandMessage(CommandSender $source, $message, $sendToSource = true)
-    {
-        if ($message instanceof TextContainer) {
-            $m = clone $message;
-            $result = "[" . $source->getName() . ": " . ($source->getServer()->getLanguage()->get($m->getText()) !== $m->getText() ? "%" : "") . $m->getText() . "]";
-
-            $users = $source->getServer()->getPluginManager()->getPermissionSubscriptions(Server::BROADCAST_CHANNEL_ADMINISTRATIVE);
-            $colored = TextFormat::GRAY . TextFormat::ITALIC . $result;
-
-            $m->setText($result);
-            $result = clone $m;
-            $m->setText($colored);
-            $colored = clone $m;
-        } else {
-            $users = $source->getServer()->getPluginManager()->getPermissionSubscriptions(Server::BROADCAST_CHANNEL_ADMINISTRATIVE);
-            $result = new TranslationContainer("chat.type.admin", [$source->getName(), $message]);
-            $colored = new TranslationContainer(TextFormat::GRAY . TextFormat::ITALIC . "%chat.type.admin", [$source->getName(), $message]);
-        }
-
-        if ($sendToSource === true and !($source instanceof ConsoleCommandSender)) {
-            $source->sendMessage($message);
-        }
-
-        foreach ($users as $user) {
-            if ($user instanceof CommandSender) {
-                if ($user instanceof ConsoleCommandSender) {
-                    $user->sendMessage($result);
-                } elseif ($user !== $source) {
-                    $user->sendMessage($colored);
-                }
-            }
-        }
     }
 
     /**

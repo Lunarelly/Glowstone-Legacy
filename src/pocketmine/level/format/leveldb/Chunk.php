@@ -26,6 +26,7 @@ use pocketmine\nbt\NBT;
 use pocketmine\Player;
 use pocketmine\utils\Binary;
 use pocketmine\utils\BinaryStream;
+use Throwable;
 
 class Chunk extends BaseFullChunk
 {
@@ -64,6 +65,119 @@ class Chunk extends BaseFullChunk
         parent::__construct($level, $chunkX, $chunkZ, $blocks, $data, $skyLight, $blockLight, $biomeColors, $heightMap, $entityData === null ? [] : $entityData, $tileData === null ? [] : $tileData);
     }
 
+    public static function fromFastBinary($data, LevelProvider $provider = null)
+    {
+        return self::fromBinary($data, $provider);
+    }
+
+    /**
+     * @param string $data
+     * @param LevelProvider $provider
+     *
+     * @return Chunk
+     */
+    public static function fromBinary($data, LevelProvider $provider = null)
+    {
+        try {
+            $chunkX = Binary::readLInt(substr($data, 0, 4));
+            $chunkZ = Binary::readLInt(substr($data, 4, 4));
+            $chunkData = substr($data, 8, -1);
+
+            $flags = ord(substr($data, -1));
+
+            $entities = null;
+            $tiles = null;
+            $extraData = [];
+
+            if ($provider instanceof LevelDB) {
+                $nbt = new NBT(NBT::LITTLE_ENDIAN);
+
+                $entityData = $provider->getDatabase()->get(substr($data, 0, 8) . LevelDB::ENTRY_ENTITIES);
+                if ($entityData !== false and strlen($entityData) > 0) {
+                    $nbt->read($entityData, true);
+                    $entities = $nbt->getData();
+                    if (!is_array($entities)) {
+                        $entities = [$entities];
+                    }
+                }
+                $tileData = $provider->getDatabase()->get(substr($data, 0, 8) . LevelDB::ENTRY_TILES);
+                if ($tileData !== false and strlen($tileData) > 0) {
+                    $nbt->read($tileData, true);
+                    $tiles = $nbt->getData();
+                    if (!is_array($tiles)) {
+                        $tiles = [$tiles];
+                    }
+                }
+                $tileData = $provider->getDatabase()->get(substr($data, 0, 8) . LevelDB::ENTRY_EXTRA_DATA);
+                if ($tileData !== false and strlen($tileData) > 0) {
+                    $stream = new BinaryStream($tileData);
+                    $count = $stream->getInt();
+                    for ($i = 0; $i < $count; ++$i) {
+                        $key = $stream->getInt();
+                        $value = $stream->getShort(false);
+                        $extraData[$key] = $value;
+                    }
+                }
+            }
+
+            $chunk = new Chunk($provider instanceof LevelProvider ? $provider : LevelDB::class, $chunkX, $chunkZ, $chunkData, $entities, $tiles);
+            if ($flags & 0x01) {
+                $chunk->setGenerated();
+            }
+            if ($flags & 0x02) {
+                $chunk->setPopulated();
+            }
+            if ($flags & 0x04) {
+                $chunk->setLightPopulated();
+            }
+            return $chunk;
+        } catch (Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
+     * @param int $value
+     */
+    public function setGenerated($value = 1)
+    {
+        $this->isGenerated = (bool)$value;
+    }
+
+    /**
+     * @param int $value
+     */
+    public function setPopulated($value = 1)
+    {
+        $this->isPopulated = (bool)$value;
+    }
+
+    /**
+     * @param int $value
+     */
+    public function setLightPopulated($value = 1)
+    {
+        $this->isLightPopulated = (bool)$value;
+    }
+
+    /**
+     * @param int $chunkX
+     * @param int $chunkZ
+     * @param LevelProvider $provider
+     *
+     * @return Chunk
+     */
+    public static function getEmptyChunk($chunkX, $chunkZ, LevelProvider $provider = null)
+    {
+        try {
+            $chunk = new Chunk($provider instanceof LevelProvider ? $provider : LevelDB::class, $chunkX, $chunkZ, str_repeat("\x00", self::DATA_LENGTH));
+            $chunk->skyLight = str_repeat("\xff", 16384);
+            return $chunk;
+        } catch (Throwable $e) {
+            return null;
+        }
+    }
+
     public function getBlockId($x, $y, $z)
     {
         return ord($this->blocks[($x << 11) | ($z << 7) | $y]);
@@ -97,6 +211,13 @@ class Chunk extends BaseFullChunk
         $this->hasChanged = true;
     }
 
+    public function getBlock($x, $y, $z, &$blockId, &$meta = null)
+    {
+        $full = $this->getFullBlock($x, $y, $z);
+        $blockId = $full >> 4;
+        $meta = $full & 0x0f;
+    }
+
     public function getFullBlock($x, $y, $z)
     {
         $i = ($x << 11) | ($z << 7) | $y;
@@ -105,13 +226,6 @@ class Chunk extends BaseFullChunk
         } else {
             return (ord($this->blocks[$i]) << 4) | (ord($this->data[$i >> 1]) >> 4);
         }
-    }
-
-    public function getBlock($x, $y, $z, &$blockId, &$meta = null)
-    {
-        $full = $this->getFullBlock($x, $y, $z);
-        $blockId = $full >> 4;
-        $meta = $full & 0x0f;
     }
 
     public function setBlock($x, $y, $z, $blockId = null, $meta = null)
@@ -215,125 +329,6 @@ class Chunk extends BaseFullChunk
         return substr($this->blockLight, ($x << 10) + ($z << 6), 64);
     }
 
-    /**
-     * @return bool
-     */
-    public function isLightPopulated()
-    {
-        return $this->isLightPopulated;
-    }
-
-    /**
-     * @param int $value
-     */
-    public function setLightPopulated($value = 1)
-    {
-        $this->isLightPopulated = (bool)$value;
-    }
-
-    /**
-     * @return bool
-     */
-    public function isPopulated()
-    {
-        return $this->isPopulated;
-    }
-
-    /**
-     * @param int $value
-     */
-    public function setPopulated($value = 1)
-    {
-        $this->isPopulated = (bool)$value;
-    }
-
-    /**
-     * @return bool
-     */
-    public function isGenerated()
-    {
-        return $this->isGenerated;
-    }
-
-    /**
-     * @param int $value
-     */
-    public function setGenerated($value = 1)
-    {
-        $this->isGenerated = (bool)$value;
-    }
-
-    public static function fromFastBinary($data, LevelProvider $provider = null)
-    {
-        return self::fromBinary($data, $provider);
-    }
-
-    /**
-     * @param string $data
-     * @param LevelProvider $provider
-     *
-     * @return Chunk
-     */
-    public static function fromBinary($data, LevelProvider $provider = null)
-    {
-        try {
-            $chunkX = Binary::readLInt(substr($data, 0, 4));
-            $chunkZ = Binary::readLInt(substr($data, 4, 4));
-            $chunkData = substr($data, 8, -1);
-
-            $flags = ord(substr($data, -1));
-
-            $entities = null;
-            $tiles = null;
-            $extraData = [];
-
-            if ($provider instanceof LevelDB) {
-                $nbt = new NBT(NBT::LITTLE_ENDIAN);
-
-                $entityData = $provider->getDatabase()->get(substr($data, 0, 8) . LevelDB::ENTRY_ENTITIES);
-                if ($entityData !== false and strlen($entityData) > 0) {
-                    $nbt->read($entityData, true);
-                    $entities = $nbt->getData();
-                    if (!is_array($entities)) {
-                        $entities = [$entities];
-                    }
-                }
-                $tileData = $provider->getDatabase()->get(substr($data, 0, 8) . LevelDB::ENTRY_TILES);
-                if ($tileData !== false and strlen($tileData) > 0) {
-                    $nbt->read($tileData, true);
-                    $tiles = $nbt->getData();
-                    if (!is_array($tiles)) {
-                        $tiles = [$tiles];
-                    }
-                }
-                $tileData = $provider->getDatabase()->get(substr($data, 0, 8) . LevelDB::ENTRY_EXTRA_DATA);
-                if ($tileData !== false and strlen($tileData) > 0) {
-                    $stream = new BinaryStream($tileData);
-                    $count = $stream->getInt();
-                    for ($i = 0; $i < $count; ++$i) {
-                        $key = $stream->getInt();
-                        $value = $stream->getShort(false);
-                        $extraData[$key] = $value;
-                    }
-                }
-            }
-
-            $chunk = new Chunk($provider instanceof LevelProvider ? $provider : LevelDB::class, $chunkX, $chunkZ, $chunkData, $entities, $tiles);
-            if ($flags & 0x01) {
-                $chunk->setGenerated();
-            }
-            if ($flags & 0x02) {
-                $chunk->setPopulated();
-            }
-            if ($flags & 0x04) {
-                $chunk->setLightPopulated();
-            }
-            return $chunk;
-        } catch (\Throwable $e) {
-            return null;
-        }
-    }
-
     public function toFastBinary()
     {
         return $this->toBinary(false);
@@ -408,20 +403,26 @@ class Chunk extends BaseFullChunk
     }
 
     /**
-     * @param int $chunkX
-     * @param int $chunkZ
-     * @param LevelProvider $provider
-     *
-     * @return Chunk
+     * @return bool
      */
-    public static function getEmptyChunk($chunkX, $chunkZ, LevelProvider $provider = null)
+    public function isLightPopulated()
     {
-        try {
-            $chunk = new Chunk($provider instanceof LevelProvider ? $provider : LevelDB::class, $chunkX, $chunkZ, str_repeat("\x00", self::DATA_LENGTH));
-            $chunk->skyLight = str_repeat("\xff", 16384);
-            return $chunk;
-        } catch (\Throwable $e) {
-            return null;
-        }
+        return $this->isLightPopulated;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isPopulated()
+    {
+        return $this->isPopulated;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isGenerated()
+    {
+        return $this->isGenerated;
     }
 }

@@ -26,16 +26,14 @@ use pocketmine\math\Vector3;
 abstract class FlyingAnimal extends Creature implements Ageable
 {
 
-    protected $gravity = 0;
-    protected $drag = 0.02;
-
     /** @var Vector3 */
     public $flyDirection = null;
     public $flySpeed = 0.5;
     public $highestY = 128;
-
-    private $switchDirectionTicker = 0;
     public $switchDirectionTicks = 300;
+    protected $gravity = 0;
+    protected $drag = 0.02;
+    private $switchDirectionTicker = 0;
 
     public function onUpdate($currentTick)
     {

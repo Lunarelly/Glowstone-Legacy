@@ -58,9 +58,30 @@ class Weather
         $this->temporalVector = new Vector3(0, 0, 0);
     }
 
-    public function canCalculate(): bool
+    public static function getWeatherFromString($weather)
     {
-        return $this->canCalculate;
+        if (is_int($weather)) {
+            if ($weather <= 3) {
+                return $weather;
+            }
+            return self::SUNNY;
+        }
+        switch (strtolower($weather)) {
+            case "clear":
+            case "sunny":
+            case "fine":
+                return self::SUNNY;
+            case "rain":
+            case "rainy":
+                return self::RAINY;
+            case "thunder":
+                return self::THUNDER;
+            case "rain_thunder":
+            case "rainy_thunder":
+                return self::RAINY_THUNDER;
+            default:
+                return self::SUNNY;
+        }
     }
 
     public function setCanCalculate(bool $canCalc)
@@ -77,7 +98,7 @@ class Weather
                 //0晴天1下雨2雷雨3阴天雷
                 if ($this->weatherNow == self::SUNNY) {
                     $weather = $this->randomWeatherData[array_rand($this->randomWeatherData)];
-                    $duration = mt_rand(min($this->level->getServer()->weatherRandomDurationMin, $this->level->getServer()->weatherRandomDurationMax), max($this->level->getServer()->weatherRandomDurationMin, $this->level->getServer()->weatherRandomDurationMax));;
+                    $duration = mt_rand(min($this->level->getServer()->weatherRandomDurationMin, $this->level->getServer()->weatherRandomDurationMax), max($this->level->getServer()->weatherRandomDurationMin, $this->level->getServer()->weatherRandomDurationMax));
                     $this->level->getServer()->getPluginManager()->callEvent($ev = new WeatherChangeEvent($this->level, $weather, $duration));
                     if (!$ev->isCancelled()) {
                         $this->weatherNow = $ev->getWeather();
@@ -121,11 +142,58 @@ class Weather
         $this->lastUpdate = $currentTick;
     }
 
+    public function canCalculate(): bool
+    {
+        return $this->canCalculate;
+    }
+
+    public function getWeather(): int
+    {
+        return $this->weatherNow;
+    }
+
+    public function changeWeather(int $wea, int $strength1, int $strength2)
+    {
+        $pk1 = new LevelEventPacket();
+        $pk1->evid = LevelEventPacket::EVENT_STOP_RAIN;
+        $pk1->data = $this->strength1;
+        $pk2 = new LevelEventPacket();
+        $pk2->evid = LevelEventPacket::EVENT_STOP_THUNDER;
+        $pk2->data = $this->strength2;
+        foreach ($this->level->getPlayers() as $p) {
+            if ($p->weatherData[0] != $wea) {
+                $p->dataPacket($pk1);
+                $p->dataPacket($pk2);
+                if ($wea == 1) {
+                    $pk = new LevelEventPacket();
+                    $pk->evid = LevelEventPacket::EVENT_START_RAIN;
+                    $pk->data = $strength1;
+                    $p->dataPacket($pk);
+                } elseif ($wea == 2) {
+                    $pk = new LevelEventPacket();
+                    $pk->evid = LevelEventPacket::EVENT_START_RAIN;
+                    $pk->data = $strength1;
+                    $p->dataPacket($pk);
+                    $pk = new LevelEventPacket();
+                    $pk->evid = LevelEventPacket::EVENT_START_THUNDER;
+                    $pk->data = $strength2;
+                    $p->dataPacket($pk);
+                } elseif ($wea == 3) {
+                    $pk = new LevelEventPacket();
+                    $pk->evid = LevelEventPacket::EVENT_START_THUNDER;
+                    $pk->data = $strength2;
+                    $p->dataPacket($pk);
+                }
+                $p->weatherData = [$wea, $strength1, $strength2];
+            }
+        }
+    }
+
     public function setWeather(int $wea, int $duration = 12000)
     {
         $this->level->getServer()->getPluginManager()->callEvent($ev = new WeatherChangeEvent($this->level, $wea, $duration));
         if (!$ev->isCancelled()) {
-            $this->weatherNow = $ev->getWeather();;
+            $this->weatherNow = $ev->getWeather();
             $this->strength1 = mt_rand(90000, 110000);
             $this->strength2 = mt_rand(30000, 40000);
             $this->duration = $ev->getDuration();
@@ -141,37 +209,6 @@ class Weather
     public function setRandomWeatherData(array $randomWeatherData)
     {
         $this->randomWeatherData = $randomWeatherData;
-    }
-
-    public function getWeather(): int
-    {
-        return $this->weatherNow;
-    }
-
-    public static function getWeatherFromString($weather)
-    {
-        if (is_int($weather)) {
-            if ($weather <= 3) {
-                return $weather;
-            }
-            return self::SUNNY;
-        }
-        switch (strtolower($weather)) {
-            case "clear":
-            case "sunny":
-            case "fine":
-                return self::SUNNY;
-            case "rain":
-            case "rainy":
-                return self::RAINY;
-            case "thunder":
-                return self::THUNDER;
-            case "rain_thunder":
-            case "rainy_thunder":
-                return self::RAINY_THUNDER;
-            default:
-                return self::SUNNY;
-        }
     }
 
     /**
@@ -229,73 +266,36 @@ class Weather
 
     public function sendWeather(Player $p)
     {
-        $pk1 = new LevelEventPacket;
+        $pk1 = new LevelEventPacket();
         $pk1->evid = LevelEventPacket::EVENT_STOP_RAIN;
         $pk1->data = $this->strength1;
-        $pk2 = new LevelEventPacket;
+        $pk2 = new LevelEventPacket();
         $pk2->evid = LevelEventPacket::EVENT_STOP_THUNDER;
         $pk2->data = $this->strength2;
         if ($p->weatherData[0] != $this->weatherNow) {
             $p->dataPacket($pk1);
             $p->dataPacket($pk2);
             if ($this->weatherNow == 1) {
-                $pk = new LevelEventPacket;
+                $pk = new LevelEventPacket();
                 $pk->evid = LevelEventPacket::EVENT_START_RAIN;
                 $pk->data = $this->strength1;
                 $p->dataPacket($pk);
             } elseif ($this->weatherNow == 2) {
-                $pk = new LevelEventPacket;
+                $pk = new LevelEventPacket();
                 $pk->evid = LevelEventPacket::EVENT_START_RAIN;
                 $pk->data = $this->strength1;
                 $p->dataPacket($pk);
-                $pk = new LevelEventPacket;
+                $pk = new LevelEventPacket();
                 $pk->evid = LevelEventPacket::EVENT_START_THUNDER;
                 $pk->data = $this->strength2;
                 $p->dataPacket($pk);
             } elseif ($this->weatherNow == 3) {
-                $pk = new LevelEventPacket;
+                $pk = new LevelEventPacket();
                 $pk->evid = LevelEventPacket::EVENT_START_THUNDER;
                 $pk->data = $this->strength2;
                 $p->dataPacket($pk);
             }
             $p->weatherData = [$this->weatherNow, $this->strength1, $this->strength2];
-        }
-    }
-
-    public function changeWeather(int $wea, int $strength1, int $strength2)
-    {
-        $pk1 = new LevelEventPacket;
-        $pk1->evid = LevelEventPacket::EVENT_STOP_RAIN;
-        $pk1->data = $this->strength1;
-        $pk2 = new LevelEventPacket;
-        $pk2->evid = LevelEventPacket::EVENT_STOP_THUNDER;
-        $pk2->data = $this->strength2;
-        foreach ($this->level->getPlayers() as $p) {
-            if ($p->weatherData[0] != $wea) {
-                $p->dataPacket($pk1);
-                $p->dataPacket($pk2);
-                if ($wea == 1) {
-                    $pk = new LevelEventPacket;
-                    $pk->evid = LevelEventPacket::EVENT_START_RAIN;
-                    $pk->data = $strength1;
-                    $p->dataPacket($pk);
-                } elseif ($wea == 2) {
-                    $pk = new LevelEventPacket;
-                    $pk->evid = LevelEventPacket::EVENT_START_RAIN;
-                    $pk->data = $strength1;
-                    $p->dataPacket($pk);
-                    $pk = new LevelEventPacket;
-                    $pk->evid = LevelEventPacket::EVENT_START_THUNDER;
-                    $pk->data = $strength2;
-                    $p->dataPacket($pk);
-                } elseif ($wea == 3) {
-                    $pk = new LevelEventPacket;
-                    $pk->evid = LevelEventPacket::EVENT_START_THUNDER;
-                    $pk->data = $strength2;
-                    $p->dataPacket($pk);
-                }
-                $p->weatherData = [$wea, $strength1, $strength2];
-            }
         }
     }
 

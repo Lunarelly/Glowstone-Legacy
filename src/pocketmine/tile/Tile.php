@@ -24,7 +24,9 @@
 
 namespace pocketmine\tile;
 
+use pocketmine\block\Block;
 use pocketmine\event\Timings;
+use pocketmine\event\TimingsHandler;
 use pocketmine\level\format\Chunk;
 use pocketmine\level\format\FullChunk;
 use pocketmine\level\Level;
@@ -33,6 +35,7 @@ use pocketmine\nbt\tag\CompoundTag;
 use pocketmine\nbt\tag\IntTag;
 use pocketmine\nbt\tag\StringTag;
 use pocketmine\utils\ChunkException;
+use ReflectionClass;
 
 abstract class Tile extends Position
 {
@@ -67,12 +70,35 @@ abstract class Tile extends Position
     public $metadata;
     public $closed = false;
     public $namedtag;
+    /** @var TimingsHandler */
+    public $tickTimer;
     protected $lastUpdate;
     protected $server;
     protected $timings;
 
-    /** @var \pocketmine\event\TimingsHandler */
-    public $tickTimer;
+    public function __construct(FullChunk $chunk, CompoundTag $nbt)
+    {
+        if ($chunk === null or $chunk->getProvider() === null) {
+            throw new ChunkException("Invalid garbage Chunk given to Tile");
+        }
+
+        $this->timings = Timings::getTileEntityTimings($this);
+
+        $this->server = $chunk->getProvider()->getLevel()->getServer();
+        $this->chunk = $chunk;
+        $this->setLevel($chunk->getProvider()->getLevel());
+        $this->namedtag = $nbt;
+        $this->name = "";
+        $this->lastUpdate = microtime(true);
+        $this->id = Tile::$tileCount++;
+        $this->x = (int)$this->namedtag["x"];
+        $this->y = (int)$this->namedtag["y"];
+        $this->z = (int)$this->namedtag["z"];
+
+        $this->chunk->addTile($this);
+        $this->getLevel()->addTile($this);
+        $this->tickTimer = Timings::getTileEntityTimings($this);
+    }
 
     /**
      * @param string $type
@@ -99,7 +125,7 @@ abstract class Tile extends Position
      */
     public static function registerTile($className)
     {
-        $class = new \ReflectionClass($className);
+        $class = new ReflectionClass($className);
         if (is_a($className, Tile::class, true) and !$class->isAbstract()) {
             self::$knownTiles[$class->getShortName()] = $className;
             self::$shortNames[$className] = $class->getShortName();
@@ -107,40 +133,6 @@ abstract class Tile extends Position
         }
 
         return false;
-    }
-
-    /**
-     * Returns the short save name
-     *
-     * @return string
-     */
-    public function getSaveId()
-    {
-        return self::$shortNames[static::class];
-    }
-
-    public function __construct(FullChunk $chunk, CompoundTag $nbt)
-    {
-        if ($chunk === null or $chunk->getProvider() === null) {
-            throw new ChunkException("Invalid garbage Chunk given to Tile");
-        }
-
-        $this->timings = Timings::getTileEntityTimings($this);
-
-        $this->server = $chunk->getProvider()->getLevel()->getServer();
-        $this->chunk = $chunk;
-        $this->setLevel($chunk->getProvider()->getLevel());
-        $this->namedtag = $nbt;
-        $this->name = "";
-        $this->lastUpdate = microtime(true);
-        $this->id = Tile::$tileCount++;
-        $this->x = (int)$this->namedtag["x"];
-        $this->y = (int)$this->namedtag["y"];
-        $this->z = (int)$this->namedtag["z"];
-
-        $this->chunk->addTile($this);
-        $this->getLevel()->addTile($this);
-        $this->tickTimer = Timings::getTileEntityTimings($this);
     }
 
     public function getId()
@@ -157,7 +149,17 @@ abstract class Tile extends Position
     }
 
     /**
-     * @return \pocketmine\block\Block
+     * Returns the short save name
+     *
+     * @return string
+     */
+    public function getSaveId()
+    {
+        return self::$shortNames[static::class];
+    }
+
+    /**
+     * @return Block
      */
     public function getBlock()
     {

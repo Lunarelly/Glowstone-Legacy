@@ -36,9 +36,6 @@ use pocketmine\Server;
 class BrewingStand extends Spawnable implements InventoryHolder, Container, Nameable
 {
     const MAX_BREW_TIME = 400;
-    /** @var BrewingInventory */
-    protected $inventory;
-
     public static $ingredients = [
         Item::NETHER_WART => 0,
         Item::GLOWSTONE_DUST => 0,
@@ -58,6 +55,8 @@ class BrewingStand extends Spawnable implements InventoryHolder, Container, Name
 
         Item::GUNPOWDER => 0,
     ];
+    /** @var BrewingInventory */
+    protected $inventory;
 
     public function __construct(FullChunk $chunk, CompoundTag $nbt)
     {
@@ -82,84 +81,12 @@ class BrewingStand extends Spawnable implements InventoryHolder, Container, Name
         }*/
     }
 
-    public function getName(): string
-    {
-        return $this->hasName() ? $this->namedtag->CustomName->getValue() : "Brewing Stand";
-    }
-
-    public function hasName()
-    {
-        return isset($this->namedtag->CustomName);
-    }
-
-    public function setName($str)
-    {
-        if ($str === "") {
-            unset($this->namedtag->CustomName);
-            return;
-        }
-
-        $this->namedtag->CustomName = new StringTag("CustomName", $str);
-    }
-
-    public function close()
-    {
-        if ($this->closed === false) {
-            foreach ($this->getInventory()->getViewers() as $player) {
-                $player->removeWindow($this->getInventory());
-            }
-            parent::close();
-        }
-    }
-
-    public function saveNBT()
-    {
-        $this->namedtag->Items = new ListTag("Items", []);
-        $this->namedtag->Items->setTagType(NBT::TAG_Compound);
-        for ($index = 0; $index < $this->getSize(); ++$index) {
-            $this->setItem($index, $this->inventory->getItem($index));
-        }
-    }
-
     /**
      * @return int
      */
     public function getSize()
     {
         return 4;
-    }
-
-    /**
-     * @param $index
-     *
-     * @return int
-     */
-    protected function getSlotIndex($index)
-    {
-        foreach ($this->namedtag->Items as $i => $slot) {
-            if ($slot["Slot"] === $index) {
-                return $i;
-            }
-        }
-
-        return -1;
-    }
-
-    /**
-     * This method should not be used by plugins, use the Inventory
-     *
-     * @param int $index
-     *
-     * @return Item
-     */
-    public function getItem($index)
-    {
-        $i = $this->getSlotIndex($index);
-        if ($i < 0) {
-            return Item::get(Item::AIR, 0, 0);
-        } else {
-            return NBT::getItemHelper($this->namedtag->Items[$i]);
-        }
     }
 
     /**
@@ -195,21 +122,74 @@ class BrewingStand extends Spawnable implements InventoryHolder, Container, Name
     }
 
     /**
+     * @param $index
+     *
+     * @return int
+     */
+    protected function getSlotIndex($index)
+    {
+        foreach ($this->namedtag->Items as $i => $slot) {
+            if ($slot["Slot"] === $index) {
+                return $i;
+            }
+        }
+
+        return -1;
+    }
+
+    /**
+     * This method should not be used by plugins, use the Inventory
+     *
+     * @param int $index
+     *
+     * @return Item
+     */
+    public function getItem($index)
+    {
+        $i = $this->getSlotIndex($index);
+        if ($i < 0) {
+            return Item::get(Item::AIR, 0, 0);
+        } else {
+            return NBT::getItemHelper($this->namedtag->Items[$i]);
+        }
+    }
+
+    public function getName(): string
+    {
+        return $this->hasName() ? $this->namedtag->CustomName->getValue() : "Brewing Stand";
+    }
+
+    public function hasName()
+    {
+        return isset($this->namedtag->CustomName);
+    }
+
+    public function setName($str)
+    {
+        if ($str === "") {
+            unset($this->namedtag->CustomName);
+            return;
+        }
+
+        $this->namedtag->CustomName = new StringTag("CustomName", $str);
+    }
+
+    public function close()
+    {
+        if ($this->closed === false) {
+            foreach ($this->getInventory()->getViewers() as $player) {
+                $player->removeWindow($this->getInventory());
+            }
+            parent::close();
+        }
+    }
+
+    /**
      * @return BrewingInventory
      */
     public function getInventory()
     {
         return $this->inventory;
-    }
-
-    public function checkIngredient(Item $item)
-    {
-        if (isset(self::$ingredients[$item->getId()])) {
-            if (self::$ingredients[$item->getId()] === $item->getDamage()) {
-                return true;
-            }
-        }
-        return false;
     }
 
     public function updateSurface()
@@ -219,6 +199,15 @@ class BrewingStand extends Spawnable implements InventoryHolder, Container, Name
         if ($this->chunk) {
             $this->chunk->setChanged();
             $this->level->clearChunkCache($this->chunk->getX(), $this->chunk->getZ());
+        }
+    }
+
+    public function saveNBT()
+    {
+        $this->namedtag->Items = new ListTag("Items", []);
+        $this->namedtag->Items->setTagType(NBT::TAG_Compound);
+        for ($index = 0; $index < $this->getSize(); ++$index) {
+            $this->setItem($index, $this->inventory->getItem($index));
         }
     }
 
@@ -313,6 +302,16 @@ class BrewingStand extends Spawnable implements InventoryHolder, Container, Name
         $this->timings->stopTiming();
 
         return $ret;
+    }
+
+    public function checkIngredient(Item $item)
+    {
+        if (isset(self::$ingredients[$item->getId()])) {
+            if (self::$ingredients[$item->getId()] === $item->getDamage()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public function getSpawnCompound()

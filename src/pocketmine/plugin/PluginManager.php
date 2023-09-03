@@ -20,6 +20,8 @@
 
 namespace pocketmine\plugin;
 
+use DirectoryIterator;
+use InvalidArgumentException;
 use pocketmine\command\defaults\TimingsCommand;
 use pocketmine\command\PluginCommand;
 use pocketmine\command\SimpleCommandMap;
@@ -35,6 +37,13 @@ use pocketmine\permission\Permissible;
 use pocketmine\permission\Permission;
 use pocketmine\Server;
 use pocketmine\utils\PluginException;
+use ReflectionClass;
+use ReflectionException;
+use ReflectionMethod;
+use ReflectionNamedType;
+use RegexIterator;
+use Throwable;
+use WeakRef;
 
 /**
  * Manages all the plugins, Permissions and Permissibles
@@ -42,12 +51,9 @@ use pocketmine\utils\PluginException;
 class PluginManager
 {
 
-    /** @var Server */
-    private $server;
-
-    /** @var SimpleCommandMap */
-    private $commandMap;
-
+    /** @var TimingsHandler */
+    public static $pluginParentTimer;
+    public static $useTimings = false;
     /**
      * @var Plugin[]
      */
@@ -87,11 +93,10 @@ class PluginManager
      * @var PluginLoader[]
      */
     protected $fileAssociations = [];
-
-    /** @var TimingsHandler */
-    public static $pluginParentTimer;
-
-    public static $useTimings = false;
+    /** @var Server */
+    private $server;
+    /** @var SimpleCommandMap */
+    private $commandMap;
 
     /**
      * @param Server $server
@@ -104,23 +109,9 @@ class PluginManager
     }
 
     /**
-     * @param string $name
-     *
-     * @return null|Plugin
-     */
-    public function getPlugin($name)
-    {
-        if (isset($this->plugins[$name])) {
-            return $this->plugins[$name];
-        }
-
-        return null;
-    }
-
-    /**
      * @param string $loaderName A PluginLoader class name
      *
-     * @return boolean
+     * @return bool
      */
     public function registerInterface($loaderName)
     {
@@ -133,44 +124,6 @@ class PluginManager
         $this->fileAssociations[$loaderName] = $loader;
 
         return true;
-    }
-
-    /**
-     * @return Plugin[]
-     */
-    public function getPlugins()
-    {
-        return $this->plugins;
-    }
-
-    /**
-     * @param string $path
-     * @param PluginLoader[] $loaders
-     *
-     * @return Plugin
-     */
-    public function loadPlugin($path, $loaders = null)
-    {
-        foreach (($loaders === null ? $this->fileAssociations : $loaders) as $loader) {
-            if (preg_match($loader->getPluginFilters(), basename($path)) > 0) {
-                $description = $loader->getPluginDescription($path);
-                if ($description instanceof PluginDescription) {
-                    if (($plugin = $loader->loadPlugin($path)) instanceof Plugin) {
-                        $this->plugins[$plugin->getDescription()->getName()] = $plugin;
-
-                        $pluginCommands = $this->parseYamlCommands($plugin);
-
-                        if (count($pluginCommands) > 0) {
-                            $this->commandMap->registerAll($plugin->getDescription()->getName(), $pluginCommands);
-                        }
-
-                        return $plugin;
-                    }
-                }
-            }
-        }
-
-        return null;
     }
 
     /**
@@ -198,7 +151,7 @@ class PluginManager
                 $loaders = $this->fileAssociations;
             }
             foreach ($loaders as $loader) {
-                foreach (new \RegexIterator(new \DirectoryIterator($directory), $loader->getPluginFilters()) as $file) {
+                foreach (new RegexIterator(new DirectoryIterator($directory), $loader->getPluginFilters()) as $file) {
                     if ($file === "." or $file === "..") {
                         continue;
                     }
@@ -293,7 +246,7 @@ class PluginManager
                                 }
                             }
                         }
-                    } catch (\Throwable $e) {
+                    } catch (Throwable $e) {
                         $this->server->getLogger()->error($this->server->getLanguage()->translateString("pocketmine.plugin.fileError", [$file, $directory, $e->getMessage()]));
                         $this->server->getLogger()->logException($e);
                     }
@@ -379,252 +332,45 @@ class PluginManager
     /**
      * @param string $name
      *
-     * @return null|Permission
+     * @return null|Plugin
      */
-    public function getPermission($name)
+    public function getPlugin($name)
     {
-        if (isset($this->permissions[$name])) {
-            return $this->permissions[$name];
+        if (isset($this->plugins[$name])) {
+            return $this->plugins[$name];
         }
 
         return null;
     }
 
     /**
-     * @param Permission $permission
+     * @param string $path
+     * @param PluginLoader[] $loaders
      *
-     * @return bool
+     * @return Plugin
      */
-    public function addPermission(Permission $permission)
+    public function loadPlugin($path, $loaders = null)
     {
-        if (!isset($this->permissions[$permission->getName()])) {
-            $this->permissions[$permission->getName()] = $permission;
-            $this->calculatePermissionDefault($permission);
+        foreach (($loaders === null ? $this->fileAssociations : $loaders) as $loader) {
+            if (preg_match($loader->getPluginFilters(), basename($path)) > 0) {
+                $description = $loader->getPluginDescription($path);
+                if ($description instanceof PluginDescription) {
+                    if (($plugin = $loader->loadPlugin($path)) instanceof Plugin) {
+                        $this->plugins[$plugin->getDescription()->getName()] = $plugin;
 
-            return true;
-        }
+                        $pluginCommands = $this->parseYamlCommands($plugin);
 
-        return false;
-    }
+                        if (count($pluginCommands) > 0) {
+                            $this->commandMap->registerAll($plugin->getDescription()->getName(), $pluginCommands);
+                        }
 
-    /**
-     * @param string|Permission $permission
-     */
-    public function removePermission($permission)
-    {
-        if ($permission instanceof Permission) {
-            unset($this->permissions[$permission->getName()]);
-        } else {
-            unset($this->permissions[$permission]);
-        }
-    }
-
-    /**
-     * @param boolean $op
-     *
-     * @return Permission[]
-     */
-    public function getDefaultPermissions($op)
-    {
-        if ($op === true) {
-            return $this->defaultPermsOp;
-        } else {
-            return $this->defaultPerms;
-        }
-    }
-
-    /**
-     * @param Permission $permission
-     */
-    public function recalculatePermissionDefaults(Permission $permission)
-    {
-        if (isset($this->permissions[$permission->getName()])) {
-            unset($this->defaultPermsOp[$permission->getName()]);
-            unset($this->defaultPerms[$permission->getName()]);
-            $this->calculatePermissionDefault($permission);
-        }
-    }
-
-    /**
-     * @param Permission $permission
-     */
-    private function calculatePermissionDefault(Permission $permission)
-    {
-        Timings::$permissionDefaultTimer->startTiming();
-        if ($permission->getDefault() === Permission::DEFAULT_OP or $permission->getDefault() === Permission::DEFAULT_TRUE) {
-            $this->defaultPermsOp[$permission->getName()] = $permission;
-            $this->dirtyPermissibles(true);
-        }
-
-        if ($permission->getDefault() === Permission::DEFAULT_NOT_OP or $permission->getDefault() === Permission::DEFAULT_TRUE) {
-            $this->defaultPerms[$permission->getName()] = $permission;
-            $this->dirtyPermissibles(false);
-        }
-        Timings::$permissionDefaultTimer->stopTiming();
-    }
-
-    /**
-     * @param boolean $op
-     */
-    private function dirtyPermissibles($op)
-    {
-        foreach ($this->getDefaultPermSubscriptions($op) as $p) {
-            $p->recalculatePermissions();
-        }
-    }
-
-    /**
-     * @param string $permission
-     * @param Permissible $permissible
-     */
-    public function subscribeToPermission($permission, Permissible $permissible)
-    {
-        if (!isset($this->permSubs[$permission])) {
-            $this->permSubs[$permission] = [];
-        }
-        $this->permSubs[$permission][spl_object_hash($permissible)] = $permissible;
-    }
-
-    /**
-     * @param string $permission
-     * @param Permissible $permissible
-     */
-    public function unsubscribeFromPermission($permission, Permissible $permissible)
-    {
-        if (isset($this->permSubs[$permission])) {
-            unset($this->permSubs[$permission][spl_object_hash($permissible)]);
-            if (count($this->permSubs[$permission]) === 0) {
-                unset($this->permSubs[$permission]);
-            }
-        }
-    }
-
-    /**
-     * @param string $permission
-     *
-     * @return Permissible[]
-     */
-    public function getPermissionSubscriptions($permission)
-    {
-        if (isset($this->permSubs[$permission])) {
-            return $this->permSubs[$permission];
-            $subs = [];
-            foreach ($this->permSubs[$permission] as $k => $perm) {
-                /** @var \WeakRef $perm */
-                if ($perm->acquire()) {
-                    $subs[] = $perm->get();
-                    $perm->release();
-                } else {
-                    unset($this->permSubs[$permission][$k]);
-                }
-            }
-
-            return $subs;
-        }
-
-        return [];
-    }
-
-    /**
-     * @param boolean $op
-     * @param Permissible $permissible
-     */
-    public function subscribeToDefaultPerms($op, Permissible $permissible)
-    {
-        if ($op === true) {
-            $this->defSubsOp[spl_object_hash($permissible)] = $permissible;
-        } else {
-            $this->defSubs[spl_object_hash($permissible)] = $permissible;
-        }
-    }
-
-    /**
-     * @param boolean $op
-     * @param Permissible $permissible
-     */
-    public function unsubscribeFromDefaultPerms($op, Permissible $permissible)
-    {
-        if ($op === true) {
-            unset($this->defSubsOp[spl_object_hash($permissible)]);
-        } else {
-            unset($this->defSubs[spl_object_hash($permissible)]);
-        }
-    }
-
-    /**
-     * @param boolean $op
-     *
-     * @return Permissible[]
-     */
-    public function getDefaultPermSubscriptions($op)
-    {
-        $subs = [];
-
-        if ($op === true) {
-            return $this->defSubsOp;
-            foreach ($this->defSubsOp as $k => $perm) {
-                /** @var \WeakRef $perm */
-                if ($perm->acquire()) {
-                    $subs[] = $perm->get();
-                    $perm->release();
-                } else {
-                    unset($this->defSubsOp[$k]);
-                }
-            }
-        } else {
-            return $this->defSubs;
-            foreach ($this->defSubs as $k => $perm) {
-                /** @var \WeakRef $perm */
-                if ($perm->acquire()) {
-                    $subs[] = $perm->get();
-                    $perm->release();
-                } else {
-                    unset($this->defSubs[$k]);
+                        return $plugin;
+                    }
                 }
             }
         }
 
-        return $subs;
-    }
-
-    /**
-     * @return Permission[]
-     */
-    public function getPermissions()
-    {
-        return $this->permissions;
-    }
-
-    /**
-     * @param Plugin $plugin
-     *
-     * @return bool
-     */
-    public function isPluginEnabled(Plugin $plugin)
-    {
-        if ($plugin instanceof Plugin and isset($this->plugins[$plugin->getDescription()->getName()])) {
-            return $plugin->isEnabled();
-        } else {
-            return false;
-        }
-    }
-
-    /**
-     * @param Plugin $plugin
-     */
-    public function enablePlugin(Plugin $plugin)
-    {
-        if (!$plugin->isEnabled()) {
-            try {
-                foreach ($plugin->getDescription()->getPermissions() as $perm) {
-                    $this->addPermission($perm);
-                }
-                $plugin->getPluginLoader()->enablePlugin($plugin);
-            } catch (\Throwable $e) {
-                $this->server->getLogger()->logException($e);
-                $this->disablePlugin($plugin);
-            }
-        }
+        return null;
     }
 
     /**
@@ -679,11 +425,243 @@ class PluginManager
         return $pluginCmds;
     }
 
-    public function disablePlugins()
+    /**
+     * @param string $name
+     *
+     * @return null|Permission
+     */
+    public function getPermission($name)
     {
-        foreach ($this->getPlugins() as $plugin) {
-            $this->disablePlugin($plugin);
+        if (isset($this->permissions[$name])) {
+            return $this->permissions[$name];
         }
+
+        return null;
+    }
+
+    /**
+     * @param bool $op
+     *
+     * @return Permission[]
+     */
+    public function getDefaultPermissions($op)
+    {
+        if ($op === true) {
+            return $this->defaultPermsOp;
+        } else {
+            return $this->defaultPerms;
+        }
+    }
+
+    /**
+     * @param Permission $permission
+     */
+    public function recalculatePermissionDefaults(Permission $permission)
+    {
+        if (isset($this->permissions[$permission->getName()])) {
+            unset($this->defaultPermsOp[$permission->getName()]);
+            unset($this->defaultPerms[$permission->getName()]);
+            $this->calculatePermissionDefault($permission);
+        }
+    }
+
+    /**
+     * @param Permission $permission
+     */
+    private function calculatePermissionDefault(Permission $permission)
+    {
+        Timings::$permissionDefaultTimer->startTiming();
+        if ($permission->getDefault() === Permission::DEFAULT_OP or $permission->getDefault() === Permission::DEFAULT_TRUE) {
+            $this->defaultPermsOp[$permission->getName()] = $permission;
+            $this->dirtyPermissibles(true);
+        }
+
+        if ($permission->getDefault() === Permission::DEFAULT_NOT_OP or $permission->getDefault() === Permission::DEFAULT_TRUE) {
+            $this->defaultPerms[$permission->getName()] = $permission;
+            $this->dirtyPermissibles(false);
+        }
+        Timings::$permissionDefaultTimer->stopTiming();
+    }
+
+    /**
+     * @param bool $op
+     */
+    private function dirtyPermissibles($op)
+    {
+        foreach ($this->getDefaultPermSubscriptions($op) as $p) {
+            $p->recalculatePermissions();
+        }
+    }
+
+    /**
+     * @param bool $op
+     *
+     * @return Permissible[]
+     */
+    public function getDefaultPermSubscriptions($op)
+    {
+        $subs = [];
+
+        if ($op === true) {
+            return $this->defSubsOp;
+            foreach ($this->defSubsOp as $k => $perm) {
+                /** @var WeakRef $perm */
+                if ($perm->acquire()) {
+                    $subs[] = $perm->get();
+                    $perm->release();
+                } else {
+                    unset($this->defSubsOp[$k]);
+                }
+            }
+        } else {
+            return $this->defSubs;
+            foreach ($this->defSubs as $k => $perm) {
+                /** @var WeakRef $perm */
+                if ($perm->acquire()) {
+                    $subs[] = $perm->get();
+                    $perm->release();
+                } else {
+                    unset($this->defSubs[$k]);
+                }
+            }
+        }
+
+        return $subs;
+    }
+
+    /**
+     * @param string $permission
+     * @param Permissible $permissible
+     */
+    public function subscribeToPermission($permission, Permissible $permissible)
+    {
+        if (!isset($this->permSubs[$permission])) {
+            $this->permSubs[$permission] = [];
+        }
+        $this->permSubs[$permission][spl_object_hash($permissible)] = $permissible;
+    }
+
+    /**
+     * @param string $permission
+     * @param Permissible $permissible
+     */
+    public function unsubscribeFromPermission($permission, Permissible $permissible)
+    {
+        if (isset($this->permSubs[$permission])) {
+            unset($this->permSubs[$permission][spl_object_hash($permissible)]);
+            if (count($this->permSubs[$permission]) === 0) {
+                unset($this->permSubs[$permission]);
+            }
+        }
+    }
+
+    /**
+     * @param string $permission
+     *
+     * @return Permissible[]
+     */
+    public function getPermissionSubscriptions($permission)
+    {
+        if (isset($this->permSubs[$permission])) {
+            return $this->permSubs[$permission];
+            $subs = [];
+            foreach ($this->permSubs[$permission] as $k => $perm) {
+                /** @var WeakRef $perm */
+                if ($perm->acquire()) {
+                    $subs[] = $perm->get();
+                    $perm->release();
+                } else {
+                    unset($this->permSubs[$permission][$k]);
+                }
+            }
+
+            return $subs;
+        }
+
+        return [];
+    }
+
+    /**
+     * @param bool $op
+     * @param Permissible $permissible
+     */
+    public function subscribeToDefaultPerms($op, Permissible $permissible)
+    {
+        if ($op === true) {
+            $this->defSubsOp[spl_object_hash($permissible)] = $permissible;
+        } else {
+            $this->defSubs[spl_object_hash($permissible)] = $permissible;
+        }
+    }
+
+    /**
+     * @param bool $op
+     * @param Permissible $permissible
+     */
+    public function unsubscribeFromDefaultPerms($op, Permissible $permissible)
+    {
+        if ($op === true) {
+            unset($this->defSubsOp[spl_object_hash($permissible)]);
+        } else {
+            unset($this->defSubs[spl_object_hash($permissible)]);
+        }
+    }
+
+    /**
+     * @param Plugin $plugin
+     *
+     * @return bool
+     */
+    public function isPluginEnabled(Plugin $plugin)
+    {
+        if ($plugin instanceof Plugin and isset($this->plugins[$plugin->getDescription()->getName()])) {
+            return $plugin->isEnabled();
+        } else {
+            return false;
+        }
+    }
+
+    /**
+     * @param Plugin $plugin
+     */
+    public function enablePlugin(Plugin $plugin)
+    {
+        if (!$plugin->isEnabled()) {
+            try {
+                foreach ($plugin->getDescription()->getPermissions() as $perm) {
+                    $this->addPermission($perm);
+                }
+                $plugin->getPluginLoader()->enablePlugin($plugin);
+            } catch (Throwable $e) {
+                $this->server->getLogger()->logException($e);
+                $this->disablePlugin($plugin);
+            }
+        }
+    }
+
+    /**
+     * @return Permission[]
+     */
+    public function getPermissions()
+    {
+        return $this->permissions;
+    }
+
+    /**
+     * @param Permission $permission
+     *
+     * @return bool
+     */
+    public function addPermission(Permission $permission)
+    {
+        if (!isset($this->permissions[$permission->getName()])) {
+            $this->permissions[$permission->getName()] = $permission;
+            $this->calculatePermissionDefault($permission);
+
+            return true;
+        }
+
+        return false;
     }
 
     /**
@@ -694,7 +672,7 @@ class PluginManager
         if ($plugin->isEnabled()) {
             try {
                 $plugin->getPluginLoader()->disablePlugin($plugin);
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 $this->server->getLogger()->logException($e);
             }
 
@@ -703,6 +681,18 @@ class PluginManager
             foreach ($plugin->getDescription()->getPermissions() as $perm) {
                 $this->removePermission($perm);
             }
+        }
+    }
+
+    /**
+     * @param string|Permission $permission
+     */
+    public function removePermission($permission)
+    {
+        if ($permission instanceof Permission) {
+            unset($this->permissions[$permission->getName()]);
+        } else {
+            unset($this->permissions[$permission]);
         }
     }
 
@@ -716,17 +706,19 @@ class PluginManager
         $this->defaultPermsOp = [];
     }
 
-    /**
-     * Extracts one-line tags from the doc-comment
-     *
-     * @param string $docComment
-     * @return string[] an array of tagName => tag value. If the tag has no value, an empty string is used as the value.
-     */
-    public static function parseDocComment(string $docComment) : array
+    public function disablePlugins()
     {
-        preg_match_all('/^[\t ]*\* @([a-zA-Z]+)(?:[\t ]+(.+))?[\t ]*$/m', $docComment, $matches);
+        foreach ($this->getPlugins() as $plugin) {
+            $this->disablePlugin($plugin);
+        }
+    }
 
-        return array_combine($matches[1], array_map("trim", $matches[2]));
+    /**
+     * @return Plugin[]
+     */
+    public function getPlugins()
+    {
+        return $this->plugins;
     }
 
     /**
@@ -743,7 +735,7 @@ class PluginManager
 
             try {
                 $registration->callEvent($event);
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 $this->server->getLogger()->critical(
                     $this->server->getLanguage()->translateString("pocketmine.plugin.eventError", [
                         $event->getEventName(),
@@ -776,9 +768,9 @@ class PluginManager
         }
 
         if (PHP_VERSION < 8.0) {
-            $reflection = new \ReflectionClass(get_class($listener));
+            $reflection = new ReflectionClass(get_class($listener));
 
-            foreach ($reflection->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
+            foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
                 if (!$method->isStatic()) {
                     $priority = EventPriority::NORMAL;
                     $ignoreCancelled = false;
@@ -798,9 +790,9 @@ class PluginManager
                     }
 
                     $parameters = $method->getParameters();
-                    if (count($parameters) === 1 and $parameters[0]->getClass() instanceof \ReflectionClass and is_subclass_of($parameters[0]->getClass()->getName(), Event::class)) {
+                    if (count($parameters) === 1 and $parameters[0]->getClass() instanceof ReflectionClass and is_subclass_of($parameters[0]->getClass()->getName(), Event::class)) {
                         $class = $parameters[0]->getClass()->getName();
-                        $reflection = new \ReflectionClass($class);
+                        $reflection = new ReflectionClass($class);
                         if (strpos((string)$reflection->getDocComment(), "@deprecated") !== false and $this->server->getProperty("settings.deprecated-verbose", true)) {
                             $this->server->getLogger()->warning($this->server->getLanguage()->translateString("pocketmine.plugin.deprecatedEvent", [
                                 $plugin->getName(),
@@ -813,10 +805,10 @@ class PluginManager
                 }
             }
         } else {
-            $reflection = new \ReflectionClass(get_class($listener));
-            foreach ($reflection->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
+            $reflection = new ReflectionClass(get_class($listener));
+            foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
                 if (!$method->isStatic() and $method->getDeclaringClass()->implementsInterface(Listener::class)) {
-                    $tags = self::parseDocComment((string) $method->getDocComment());
+                    $tags = self::parseDocComment((string)$method->getDocComment());
                     if (isset($tags["notHandler"])) {
                         continue;
                     }
@@ -827,13 +819,13 @@ class PluginManager
                     }
                     try {
                         $paramType = $parameters[0]->getType();
-                        if ($paramType instanceof \ReflectionNamedType && !$paramType->isBuiltin()) {
+                        if ($paramType instanceof ReflectionNamedType && !$paramType->isBuiltin()) {
                             $paramClass = $paramType->getName();
-                            $eventClass = new \ReflectionClass($paramClass);
+                            $eventClass = new ReflectionClass($paramClass);
                         } else {
                             $eventClass = null;
                         }
-                    } catch (\ReflectionException $e) { //class doesn't exist
+                    } catch (ReflectionException $e) { //class doesn't exist
                         if (isset($tags["softDepend"]) && !isset($this->plugins[$tags["softDepend"]])) {
                             $this->server->getLogger()->debug("Not registering @softDepend listener " . get_class($listener) . "::" . $method->getName() . "(" . $parameters[0]->getType()->getName() . ") because plugin \"" . $tags["softDepend"] . "\" not found");
                             continue;
@@ -847,7 +839,7 @@ class PluginManager
 
                     try {
                         $priority = isset($tags["priority"]) ? EventPriority::fromString($tags["priority"]) : EventPriority::NORMAL;
-                    } catch (\InvalidArgumentException $e) {
+                    } catch (InvalidArgumentException $e) {
                         throw new PluginException("Event handler " . get_class($listener) . "->" . $method->getName() . "() declares invalid/unknown priority \"" . $tags["priority"] . "\"");
                     }
 
@@ -887,7 +879,7 @@ class PluginManager
         if (!is_subclass_of($event, Event::class)) {
             throw new PluginException($event . " is not an Event");
         }
-        $class = new \ReflectionClass($event);
+        $class = new ReflectionClass($event);
         if ($class->isAbstract()) {
             throw new PluginException($event . " is an abstract Event");
         }
@@ -899,7 +891,7 @@ class PluginManager
             throw new PluginException("Plugin attempted to register " . $event . " while not enabled");
         }
 
-        $timings = new TimingsHandler("Plugin: " . $plugin->getDescription()->getFullName() . " Event: " . get_class($listener) . "::" . ($executor instanceof MethodEventExecutor ? $executor->getMethod() : "???") . "(" . (new \ReflectionClass($event))->getShortName() . ")", self::$pluginParentTimer);
+        $timings = new TimingsHandler("Plugin: " . $plugin->getDescription()->getFullName() . " Event: " . get_class($listener) . "::" . ($executor instanceof MethodEventExecutor ? $executor->getMethod() : "???") . "(" . (new ReflectionClass($event))->getShortName() . ")", self::$pluginParentTimer);
 
         $this->getEventListeners($event)->register(new RegisteredListener($listener, $executor, $priority, $plugin, $ignoreCancelled, $timings));
     }
@@ -916,6 +908,19 @@ class PluginManager
         }
 
         return $event::$handlerList;
+    }
+
+    /**
+     * Extracts one-line tags from the doc-comment
+     *
+     * @param string $docComment
+     * @return string[] an array of tagName => tag value. If the tag has no value, an empty string is used as the value.
+     */
+    public static function parseDocComment(string $docComment): array
+    {
+        preg_match_all('/^[\t ]*\* @([a-zA-Z]+)(?:[\t ]+(.+))?[\t ]*$/m', $docComment, $matches);
+
+        return array_combine($matches[1], array_map("trim", $matches[2]));
     }
 
     /**

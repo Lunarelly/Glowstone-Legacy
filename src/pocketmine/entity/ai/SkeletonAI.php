@@ -15,17 +15,17 @@ use pocketmine\nbt\tag\ListTag;
 use pocketmine\network\protocol\SetEntityMotionPacket;
 use pocketmine\Player;
 use pocketmine\scheduler\CallbackTask;
+use function cos;
+use function sin;
 
 class SkeletonAI
 {
 
-    private $AIHolder;
-
-    public $width = 0.4;  //僵尸宽度
-    private $dif = 0;
-
-    public $hatred_r = 16;  //仇恨半径
-    public $zo_hate_v = 1.4; //僵尸仇恨模式下的行走速度
+public $width = 0.4;
+public $hatred_r = 16;  //僵尸宽度
+public $zo_hate_v = 1.4;
+    private $AIHolder;  //仇恨半径
+        private $dif = 0; //僵尸仇恨模式下的行走速度
 
     public function __construct(AIHolder $AIHolder)
     {
@@ -448,7 +448,7 @@ class SkeletonAI
                                 }
 
 
-                                $pk3 = new SetEntityMotionPacket;
+                                $pk3 = new SetEntityMotionPacket();
                                 $pk3->entities = [
                                     [$zo->getID(), $zom['xxx'] / 10, -$zom['swim'] / 100 + $zom['jump'] - $drop, $zom['zzz'] / 10]
                                 ];
@@ -476,9 +476,9 @@ class SkeletonAI
                                                 new DoubleTag("", $zo->getZ())
                                             ]),
                                             "Motion" => new ListTag("Motion", [
-                                                new DoubleTag("", -\sin($zom['yaw']) * \cos($pitch / 180 * M_PI)),
-                                                new DoubleTag("", -\sin($pitch / 180 * M_PI)),
-                                                new DoubleTag("", \cos($zom['yaw'] / 180 * M_PI) * \cos($pitch / 180 * M_PI))
+                                                new DoubleTag("", -sin($zom['yaw']) * cos($pitch / 180 * M_PI)),
+                                                new DoubleTag("", -sin($pitch / 180 * M_PI)),
+                                                new DoubleTag("", cos($zom['yaw'] / 180 * M_PI) * cos($pitch / 180 * M_PI))
                                             ]),
                                             "Rotation" => new ListTag("Rotation", [
                                                 new FloatTag("", $zom['yaw']),
@@ -499,7 +499,7 @@ class SkeletonAI
                         } else {
                             if ($zom['up'] == 1) {
                                 if ($zom['yup'] <= 10) {
-                                    $pk3 = new SetEntityMotionPacket;
+                                    $pk3 = new SetEntityMotionPacket();
                                     $pk3->entities = [
                                         [$zo->getID(), $zom['motionx'] / 10, $zom['motiony'] / 10, $zom['motionz'] / 10]
                                     ];
@@ -507,7 +507,7 @@ class SkeletonAI
                                         $pl->dataPacket($pk3);
                                     }
                                 } else {
-                                    $pk3 = new SetEntityMotionPacket;
+                                    $pk3 = new SetEntityMotionPacket();
                                     $pk3->entities = [
                                         [$zo->getID(), $zom['motionx'] / 10 - $zom['motiony'] / 10, $zom['motionz'] / 10]
                                     ];
@@ -517,7 +517,7 @@ class SkeletonAI
                                 }
                             } else {
 
-                                $pk3 = new SetEntityMotionPacket;
+                                $pk3 = new SetEntityMotionPacket();
                                 $pk3->entities = [
                                     [$zo->getID(), $zom['motionx'] / 10, -$zom['motiony'] / 10, $zom['motionz'] / 10]
                                 ];

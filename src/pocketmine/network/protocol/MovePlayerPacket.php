@@ -20,9 +20,6 @@
 
 namespace pocketmine\network\protocol;
 
-#include <rules/DataPacket.h>
-
-
 class MovePlayerPacket extends DataPacket
 {
     const NETWORK_ID = Info::MOVE_PLAYER_PACKET;
@@ -68,10 +65,9 @@ class MovePlayerPacket extends DataPacket
         $this->putFloat($this->y);
         $this->putFloat($this->z);
         $this->putFloat($this->yaw);
-        $this->putFloat($this->bodyYaw); //TODO
+        $this->putFloat($this->bodyYaw);
         $this->putFloat($this->pitch);
         $this->putByte($this->mode);
         $this->putByte($this->onGround > 0);
     }
-
 }

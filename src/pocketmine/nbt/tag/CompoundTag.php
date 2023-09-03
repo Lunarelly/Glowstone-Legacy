@@ -20,11 +20,12 @@
 
 namespace pocketmine\nbt\tag;
 
+use ArrayAccess;
 use pocketmine\nbt\NBT;
 
 #include <rules/NBT.h>
 
-class CompoundTag extends NamedTag implements \ArrayAccess
+class CompoundTag extends NamedTag implements ArrayAccess
 {
 
     /**
@@ -59,7 +60,7 @@ class CompoundTag extends NamedTag implements \ArrayAccess
     public function offsetGet($offset)
     {
         if (isset($this->{$offset}) and $this->{$offset} instanceof Tag) {
-            if ($this->{$offset} instanceof \ArrayAccess) {
+            if ($this->{$offset} instanceof ArrayAccess) {
                 return $this->{$offset};
             } else {
                 return $this->{$offset}->getValue();

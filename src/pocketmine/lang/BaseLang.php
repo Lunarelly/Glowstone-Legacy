@@ -22,6 +22,7 @@ namespace pocketmine\lang;
 
 use pocketmine\event\TextContainer;
 use pocketmine\event\TranslationContainer;
+use const pocketmine\PATH;
 
 class BaseLang
 {
@@ -39,21 +40,11 @@ class BaseLang
         $this->langName = strtolower($lang);
 
         if ($path === null) {
-            $path = \pocketmine\PATH . "src/pocketmine/lang/locale/";
+            $path = PATH . "src/pocketmine/lang/locale/";
         }
 
         $this->loadLang($path . $this->langName . ".ini", $this->lang);
         $this->loadLang($path . $fallback . ".ini", $this->fallbackLang);
-    }
-
-    public function getName(): string
-    {
-        return $this->get("language.name");
-    }
-
-    public function getLang()
-    {
-        return $this->langName;
     }
 
     protected function loadLang($path, array &$d)
@@ -82,6 +73,27 @@ class BaseLang
         }
     }
 
+    public function getName(): string
+    {
+        return $this->get("language.name");
+    }
+
+    public function get($id)
+    {
+        if (isset($this->lang[$id])) {
+            return $this->lang[$id];
+        } elseif (isset($this->fallbackLang[$id])) {
+            return $this->fallbackLang[$id];
+        }
+
+        return $id;
+    }
+
+    public function getLang()
+    {
+        return $this->langName;
+    }
+
     /**
      * @param string $str
      * @param string[] $params
@@ -98,44 +110,6 @@ class BaseLang
         }
 
         return $baseText;
-    }
-
-    public function translate(TextContainer $c)
-    {
-        if ($c instanceof TranslationContainer) {
-            $baseText = $this->internalGet($c->getText());
-            $baseText = $this->parseTranslation($baseText !== null ? $baseText : $c->getText());
-
-            foreach ($c->getParameters() as $i => $p) {
-                $baseText = str_replace("{%$i}", $this->parseTranslation($p), $baseText);
-            }
-        } else {
-            $baseText = $this->parseTranslation($c->getText());
-        }
-
-        return $baseText;
-    }
-
-    public function internalGet($id)
-    {
-        if (isset($this->lang[$id])) {
-            return $this->lang[$id];
-        } elseif (isset($this->fallbackLang[$id])) {
-            return $this->fallbackLang[$id];
-        }
-
-        return null;
-    }
-
-    public function get($id)
-    {
-        if (isset($this->lang[$id])) {
-            return $this->lang[$id];
-        } elseif (isset($this->fallbackLang[$id])) {
-            return $this->fallbackLang[$id];
-        }
-
-        return $id;
     }
 
     protected function parseTranslation($text, $onlyPrefix = null)
@@ -186,5 +160,32 @@ class BaseLang
         }
 
         return $newString;
+    }
+
+    public function internalGet($id)
+    {
+        if (isset($this->lang[$id])) {
+            return $this->lang[$id];
+        } elseif (isset($this->fallbackLang[$id])) {
+            return $this->fallbackLang[$id];
+        }
+
+        return null;
+    }
+
+    public function translate(TextContainer $c)
+    {
+        if ($c instanceof TranslationContainer) {
+            $baseText = $this->internalGet($c->getText());
+            $baseText = $this->parseTranslation($baseText !== null ? $baseText : $c->getText());
+
+            foreach ($c->getParameters() as $i => $p) {
+                $baseText = str_replace("{%$i}", $this->parseTranslation($p), $baseText);
+            }
+        } else {
+            $baseText = $this->parseTranslation($c->getText());
+        }
+
+        return $baseText;
     }
 }

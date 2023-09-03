@@ -20,6 +20,8 @@
 
 namespace pocketmine\utils;
 
+use InvalidArgumentException;
+
 class UUID
 {
 
@@ -34,16 +36,6 @@ class UUID
         $this->parts[3] = (int)$part4;
 
         $this->version = $version === null ? ($this->parts[1] & 0xf000) >> 12 : (int)$version;
-    }
-
-    public function getVersion()
-    {
-        return $this->version;
-    }
-
-    public function equals(UUID $uuid)
-    {
-        return $uuid->parts[0] === $this->parts[0] and $uuid->parts[1] === $this->parts[1] and $uuid->parts[2] === $this->parts[2] and $uuid->parts[3] === $this->parts[3];
     }
 
     /**
@@ -68,10 +60,15 @@ class UUID
     public static function fromBinary($uuid, $version = null)
     {
         if (strlen($uuid) !== 16) {
-            throw new \InvalidArgumentException("Must have exactly 16 bytes");
+            throw new InvalidArgumentException("Must have exactly 16 bytes");
         }
 
         return new UUID(Binary::readInt(substr($uuid, 0, 4)), Binary::readInt(substr($uuid, 4, 4)), Binary::readInt(substr($uuid, 8, 4)), Binary::readInt(substr($uuid, 12, 4)), $version);
+    }
+
+    public static function fromRandom()
+    {
+        return self::fromData(Binary::writeInt(time()), Binary::writeShort(getmypid()), Binary::writeShort(getmyuid()), Binary::writeInt(mt_rand(-0x7fffffff, 0x7fffffff)), Binary::writeInt(mt_rand(-0x7fffffff, 0x7fffffff)));
     }
 
     /**
@@ -87,14 +84,19 @@ class UUID
         return self::fromBinary($hash, 3);
     }
 
-    public static function fromRandom()
+    public function getVersion()
     {
-        return self::fromData(Binary::writeInt(time()), Binary::writeShort(getmypid()), Binary::writeShort(getmyuid()), Binary::writeInt(mt_rand(-0x7fffffff, 0x7fffffff)), Binary::writeInt(mt_rand(-0x7fffffff, 0x7fffffff)));
+        return $this->version;
     }
 
-    public function toBinary()
+    public function equals(UUID $uuid)
     {
-        return Binary::writeInt($this->parts[0]) . Binary::writeInt($this->parts[1]) . Binary::writeInt($this->parts[2]) . Binary::writeInt($this->parts[3]);
+        return $uuid->parts[0] === $this->parts[0] and $uuid->parts[1] === $this->parts[1] and $uuid->parts[2] === $this->parts[2] and $uuid->parts[3] === $this->parts[3];
+    }
+
+    public function __toString()
+    {
+        return $this->toString();
     }
 
     public function toString()
@@ -108,8 +110,8 @@ class UUID
         return substr($hex, 0, 8) . "-" . substr($hex, 8, 4) . "-" . substr($hex, 12, 4) . "-" . substr($hex, 16, 4) . "-" . substr($hex, 20, 12);
     }
 
-    public function __toString()
+    public function toBinary()
     {
-        return $this->toString();
+        return Binary::writeInt($this->parts[0]) . Binary::writeInt($this->parts[1]) . Binary::writeInt($this->parts[2]) . Binary::writeInt($this->parts[3]);
     }
 }

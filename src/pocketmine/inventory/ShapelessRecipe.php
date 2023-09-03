@@ -20,6 +20,8 @@
 
 namespace pocketmine\inventory;
 
+use InvalidArgumentException;
+use InvalidStateException;
 use pocketmine\item\Item;
 use pocketmine\Server;
 use pocketmine\utils\UUID;
@@ -47,7 +49,7 @@ class ShapelessRecipe implements Recipe
     public function setId(UUID $id)
     {
         if ($this->id !== null) {
-            throw new \InvalidStateException("Id is already set");
+            throw new InvalidStateException("Id is already set");
         }
 
         $this->id = $id;
@@ -63,12 +65,12 @@ class ShapelessRecipe implements Recipe
      *
      * @returns ShapelessRecipe
      *
-     * @throws \InvalidArgumentException
+     * @throws InvalidArgumentException
      */
     public function addIngredient(Item $item)
     {
         if (count($this->ingredients) >= 9) {
-            throw new \InvalidArgumentException("Shapeless recipes cannot have more than 9 ingredients");
+            throw new InvalidArgumentException("Shapeless recipes cannot have more than 9 ingredients");
         }
 
         $it = clone $item;

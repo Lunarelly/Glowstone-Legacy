@@ -75,7 +75,7 @@ class Potion extends Item
     const HARMING = 23;
     const HARMING_TWO = 24;
 
-    static $POTION_LIST = [
+    static public $POTION_LIST = [
         self::WATER_BOTTLE => self::WATER_BOTTLE,
         self::MUNDANE => self::MUNDANE,
         self::MUNDANE_EXTENDED => self::MUNDANE_EXTENDED,
@@ -130,61 +130,6 @@ class Potion extends Item
     public function __construct($meta = 0, $count = 1)
     {
         parent::__construct(self::POTION, $meta, $count, $this->getNameByMeta($meta));
-    }
-
-    public static function getColor(int $meta)
-    {
-        return Effect::getEffect(self::getEffectId($meta))->getColor();
-    }
-
-    public function getMaxStackSize(): int
-    {
-        return 1;
-    }
-
-    public static function getEffectId(int $meta): int
-    {
-        switch ($meta) {
-            case self::INVISIBILITY:
-            case self::INVISIBILITY_T:
-                return Effect::INVISIBILITY;
-            case self::LEAPING:
-            case self::LEAPING_T:
-            case self::LEAPING_TWO:
-                return Effect::JUMP;
-            case self::FIRE_RESISTANCE:
-            case self::FIRE_RESISTANCE_T:
-                return Effect::FIRE_RESISTANCE;
-            case self::SPEED:
-            case self::SPEED_T:
-            case self::SPEED_TWO:
-                return Effect::SPEED;
-            case self::SLOWNESS:
-            case self::SLOWNESS_T:
-                return Effect::SLOWNESS;
-            case self::WATER_BREATHING:
-            case self::WATER_BREATHING_T:
-                return Effect::WATER_BREATHING;
-            case self::HARMING:
-            case self::HARMING_TWO:
-                return Effect::HARMING;
-            case self::POISON:
-            case self::POISON_T:
-            case self::POISON_TWO:
-                return Effect::POISON;
-            case self::HEALING:
-            case self::HEALING_TWO:
-                return Effect::HEALING;
-            case self::NIGHT_VISION:
-            case self::NIGHT_VISION_T:
-                return Effect::NIGHT_VISION;
-            case self::REGENERATION:
-            case self::REGENERATION_T:
-            case self::REGENERATION_TWO:
-                return Effect::REGENERATION;
-            default:
-                return Effect::WATER_BREATHING;
-        }
     }
 
     public function getNameByMeta(int $meta): string
@@ -253,6 +198,61 @@ class Potion extends Item
             default:
                 return "Potion";
         }
+    }
+
+    public static function getColor(int $meta)
+    {
+        return Effect::getEffect(self::getEffectId($meta))->getColor();
+    }
+
+    public static function getEffectId(int $meta): int
+    {
+        switch ($meta) {
+            case self::INVISIBILITY:
+            case self::INVISIBILITY_T:
+                return Effect::INVISIBILITY;
+            case self::LEAPING:
+            case self::LEAPING_T:
+            case self::LEAPING_TWO:
+                return Effect::JUMP;
+            case self::FIRE_RESISTANCE:
+            case self::FIRE_RESISTANCE_T:
+                return Effect::FIRE_RESISTANCE;
+            case self::SPEED:
+            case self::SPEED_T:
+            case self::SPEED_TWO:
+                return Effect::SPEED;
+            case self::SLOWNESS:
+            case self::SLOWNESS_T:
+                return Effect::SLOWNESS;
+            case self::WATER_BREATHING:
+            case self::WATER_BREATHING_T:
+                return Effect::WATER_BREATHING;
+            case self::HARMING:
+            case self::HARMING_TWO:
+                return Effect::HARMING;
+            case self::POISON:
+            case self::POISON_T:
+            case self::POISON_TWO:
+                return Effect::POISON;
+            case self::HEALING:
+            case self::HEALING_TWO:
+                return Effect::HEALING;
+            case self::NIGHT_VISION:
+            case self::NIGHT_VISION_T:
+                return Effect::NIGHT_VISION;
+            case self::REGENERATION:
+            case self::REGENERATION_T:
+            case self::REGENERATION_TWO:
+                return Effect::REGENERATION;
+            default:
+                return Effect::WATER_BREATHING;
+        }
+    }
+
+    public function getMaxStackSize(): int
+    {
+        return 1;
     }
 
 }

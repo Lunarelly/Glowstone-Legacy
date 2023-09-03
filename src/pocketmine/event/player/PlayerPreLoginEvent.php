@@ -39,14 +39,14 @@ class PlayerPreLoginEvent extends PlayerEvent implements Cancellable
         $this->kickMessage = $kickMessage;
     }
 
-    public function setKickMessage($kickMessage)
-    {
-        $this->kickMessage = $kickMessage;
-    }
-
     public function getKickMessage()
     {
         return $this->kickMessage;
+    }
+
+    public function setKickMessage($kickMessage)
+    {
+        $this->kickMessage = $kickMessage;
     }
 
 }

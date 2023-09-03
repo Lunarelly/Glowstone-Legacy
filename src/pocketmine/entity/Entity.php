@@ -38,6 +38,7 @@ use pocketmine\event\entity\EntityRegainHealthEvent;
 use pocketmine\event\entity\EntitySpawnEvent;
 use pocketmine\event\entity\EntityTeleportEvent;
 use pocketmine\event\Timings;
+use pocketmine\event\TimingsHandler;
 use pocketmine\level\format\Chunk;
 use pocketmine\level\format\FullChunk;
 use pocketmine\level\Level;
@@ -65,6 +66,7 @@ use pocketmine\network\protocol\SetEntityLinkPacket;
 use pocketmine\Player;
 use pocketmine\plugin\Plugin;
 use pocketmine\Server;
+use ReflectionClass;
 
 abstract class Entity extends Location implements Metadatable
 {
@@ -105,17 +107,55 @@ abstract class Entity extends Location implements Metadatable
     /** @var Entity[] */
     private static $knownEntities = [];
     private static $shortNames = [];
-
+    public $passenger = null;
+    public $vehicle = null;
+    /** @var Chunk */
+    public $chunk;
+    public $lastX = null;
+    public $lastY = null;
+    public $lastZ = null;
+    public $motionX;
+    public $motionY;
+    public $motionZ;
+    /** @var Vector3 */
+    public $temporalVector;
+    public $lastMotionX;
+    public $lastMotionY;
+    public $lastMotionZ;
+    public $lastYaw;
+    public $lastPitch;
+    /** @var AxisAlignedBB */
+    public $boundingBox;
+    public $onGround;
+    public $inBlock = false;
+    public $positionChanged;
+    public $motionChanged;
+    public $deadTicks = 0;
+    public $height;
+    public $eyeHeight = null;
+    public $width;
+    public $length;
+    public $keepMovement = false;
+    public $fallDistance = 0;
+    public $ticksLived = 0;
+    public $lastUpdate;
+    public $maxFireTicks;
+    public $fireTicks = 0;
+    public $namedtag;
+    public $canCollide = true;
+    public $isCollided = false;
+    public $isCollidedHorizontally = false;
+    public $isCollidedVertically = false;
+    public $noDamageTicks;
+    public $closed = false;
+    public $dropExp = [0, 0];
     /**
      * @var Player[]
      */
     protected $hasSpawned = [];
-
     /** @var Effect[] */
     protected $effects = [];
-
     protected $id;
-
     protected $dataFlags = 0;
     protected $dataProperties = [
         self::DATA_FLAGS => [self::DATA_TYPE_BYTE, 0],
@@ -125,104 +165,35 @@ abstract class Entity extends Location implements Metadatable
         self::DATA_SILENT => [self::DATA_TYPE_BYTE, 0],
         self::DATA_NO_AI => [self::DATA_TYPE_BYTE, 0]
     ];
-
-    public $passenger = null;
-    public $vehicle = null;
-
-    /** @var Chunk */
-    public $chunk;
-
     protected $lastDamageCause = null;
-
-    /** @var Block[] */
-    private $blocksAround = [];
-
-    public $lastX = null;
-    public $lastY = null;
-    public $lastZ = null;
-
-    public $motionX;
-    public $motionY;
-    public $motionZ;
-    /** @var Vector3 */
-    public $temporalVector;
-    public $lastMotionX;
-    public $lastMotionY;
-    public $lastMotionZ;
-
-    public $lastYaw;
-    public $lastPitch;
-
-    /** @var AxisAlignedBB */
-    public $boundingBox;
-    public $onGround;
-    public $inBlock = false;
-    public $positionChanged;
-    public $motionChanged;
-    public $deadTicks = 0;
     protected $age = 0;
-
-    public $height;
-
-    public $eyeHeight = null;
-
-    public $width;
-    public $length;
-
-    /** @var int */
-    private $health = 20;
-    private $maxHealth = 20;
-
     protected $ySize = 0;
     protected $stepHeight = 0;
-    public $keepMovement = false;
-
-    public $fallDistance = 0;
-    public $ticksLived = 0;
-    public $lastUpdate;
-    public $maxFireTicks;
-    public $fireTicks = 0;
-    public $namedtag;
-    public $canCollide = true;
-
     protected $isStatic = false;
-
-    public $isCollided = false;
-    public $isCollidedHorizontally = false;
-    public $isCollidedVertically = false;
-
-    public $noDamageTicks;
     protected $justCreated;
     protected $fireProof;
-    private $invulnerable;
-
     /** @var AttributeMap */
     protected $attributeMap;
-
     protected $gravity;
     protected $drag;
-
     /** @var Server */
     protected $server;
-
-    public $closed = false;
-
-    /** @var \pocketmine\event\TimingsHandler */
+    /** @var TimingsHandler */
     protected $timings;
     protected $isPlayer = false;
-
     /** @var Entity */
     protected $linkedEntity = null;
     /** 0 no linked 1 linked other 2 be linked */
     protected $linkedType = null;
-
     protected $riding = null;
-
     /** @var PressurePlate */
     protected $activatedPressurePlates = [];
-
-    public $dropExp = [0, 0];
-
+    /** @var Block[] */
+    private $blocksAround = [];
+    /** @var int */
+    private $health = 20;
+    private $maxHealth = 20;
+    private $invulnerable;
 
     public function __construct(FullChunk $chunk, CompoundTag $nbt)
     {
@@ -296,37 +267,277 @@ abstract class Entity extends Location implements Metadatable
         $this->scheduleUpdate();
 
     }
-    
-    /**
-     * @return int
-     */
-    public function getDropExpMin(): int
+
+    public function setPositionAndRotation(Vector3 $pos, $yaw, $pitch)
     {
-        return $this->dropExp[0];
+        if ($this->setPosition($pos) === true) {
+            $this->setRotation($yaw, $pitch);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    public function setPosition(Vector3 $pos)
+    {
+        if ($this->closed) {
+            return false;
+        }
+
+        if ($pos instanceof Position and $pos->level !== null and $pos->level !== $this->level) {
+            if ($this->switchLevel($pos->getLevel()) === false) {
+                return false;
+            }
+        }
+
+        $this->x = $pos->x;
+        $this->y = $pos->y;
+        $this->z = $pos->z;
+
+        $radius = $this->width / 2;
+        $this->boundingBox->setBounds($pos->x - $radius, $pos->y, $pos->z - $radius, $pos->x + $radius, $pos->y + $this->height, $pos->z + $radius);
+
+        $this->checkChunks();
+
+        return true;
+    }
+
+    protected function switchLevel(Level $targetLevel)
+    {
+        if ($this->closed) {
+            return false;
+        }
+
+        if ($this->isValid()) {
+            $this->server->getPluginManager()->callEvent($ev = new EntityLevelChangeEvent($this, $this->level, $targetLevel));
+            if ($ev->isCancelled()) {
+                return false;
+            }
+
+            $this->level->removeEntity($this);
+            if ($this->chunk !== null) {
+                $this->chunk->removeEntity($this);
+            }
+            $this->despawnFromAll();
+        }
+
+        $this->setLevel($targetLevel);
+        $this->level->addEntity($this);
+        $this->chunk = null;
+
+        return true;
+    }
+
+    public function despawnFromAll()
+    {
+        foreach ($this->hasSpawned as $player) {
+            $this->despawnFrom($player);
+        }
     }
 
     /**
-     * @return int
+     * @param Player $player
      */
-    public function getDropExpMax(): int
+    public function despawnFrom(Player $player)
     {
-        return $this->dropExp[1];
+        if (isset($this->hasSpawned[$player->getLoaderId()])) {
+            $pk = new RemoveEntityPacket();
+            $pk->eid = $this->getId();
+            $player->dataPacket($pk);
+            unset($this->hasSpawned[$player->getLoaderId()]);
+        }
+    }
+
+    public function getId()
+    {
+        return $this->id;
+    }
+
+    protected function checkChunks()
+    {
+        if ($this->chunk === null or ($this->chunk->getX() !== ($this->x >> 4) or $this->chunk->getZ() !== ($this->z >> 4))) {
+            if ($this->chunk !== null) {
+                $this->chunk->removeEntity($this);
+            }
+            $this->chunk = $this->level->getChunk($this->x >> 4, $this->z >> 4, true);
+
+            if (!$this->justCreated) {
+                $newChunk = $this->level->getChunkPlayers($this->x >> 4, $this->z >> 4);
+                foreach ($this->hasSpawned as $player) {
+                    if (!isset($newChunk[$player->getLoaderId()])) {
+                        $this->despawnFrom($player);
+                    } else {
+                        unset($newChunk[$player->getLoaderId()]);
+                    }
+                }
+                foreach ($newChunk as $player) {
+                    $this->spawnTo($player);
+                }
+            }
+
+            if ($this->chunk === null) {
+                return;
+            }
+
+            $this->chunk->addEntity($this);
+        }
     }
 
     /**
-     * @return string
+     * @param Player $player
      */
-    public function getNameTag()
+    public function spawnTo(Player $player)
     {
-        return $this->getDataProperty(self::DATA_NAMETAG);
+        if (!isset($this->hasSpawned[$player->getLoaderId()]) and isset($player->usedChunks[Level::chunkHash($this->chunk->getX(), $this->chunk->getZ())])) {
+            $this->hasSpawned[$player->getLoaderId()] = $player;
+        }
+    }
+
+    public function setRotation($yaw, $pitch)
+    {
+        $this->yaw = $yaw;
+        $this->pitch = $pitch;
+        $this->scheduleUpdate();
+    }
+
+    final public function scheduleUpdate()
+    {
+        $this->level->updateEntities[$this->id] = $this;
+    }
+
+    public function setMotion(Vector3 $motion)
+    {
+        if (!$this->justCreated) {
+            $this->server->getPluginManager()->callEvent($ev = new EntityMotionEvent($this, $motion));
+            if ($ev->isCancelled()) {
+                return false;
+            }
+        }
+
+        $this->motionX = $motion->x;
+        $this->motionY = $motion->y;
+        $this->motionZ = $motion->z;
+
+        if (!$this->justCreated) {
+            $this->updateMovement();
+        }
+
+        return true;
+    }
+
+    protected function updateMovement()
+    {
+        $diffPosition = ($this->x - $this->lastX) ** 2 + ($this->y - $this->lastY) ** 2 + ($this->z - $this->lastZ) ** 2;
+        $diffRotation = ($this->yaw - $this->lastYaw) ** 2 + ($this->pitch - $this->lastPitch) ** 2;
+
+        $diffMotion = ($this->motionX - $this->lastMotionX) ** 2 + ($this->motionY - $this->lastMotionY) ** 2 + ($this->motionZ - $this->lastMotionZ) ** 2;
+
+        if ($diffPosition > 0.04 or $diffRotation > 2.25 and ($diffMotion > 0.0001 and $this->getMotion()->lengthSquared() <= 0.00001)) { //0.2 ** 2, 1.5 ** 2
+            $this->lastX = $this->x;
+            $this->lastY = $this->y;
+            $this->lastZ = $this->z;
+
+            $this->lastYaw = $this->yaw;
+            $this->lastPitch = $this->pitch;
+
+            $this->level->addEntityMovement($this->chunk->getX(), $this->chunk->getZ(), $this->id, $this->x, $this->y + $this->getEyeHeight(), $this->z, $this->yaw, $this->pitch, $this->yaw);
+        }
+
+        if ($diffMotion > 0.0025 or ($diffMotion > 0.0001 and $this->getMotion()->lengthSquared() <= 0.0001)) { //0.05 ** 2
+            $this->lastMotionX = $this->motionX;
+            $this->lastMotionY = $this->motionY;
+            $this->lastMotionZ = $this->motionZ;
+
+            $this->level->addEntityMotion($this->chunk->getX(), $this->chunk->getZ(), $this->id, $this->motionX, $this->motionY, $this->motionZ);
+        }
+    }
+
+    public function getMotion()
+    {
+        return new Vector3($this->motionX, $this->motionY, $this->motionZ);
+    }
+
+    public function getEyeHeight()
+    {
+        return $this->eyeHeight;
     }
 
     /**
+     * @param int $id
+     * @param int $type
+     * @param mixed $value
+     *
      * @return bool
      */
-    public function isNameTagVisible()
+    public function setDataProperty($id, $type, $value)
     {
-        return $this->getDataProperty(self::DATA_SHOW_NAMETAG) > 0;
+        if ($this->getDataProperty($id) !== $value) {
+            $this->dataProperties[$id] = [$type, $value];
+
+            $this->sendData($this->hasSpawned, [$id => $this->dataProperties[$id]]);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * @param int $id
+     *
+     * @return mixed
+     */
+    public function getDataProperty($id)
+    {
+        return isset($this->dataProperties[$id]) ? $this->dataProperties[$id][1] : null;
+    }
+
+    /**
+     * @param Player[]|Player $player
+     * @param array $data Properly formatted entity data, defaults to everything
+     */
+    public function sendData($player, array $data = null)
+    {
+        $pk = new SetEntityDataPacket();
+        $pk->eid = ($player === $this ? 0 : $this->getId());
+        $pk->metadata = $data === null ? $this->dataProperties : $data;
+
+        if (!is_array($player)) {
+            $player->dataPacket($pk);
+        } else {
+            Server::broadcastPacket($player, $pk);
+        }
+    }
+
+    protected function initEntity()
+    {
+        assert($this->namedtag instanceof CompoundTag);
+
+        if (isset($this->namedtag->CustomName)) {
+            $this->setNameTag($this->namedtag["CustomName"]);
+            if (isset($this->namedtag->CustomNameVisible)) {
+                $this->setNameTagVisible($this->namedtag["CustomNameVisible"] > 0);
+            }
+        }
+
+        $this->scheduleUpdate();
+
+        $this->addAttributes();
+
+        if (isset($this->namedtag->ActiveEffects)) {
+            foreach ($this->namedtag->ActiveEffects->getValue() as $e) {
+                $effect = Effect::getEffect($e["Id"]);
+                if ($effect === null) {
+                    continue;
+                }
+
+                $effect->setAmplifier($e["Amplifier"])->setDuration($e["Duration"])->setVisible($e["ShowParticles"] > 0);
+
+                $this->addEffect($effect);
+            }
+        }
+
     }
 
     /**
@@ -345,71 +556,13 @@ abstract class Entity extends Location implements Metadatable
         $this->setDataProperty(self::DATA_SHOW_NAMETAG, self::DATA_TYPE_BYTE, $value ? 1 : 0);
     }
 
-    public function isSneaking()
+    protected function addAttributes()
     {
-        return $this->getDataFlag(self::DATA_FLAGS, self::DATA_FLAG_SNEAKING);
-    }
-
-    public function setSneaking($value = true)
-    {
-        $this->setDataFlag(self::DATA_FLAGS, self::DATA_FLAG_SNEAKING, (bool)$value);
-    }
-
-    public function isSprinting()
-    {
-        return $this->getDataFlag(self::DATA_FLAGS, self::DATA_FLAG_SPRINTING);
-    }
-
-    public function setSprinting($value = true)
-    {
-        if ($value !== $this->isSprinting()) {
-            $this->setDataFlag(self::DATA_FLAGS, self::DATA_FLAG_SPRINTING, (bool)$value);
-            $attr = $this->attributeMap->getAttribute(Attribute::MOVEMENT_SPEED);
-            $attr->setValue($value ? ($attr->getValue() * 1.3) : ($attr->getValue() / 1.3));
-        }
-    }
-	//add proxy
-	public function isSpawned(Player $player){
-		if(isset($this->hasSpawned[$player->getId()])){
-			return true;
-		}
-		return false;
-	}
-
-    /**
-     * @return Effect[]
-     */
-    public function getEffects()
-    {
-        return $this->effects;
-    }
-
-    public function removeAllEffects()
-    {
-        foreach ($this->effects as $effect) {
-            $this->removeEffect($effect->getId());
-        }
-    }
-
-    public function removeEffect($effectId)
-    {
-        if (isset($this->effects[$effectId])) {
-            $effect = $this->effects[$effectId];
-            unset($this->effects[$effectId]);
-            $effect->remove($this);
-
-            $this->recalculateEffectColor();
-        }
     }
 
     public function getEffect($effectId)
     {
         return isset($this->effects[$effectId]) ? $this->effects[$effectId] : null;
-    }
-
-    public function hasEffect($effectId)
-    {
-        return isset($this->effects[$effectId]);
     }
 
     public function addEffect(Effect $effect)
@@ -469,6 +622,37 @@ abstract class Entity extends Location implements Metadatable
     }
 
     /**
+     * @return int
+     */
+    public function getHealth()
+    {
+        return $this->health;
+    }
+
+    /**
+     * Sets the health of the Entity. This won't send any update to the players
+     *
+     * @param int $amount
+     */
+    public function setHealth($amount)
+    {
+        $amount = (int)$amount;
+        if ($amount === $this->health) {
+            return;
+        }
+
+        if ($amount <= 0) {
+            if ($this->isAlive()) {
+                $this->kill();
+            }
+        } elseif ($amount <= $this->getMaxHealth() or $amount < $this->health) {
+            $this->health = (int)$amount;
+        } else {
+            $this->health = $this->getMaxHealth();
+        }
+    }
+
+    /**
      * @param int|string $type
      * @param FullChunk $chunk
      * @param CompoundTag $nbt
@@ -488,7 +672,7 @@ abstract class Entity extends Location implements Metadatable
 
     public static function registerEntity($className, $force = false)
     {
-        $class = new \ReflectionClass($className);
+        $class = new ReflectionClass($className);
         if (is_a($className, Entity::class, true) and !$class->isAbstract()) {
             if ($className::NETWORK_ID !== -1) {
                 self::$knownEntities[$className::NETWORK_ID] = $className;
@@ -505,13 +689,77 @@ abstract class Entity extends Location implements Metadatable
     }
 
     /**
-     * Returns the short save name
-     *
-     * @return string
+     * @return int
      */
-    public function getSaveId()
+    public function getDropExpMin(): int
     {
-        return self::$shortNames[static::class];
+        return $this->dropExp[0];
+    }
+
+    /**
+     * @return int
+     */
+    public function getDropExpMax(): int
+    {
+        return $this->dropExp[1];
+    }
+
+    public function isSneaking()
+    {
+        return $this->getDataFlag(self::DATA_FLAGS, self::DATA_FLAG_SNEAKING);
+    }
+
+    /**
+     * @param int $propertyId
+     * @param int $id
+     *
+     * @return bool
+     */
+    public function getDataFlag($propertyId, $id)
+    {
+        return (((int)$this->getDataProperty($propertyId)) & (1 << $id)) > 0;
+    }
+
+    public function setSneaking($value = true)
+    {
+        $this->setDataFlag(self::DATA_FLAGS, self::DATA_FLAG_SNEAKING, (bool)$value);
+    }
+
+    /**
+     * @param      $propertyId
+     * @param      $id
+     * @param bool $value
+     * @param int $type
+     */
+    public function setDataFlag($propertyId, $id, $value = true, $type = self::DATA_TYPE_BYTE)
+    {
+        if ($this->getDataFlag($propertyId, $id) !== $value) {
+            $flags = (int)$this->getDataProperty($propertyId);
+            $flags ^= 1 << $id;
+            $this->setDataProperty($propertyId, $type, $flags);
+        }
+    }
+
+    public function setSprinting($value = true)
+    {
+        if ($value !== $this->isSprinting()) {
+            $this->setDataFlag(self::DATA_FLAGS, self::DATA_FLAG_SPRINTING, (bool)$value);
+            $attr = $this->attributeMap->getAttribute(Attribute::MOVEMENT_SPEED);
+            $attr->setValue($value ? ($attr->getValue() * 1.3) : ($attr->getValue() / 1.3));
+        }
+    }
+
+    public function isSprinting()
+    {
+        return $this->getDataFlag(self::DATA_FLAGS, self::DATA_FLAG_SPRINTING);
+    }
+
+    /**
+     * @return Effect[]
+     */
+    public function getEffects()
+    {
+        return $this->effects;
     }
 
     public function saveNBT()
@@ -568,38 +816,30 @@ abstract class Entity extends Location implements Metadatable
         }
     }
 
-    protected function initEntity()
+    /**
+     * Returns the short save name
+     *
+     * @return string
+     */
+    public function getSaveId()
     {
-        assert($this->namedtag instanceof CompoundTag);
-
-        if (isset($this->namedtag->CustomName)) {
-            $this->setNameTag($this->namedtag["CustomName"]);
-            if (isset($this->namedtag->CustomNameVisible)) {
-                $this->setNameTagVisible($this->namedtag["CustomNameVisible"] > 0);
-            }
-        }
-
-        $this->scheduleUpdate();
-
-        $this->addAttributes();
-
-        if (isset($this->namedtag->ActiveEffects)) {
-            foreach ($this->namedtag->ActiveEffects->getValue() as $e) {
-                $effect = Effect::getEffect($e["Id"]);
-                if ($effect === null) {
-                    continue;
-                }
-
-                $effect->setAmplifier($e["Amplifier"])->setDuration($e["Duration"])->setVisible($e["ShowParticles"] > 0);
-
-                $this->addEffect($effect);
-            }
-        }
-
+        return self::$shortNames[static::class];
     }
 
-    protected function addAttributes()
+    /**
+     * @return string
+     */
+    public function getNameTag()
     {
+        return $this->getDataProperty(self::DATA_NAMETAG);
+    }
+
+    /**
+     * @return bool
+     */
+    public function isNameTagVisible()
+    {
+        return $this->getDataProperty(self::DATA_SHOW_NAMETAG) > 0;
     }
 
     /**
@@ -608,16 +848,6 @@ abstract class Entity extends Location implements Metadatable
     public function getViewers()
     {
         return $this->hasSpawned;
-    }
-
-    /**
-     * @param Player $player
-     */
-    public function spawnTo(Player $player)
-    {
-        if (!isset($this->hasSpawned[$player->getLoaderId()]) and isset($player->usedChunks[Level::chunkHash($this->chunk->getX(), $this->chunk->getZ())])) {
-            $this->hasSpawned[$player->getLoaderId()] = $player;
-        }
     }
 
     public function sendPotionEffects(Player $player)
@@ -644,62 +874,6 @@ abstract class Entity extends Location implements Metadatable
     }
 
     /**
-     * @param Player[]|Player $player
-     * @param array $data Properly formatted entity data, defaults to everything
-     */
-    public function sendData($player, array $data = null)
-    {
-        $pk = new SetEntityDataPacket();
-        $pk->eid = ($player === $this ? 0 : $this->getId());
-        $pk->metadata = $data === null ? $this->dataProperties : $data;
-
-        if (!is_array($player)) {
-            $player->dataPacket($pk);
-        } else {
-            Server::broadcastPacket($player, $pk);
-        }
-    }
-
-    /**
-     * @param Player $player
-     */
-    public function despawnFrom(Player $player)
-    {
-        if (isset($this->hasSpawned[$player->getLoaderId()])) {
-            $pk = new RemoveEntityPacket();
-            $pk->eid = $this->getId();
-            $player->dataPacket($pk);
-            unset($this->hasSpawned[$player->getLoaderId()]);
-        }
-    }
-
-    /**
-     * @param float $damage
-     * @param EntityDamageEvent $source
-     *
-     * @return bool
-     */
-    public function attack($damage, EntityDamageEvent $source)
-    {
-        if ($this->hasEffect(Effect::FIRE_RESISTANCE)
-            and ($source->getCause() === EntityDamageEvent::CAUSE_FIRE
-                or $source->getCause() === EntityDamageEvent::CAUSE_FIRE_TICK
-                or $source->getCause() === EntityDamageEvent::CAUSE_LAVA)
-        ) {
-            $source->setCancelled();
-        }
-
-        $this->server->getPluginManager()->callEvent($source);
-        if ($source->isCancelled()) {
-            return false;
-        }
-        $this->setLastDamageCause($source);
-
-        $this->setHealth($this->getHealth() - $source->getFinalDamage());
-        return true;
-    }
-
-    /**
      * @param float $amount
      * @param EntityRegainHealthEvent $source
      *
@@ -715,39 +889,11 @@ abstract class Entity extends Location implements Metadatable
     }
 
     /**
-     * @return int
+     * @return EntityDamageEvent|null
      */
-    public function getHealth()
+    public function getLastDamageCause()
     {
-        return $this->health;
-    }
-
-    public function isAlive()
-    {
-        return $this->health > 0;
-    }
-
-    /**
-     * Sets the health of the Entity. This won't send any update to the players
-     *
-     * @param int $amount
-     */
-    public function setHealth($amount)
-    {
-        $amount = (int)$amount;
-        if ($amount === $this->health) {
-            return;
-        }
-
-        if ($amount <= 0) {
-            if ($this->isAlive()) {
-                $this->kill();
-            }
-        } elseif ($amount <= $this->getMaxHealth() or $amount < $this->health) {
-            $this->health = (int)$amount;
-        } else {
-            $this->health = $this->getMaxHealth();
-        }
+        return $this->lastDamageCause;
     }
 
     /**
@@ -756,14 +902,6 @@ abstract class Entity extends Location implements Metadatable
     public function setLastDamageCause(EntityDamageEvent $type)
     {
         $this->lastDamageCause = $type;
-    }
-
-    /**
-     * @return EntityDamageEvent|null
-     */
-    public function getLastDamageCause()
-    {
-        return $this->lastDamageCause;
     }
 
     public function getAttributeMap()
@@ -792,96 +930,200 @@ abstract class Entity extends Location implements Metadatable
         return !$this->justCreated and $entity !== $this;
     }
 
-    protected function checkObstruction($x, $y, $z)
+    /**
+     * @return Vector3
+     */
+    public function getDirectionVector()
     {
-        $i = Math::floorFloat($x);
-        $j = Math::floorFloat($y);
-        $k = Math::floorFloat($z);
+        $y = -sin(deg2rad($this->pitch));
+        $xz = cos(deg2rad($this->pitch));
+        $x = -$xz * sin(deg2rad($this->yaw));
+        $z = $xz * cos(deg2rad($this->yaw));
 
-        $diffX = $x - $i;
-        $diffY = $y - $j;
-        $diffZ = $z - $k;
+        return $this->temporalVector->setComponents($x, $y, $z)->normalize();
+    }
 
-        if (Block::$solid[$this->level->getBlockIdAt($i, $j, $k)]) {
-            $flag = !Block::$solid[$this->level->getBlockIdAt($i - 1, $j, $k)];
-            $flag1 = !Block::$solid[$this->level->getBlockIdAt($i + 1, $j, $k)];
-            $flag2 = !Block::$solid[$this->level->getBlockIdAt($i, $j - 1, $k)];
-            $flag3 = !Block::$solid[$this->level->getBlockIdAt($i, $j + 1, $k)];
-            $flag4 = !Block::$solid[$this->level->getBlockIdAt($i, $j, $k - 1)];
-            $flag5 = !Block::$solid[$this->level->getBlockIdAt($i, $j, $k + 1)];
+    public function getDirectionPlane()
+    {
+        return (new Vector2(-cos(deg2rad($this->yaw) - M_PI_2), -sin(deg2rad($this->yaw) - M_PI_2)))->normalize();
+    }
 
-            $direction = -1;
-            $limit = 9999;
+    public function onUpdate($currentTick)
+    {
+        if ($this->closed) {
+            return false;
+        }
 
-            if ($flag) {
-                $limit = $diffX;
-                $direction = 0;
+        if (!$this->isAlive()) {
+            ++$this->deadTicks;
+            if ($this->deadTicks >= 10) {
+                $this->despawnFromAll();
+                if (!$this->isPlayer) {
+                    $this->close();
+                }
             }
+            return $this->deadTicks < 10;
+        }
 
-            if ($flag1 and 1 - $diffX < $limit) {
-                $limit = 1 - $diffX;
-                $direction = 1;
+        $tickDiff = $currentTick - $this->lastUpdate;
+        if ($tickDiff <= 0) {
+            return false;
+        }
+
+        $this->lastUpdate = $currentTick;
+
+        $this->timings->startTiming();
+
+        $hasUpdate = $this->entityBaseTick($tickDiff);
+
+        $this->updateMovement();
+
+        $this->timings->stopTiming();
+
+        //if($this->isStatic())
+        return $hasUpdate;
+        //return !($this instanceof Player);
+    }
+
+    public function isAlive()
+    {
+        return $this->health > 0;
+    }
+
+    public function close()
+    {
+        if (!$this->closed) {
+            $this->server->getPluginManager()->callEvent(new EntityDespawnEvent($this));
+            $this->closed = true;
+            $this->removeEffect(Effect::HEALTH_BOOST);
+            $this->despawnFromAll();
+            if ($this->linkedType != 0) {
+                $this->linkedEntity->setLinked($this, 0);
             }
-
-            if ($flag2 and $diffY < $limit) {
-                $limit = $diffY;
-                $direction = 2;
+            if ($this->chunk !== null) {
+                $this->chunk->removeEntity($this);
             }
-
-            if ($flag3 and 1 - $diffY < $limit) {
-                $limit = 1 - $diffY;
-                $direction = 3;
-            }
-
-            if ($flag4 and $diffZ < $limit) {
-                $limit = $diffZ;
-                $direction = 4;
-            }
-
-            if ($flag5 and 1 - $diffZ < $limit) {
-                $direction = 5;
-            }
-
-            $force = lcg_value() * 0.2 + 0.1;
-
-            if ($direction === 0) {
-                $this->motionX = -$force;
-
-                return true;
-            }
-
-            if ($direction === 1) {
-                $this->motionX = $force;
-
-                return true;
-            }
-
-            if ($direction === 2) {
-                $this->motionY = -$force;
-
-                return true;
-            }
-
-            if ($direction === 3) {
-                $this->motionY = $force;
-
-                return true;
-            }
-
-            if ($direction === 4) {
-                $this->motionZ = -$force;
-
-                return true;
-            }
-
-            if ($direction === 5) {
-                $this->motionZ = $force;
-
-                return true;
+            if ($this->level !== null) {
+                $this->level->removeEntity($this);
             }
         }
 
-        return false;
+        if ($this->getLevel()->getServer()->redstoneEnabled) {
+            /** @var PressurePlate $block * */
+            foreach ($this->activatedPressurePlates as $key => $block) {
+                $block->checkActivation();
+            }
+        }
+
+        $this->activatedPressurePlates = [];
+
+        if ($this->attributeMap != null) {
+            $this->attributeMap = null;
+        }
+    }
+
+    public function removeEffect($effectId)
+    {
+        if (isset($this->effects[$effectId])) {
+            $effect = $this->effects[$effectId];
+            unset($this->effects[$effectId]);
+            $effect->remove($this);
+
+            $this->recalculateEffectColor();
+        }
+    }
+
+    public function setLinked(Entity $entity, $type = 0): bool
+    {
+        if ($type != 0 and $entity === null) {
+            return false;
+        }
+
+        if ($entity === $this) {
+            return false;
+        }
+
+        switch ($type) {
+            case 0:
+                if ($this->linkedType == 0) {
+                    return true;
+                }
+
+                $this->linkedType = 0;
+                $pk = new SetEntityLinkPacket();
+                $pk->from = $entity->getId();
+                $pk->to = $this->getId();
+                $pk->type = 3;
+                $this->server->broadcastPacket($this->level->getPlayers(), $pk);
+
+                if ($this instanceof Player) {
+                    $pk = new SetEntityLinkPacket();
+                    $pk->from = $entity->getId();
+                    $pk->to = 0;
+                    $pk->type = 3;
+                    $this->dataPacket($pk);
+                }
+
+                if ($this->linkedEntity->getLinkedType()) {
+                    $this->linkedEntity->setLinked($this);
+                }
+
+                $this->linkedEntity = null;
+                return true;
+
+            case 1:
+                if (!$entity->isAlive()) {
+                    return false;
+                }
+                $this->linkedEntity = $entity;
+                $this->linkedType = 1;
+                $entity->linkedEntity = $this;
+                $entity->linkedType = 1;
+                $pk = new SetEntityLinkPacket();
+                $pk->from = $entity->getId();
+                $pk->to = $this->getId();
+                $pk->type = 2;
+                $this->server->broadcastPacket($this->level->getPlayers(), $pk);
+
+                if ($this instanceof Player) {
+                    $pk = new SetEntityLinkPacket();
+                    $pk->from = $entity->getId();
+                    $pk->to = 0;
+                    $pk->type = 2;
+                    $this->dataPacket($pk);
+                }
+
+                return true;
+            case 2:
+                if (!$entity->isAlive()) {
+                    return false;
+                }
+
+                if ($entity->getLinkedEntity() !== $this) {
+                    return $entity->linkEntity($this);
+                }
+
+                $this->linkedEntity = $entity;
+                $this->linkedType = 2;
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    public function getLinkedType()
+    {
+        return $this->linkedType;
+    }
+
+    public function getLinkedEntity()
+    {
+        return $this->linkedEntity;
+    }
+
+    public function linkEntity(Entity $entity)
+    {
+        return $this->setLinked($entity, 1);
     }
 
     public function entityBaseTick($tickDiff = 1)
@@ -963,91 +1205,105 @@ abstract class Entity extends Location implements Metadatable
         return $hasUpdate;
     }
 
-    protected function updateMovement()
+    public function removeAllEffects()
     {
-        $diffPosition = ($this->x - $this->lastX) ** 2 + ($this->y - $this->lastY) ** 2 + ($this->z - $this->lastZ) ** 2;
-        $diffRotation = ($this->yaw - $this->lastYaw) ** 2 + ($this->pitch - $this->lastPitch) ** 2;
+        foreach ($this->effects as $effect) {
+            $this->removeEffect($effect->getId());
+        }
+    }
 
-        $diffMotion = ($this->motionX - $this->lastMotionX) ** 2 + ($this->motionY - $this->lastMotionY) ** 2 + ($this->motionZ - $this->lastMotionZ) ** 2;
+    protected function checkBlockCollision()
+    {
+        $vector = new Vector3(0, 0, 0);
 
-        if ($diffPosition > 0.04 or $diffRotation > 2.25 and ($diffMotion > 0.0001 and $this->getMotion()->lengthSquared() <= 0.00001)) { //0.2 ** 2, 1.5 ** 2
-            $this->lastX = $this->x;
-            $this->lastY = $this->y;
-            $this->lastZ = $this->z;
-
-            $this->lastYaw = $this->yaw;
-            $this->lastPitch = $this->pitch;
-
-            $this->level->addEntityMovement($this->chunk->getX(), $this->chunk->getZ(), $this->id, $this->x, $this->y + $this->getEyeHeight(), $this->z, $this->yaw, $this->pitch, $this->yaw);
+        foreach ($blocksaround = $this->getBlocksAround() as $block) {
+            $block->onEntityCollide($this);
+            if ($this->getLevel()->getServer()->redstoneEnabled and !$this->isPlayer) {
+                if ($block instanceof PressurePlate) {
+                    $this->activatedPressurePlates[Level::blockHash($block->x, $block->y, $block->z)] = $block;
+                }
+            }
+            $block->addVelocityToEntity($this, $vector);
         }
 
-        if ($diffMotion > 0.0025 or ($diffMotion > 0.0001 and $this->getMotion()->lengthSquared() <= 0.0001)) { //0.05 ** 2
-            $this->lastMotionX = $this->motionX;
-            $this->lastMotionY = $this->motionY;
-            $this->lastMotionZ = $this->motionZ;
-
-            $this->level->addEntityMotion($this->chunk->getX(), $this->chunk->getZ(), $this->id, $this->motionX, $this->motionY, $this->motionZ);
+        if ($this->getLevel()->getServer()->redstoneEnabled and !$this->isPlayer) {
+            /** @var PressurePlate $block * */
+            foreach ($this->activatedPressurePlates as $key => $block) {
+                if (!isset($blocksaround[$key])) $block->checkActivation();
+            }
         }
+
+        if ($vector->lengthSquared() > 0) {
+            $vector = $vector->normalize();
+            $d = 0.014;
+            $this->motionX += $vector->x * $d;
+            $this->motionY += $vector->y * $d;
+            $this->motionZ += $vector->z * $d;
+        }
+    }
+
+    public function getBlocksAround()
+    {
+        if ($this->blocksAround === null) {
+            $minX = Math::floorFloat($this->boundingBox->minX);
+            $minY = Math::floorFloat($this->boundingBox->minY);
+            $minZ = Math::floorFloat($this->boundingBox->minZ);
+            $maxX = Math::ceilFloat($this->boundingBox->maxX);
+            $maxY = Math::ceilFloat($this->boundingBox->maxY);
+            $maxZ = Math::ceilFloat($this->boundingBox->maxZ);
+
+            $this->blocksAround = [];
+
+            for ($z = $minZ; $z <= $maxZ; ++$z) {
+                for ($x = $minX; $x <= $maxX; ++$x) {
+                    for ($y = $minY; $y <= $maxY; ++$y) {
+                        $block = $this->level->getBlock($this->temporalVector->setComponents($x, $y, $z));
+                        if ($block->hasEntityCollision()) {
+                            $this->blocksAround[Level::blockHash($block->x, $block->y, $block->z)] = $block;
+                        }
+                    }
+                }
+            }
+        }
+
+        return $this->blocksAround;
     }
 
     /**
-     * @return Vector3
+     * @param float $damage
+     * @param EntityDamageEvent $source
+     *
+     * @return bool
      */
-    public function getDirectionVector()
+    public function attack($damage, EntityDamageEvent $source)
     {
-        $y = -sin(deg2rad($this->pitch));
-        $xz = cos(deg2rad($this->pitch));
-        $x = -$xz * sin(deg2rad($this->yaw));
-        $z = $xz * cos(deg2rad($this->yaw));
+        if ($this->hasEffect(Effect::FIRE_RESISTANCE)
+            and ($source->getCause() === EntityDamageEvent::CAUSE_FIRE
+                or $source->getCause() === EntityDamageEvent::CAUSE_FIRE_TICK
+                or $source->getCause() === EntityDamageEvent::CAUSE_LAVA)
+        ) {
+            $source->setCancelled();
+        }
 
-        return $this->temporalVector->setComponents($x, $y, $z)->normalize();
-    }
-
-    public function getDirectionPlane()
-    {
-        return (new Vector2(-cos(deg2rad($this->yaw) - M_PI_2), -sin(deg2rad($this->yaw) - M_PI_2)))->normalize();
-    }
-
-    public function onUpdate($currentTick)
-    {
-        if ($this->closed) {
+        $this->server->getPluginManager()->callEvent($source);
+        if ($source->isCancelled()) {
             return false;
         }
+        $this->setLastDamageCause($source);
 
-        if (!$this->isAlive()) {
-            ++$this->deadTicks;
-            if ($this->deadTicks >= 10) {
-                $this->despawnFromAll();
-                if (!$this->isPlayer) {
-                    $this->close();
-                }
-            }
-            return $this->deadTicks < 10;
-        }
-
-        $tickDiff = $currentTick - $this->lastUpdate;
-        if ($tickDiff <= 0) {
-            return false;
-        }
-
-        $this->lastUpdate = $currentTick;
-
-        $this->timings->startTiming();
-
-        $hasUpdate = $this->entityBaseTick($tickDiff);
-
-        $this->updateMovement();
-
-        $this->timings->stopTiming();
-
-        //if($this->isStatic())
-        return $hasUpdate;
-        //return !($this instanceof Player);
+        $this->setHealth($this->getHealth() - $source->getFinalDamage());
+        return true;
     }
 
-    public final function scheduleUpdate()
+    public function hasEffect($effectId)
     {
-        $this->level->updateEntities[$this->id] = $this;
+        return isset($this->effects[$effectId]);
+    }
+
+    public function extinguish()
+    {
+        $this->fireTicks = 0;
+        $this->setDataFlag(self::DATA_FLAGS, self::DATA_FLAG_ONFIRE, false);
     }
 
     public function isOnFire()
@@ -1082,72 +1338,14 @@ abstract class Entity extends Location implements Metadatable
         }
     }
 
-    public function extinguish()
-    {
-        $this->fireTicks = 0;
-        $this->setDataFlag(self::DATA_FLAGS, self::DATA_FLAG_ONFIRE, false);
-    }
-
     public function canTriggerWalking()
     {
         return true;
     }
 
-    public function resetFallDistance()
-    {
-        $this->fallDistance = 0;
-    }
-
-    protected function updateFallState($distanceThisTick, $onGround)
-    {
-        if ($onGround === true) {
-            if ($this->fallDistance > 0) {
-                if ($this instanceof Living) {
-                    $this->fall($this->fallDistance);
-                }
-                $this->resetFallDistance();
-            }
-        } elseif ($distanceThisTick < 0) {
-            $this->fallDistance -= $distanceThisTick;
-        }
-    }
-
-    public function getBoundingBox()
-    {
-        return $this->boundingBox;
-    }
-
-    public function fall($fallDistance)
-    {
-        if ($this instanceof Player and $this->isSpectator()) {
-            return;
-        }
-        if ($this->getLevel()->getServer()->destroyBlockParticle and $fallDistance > 3) {
-            $this->getLevel()->addParticle(new DestroyBlockParticle($this, $this->getLevel()->getBlock($this->floor()->subtract(0, 1, 0))));
-        }
-        if ($this->isInsideOfWater()) {
-            return;
-        }
-        $damage = floor($fallDistance - 3 - ($this->hasEffect(Effect::JUMP) ? $this->getEffect(Effect::JUMP)->getAmplifier() + 1 : 0));
-
-        //Get the block directly beneath the player's feet, check if it is a slime block
-        if ($this->getLevel()->getBlock($this->floor()->subtract(0, 1, 0)) instanceof SlimeBlock) {
-            $damage = 0;
-        }
-        if ($damage > 0) {
-            $ev = new EntityDamageEvent($this, EntityDamageEvent::CAUSE_FALL, $damage);
-            $this->attack($ev->getFinalDamage(), $ev);
-        }
-    }
-
     public function handleLavaMovement()
     { //TODO
 
-    }
-
-    public function getEyeHeight()
-    {
-        return $this->eyeHeight;
     }
 
     public function moveFlying()
@@ -1158,32 +1356,6 @@ abstract class Entity extends Location implements Metadatable
     public function onCollideWithPlayer(Human $entityPlayer)
     {
 
-    }
-
-    protected function switchLevel(Level $targetLevel)
-    {
-        if ($this->closed) {
-            return false;
-        }
-
-        if ($this->isValid()) {
-            $this->server->getPluginManager()->callEvent($ev = new EntityLevelChangeEvent($this, $this->level, $targetLevel));
-            if ($ev->isCancelled()) {
-                return false;
-            }
-
-            $this->level->removeEntity($this);
-            if ($this->chunk !== null) {
-                $this->chunk->removeEntity($this);
-            }
-            $this->despawnFromAll();
-        }
-
-        $this->setLevel($targetLevel);
-        $this->level->addEntity($this);
-        $this->chunk = null;
-
-        return true;
     }
 
     public function getPosition()
@@ -1209,18 +1381,6 @@ abstract class Entity extends Location implements Metadatable
         return false;
     }
 
-    public function isInsideOfWater()
-    {
-        $block = $this->level->getBlock($this->temporalVector->setComponents(Math::floorFloat($this->x), Math::floorFloat($y = ($this->y + $this->getEyeHeight())), Math::floorFloat($this->z)));
-
-        if ($block instanceof Water) {
-            $f = ($block->y + 1) - ($block->getFluidHeightPercent() - 0.1111111);
-            return $y < $f;
-        }
-
-        return false;
-    }
-
     public function isInsideOfSolid()
     {
         $block = $this->level->getBlock($this->temporalVector->setComponents(Math::floorFloat($this->x), Math::floorFloat($y = ($this->y + $this->getEyeHeight())), Math::floorFloat($this->z)));
@@ -1231,6 +1391,11 @@ abstract class Entity extends Location implements Metadatable
             return true;
         }
         return false;
+    }
+
+    public function getBoundingBox()
+    {
+        return $this->boundingBox;
     }
 
     public function isInsideOfFire()
@@ -1283,6 +1448,60 @@ abstract class Entity extends Location implements Metadatable
         Timings::$entityMoveTimer->stopTiming();
 
         return true;
+    }
+
+    protected function updateFallState($distanceThisTick, $onGround)
+    {
+        if ($onGround === true) {
+            if ($this->fallDistance > 0) {
+                if ($this instanceof Living) {
+                    $this->fall($this->fallDistance);
+                }
+                $this->resetFallDistance();
+            }
+        } elseif ($distanceThisTick < 0) {
+            $this->fallDistance -= $distanceThisTick;
+        }
+    }
+
+    public function fall($fallDistance)
+    {
+        if ($this instanceof Player and $this->isSpectator()) {
+            return;
+        }
+        if ($this->getLevel()->getServer()->destroyBlockParticle and $fallDistance > 3) {
+            $this->getLevel()->addParticle(new DestroyBlockParticle($this, $this->getLevel()->getBlock($this->floor()->subtract(0, 1, 0))));
+        }
+        if ($this->isInsideOfWater()) {
+            return;
+        }
+        $damage = floor($fallDistance - 3 - ($this->hasEffect(Effect::JUMP) ? $this->getEffect(Effect::JUMP)->getAmplifier() + 1 : 0));
+
+        //Get the block directly beneath the player's feet, check if it is a slime block
+        if ($this->getLevel()->getBlock($this->floor()->subtract(0, 1, 0)) instanceof SlimeBlock) {
+            $damage = 0;
+        }
+        if ($damage > 0) {
+            $ev = new EntityDamageEvent($this, EntityDamageEvent::CAUSE_FALL, $damage);
+            $this->attack($ev->getFinalDamage(), $ev);
+        }
+    }
+
+    public function isInsideOfWater()
+    {
+        $block = $this->level->getBlock($this->temporalVector->setComponents(Math::floorFloat($this->x), Math::floorFloat($y = ($this->y + $this->getEyeHeight())), Math::floorFloat($this->z)));
+
+        if ($block instanceof Water) {
+            $f = ($block->y + 1) - ($block->getFluidHeightPercent() - 0.1111111);
+            return $y < $f;
+        }
+
+        return false;
+    }
+
+    public function resetFallDistance()
+    {
+        $this->fallDistance = 0;
     }
 
     public function move($dx, $dy, $dz)
@@ -1451,111 +1670,6 @@ abstract class Entity extends Location implements Metadatable
         $this->onGround = ($movY != $dy and $movY < 0);
     }
 
-    public function getBlocksAround()
-    {
-        if ($this->blocksAround === null) {
-            $minX = Math::floorFloat($this->boundingBox->minX);
-            $minY = Math::floorFloat($this->boundingBox->minY);
-            $minZ = Math::floorFloat($this->boundingBox->minZ);
-            $maxX = Math::ceilFloat($this->boundingBox->maxX);
-            $maxY = Math::ceilFloat($this->boundingBox->maxY);
-            $maxZ = Math::ceilFloat($this->boundingBox->maxZ);
-
-            $this->blocksAround = [];
-
-            for ($z = $minZ; $z <= $maxZ; ++$z) {
-                for ($x = $minX; $x <= $maxX; ++$x) {
-                    for ($y = $minY; $y <= $maxY; ++$y) {
-                        $block = $this->level->getBlock($this->temporalVector->setComponents($x, $y, $z));
-                        if ($block->hasEntityCollision()) {
-                            $this->blocksAround[Level::blockHash($block->x, $block->y, $block->z)] = $block;
-                        }
-                    }
-                }
-            }
-        }
-
-        return $this->blocksAround;
-    }
-
-    protected function checkBlockCollision()
-    {
-        $vector = new Vector3(0, 0, 0);
-
-        foreach ($blocksaround = $this->getBlocksAround() as $block) {
-            $block->onEntityCollide($this);
-            if ($this->getLevel()->getServer()->redstoneEnabled and !$this->isPlayer) {
-                if ($block instanceof PressurePlate) {
-                    $this->activatedPressurePlates[Level::blockHash($block->x, $block->y, $block->z)] = $block;
-                }
-            }
-            $block->addVelocityToEntity($this, $vector);
-        }
-
-        if ($this->getLevel()->getServer()->redstoneEnabled and !$this->isPlayer) {
-            /** @var \pocketmine\block\PressurePlate $block * */
-            foreach ($this->activatedPressurePlates as $key => $block) {
-                if (!isset($blocksaround[$key])) $block->checkActivation();
-            }
-        }
-
-        if ($vector->lengthSquared() > 0) {
-            $vector = $vector->normalize();
-            $d = 0.014;
-            $this->motionX += $vector->x * $d;
-            $this->motionY += $vector->y * $d;
-            $this->motionZ += $vector->z * $d;
-        }
-    }
-
-    public function setPositionAndRotation(Vector3 $pos, $yaw, $pitch)
-    {
-        if ($this->setPosition($pos) === true) {
-            $this->setRotation($yaw, $pitch);
-
-            return true;
-        }
-
-        return false;
-    }
-
-    public function setRotation($yaw, $pitch)
-    {
-        $this->yaw = $yaw;
-        $this->pitch = $pitch;
-        $this->scheduleUpdate();
-    }
-
-    protected function checkChunks()
-    {
-        if ($this->chunk === null or ($this->chunk->getX() !== ($this->x >> 4) or $this->chunk->getZ() !== ($this->z >> 4))) {
-            if ($this->chunk !== null) {
-                $this->chunk->removeEntity($this);
-            }
-            $this->chunk = $this->level->getChunk($this->x >> 4, $this->z >> 4, true);
-
-            if (!$this->justCreated) {
-                $newChunk = $this->level->getChunkPlayers($this->x >> 4, $this->z >> 4);
-                foreach ($this->hasSpawned as $player) {
-                    if (!isset($newChunk[$player->getLoaderId()])) {
-                        $this->despawnFrom($player);
-                    } else {
-                        unset($newChunk[$player->getLoaderId()]);
-                    }
-                }
-                foreach ($newChunk as $player) {
-                    $this->spawnTo($player);
-                }
-            }
-
-            if ($this->chunk === null) {
-                return;
-            }
-
-            $this->chunk->addEntity($this);
-        }
-    }
-
     public function setLocation(Location $pos)
     {
         if ($this->closed) {
@@ -1563,55 +1677,6 @@ abstract class Entity extends Location implements Metadatable
         }
 
         $this->setPositionAndRotation($pos, $pos->yaw, $pos->pitch);
-
-        return true;
-    }
-
-    public function setPosition(Vector3 $pos)
-    {
-        if ($this->closed) {
-            return false;
-        }
-
-        if ($pos instanceof Position and $pos->level !== null and $pos->level !== $this->level) {
-            if ($this->switchLevel($pos->getLevel()) === false) {
-                return false;
-            }
-        }
-
-        $this->x = $pos->x;
-        $this->y = $pos->y;
-        $this->z = $pos->z;
-
-        $radius = $this->width / 2;
-        $this->boundingBox->setBounds($pos->x - $radius, $pos->y, $pos->z - $radius, $pos->x + $radius, $pos->y + $this->height, $pos->z + $radius);
-
-        $this->checkChunks();
-
-        return true;
-    }
-
-    public function getMotion()
-    {
-        return new Vector3($this->motionX, $this->motionY, $this->motionZ);
-    }
-
-    public function setMotion(Vector3 $motion)
-    {
-        if (!$this->justCreated) {
-            $this->server->getPluginManager()->callEvent($ev = new EntityMotionEvent($this, $motion));
-            if ($ev->isCancelled()) {
-                return false;
-            }
-        }
-
-        $this->motionX = $motion->x;
-        $this->motionY = $motion->y;
-        $this->motionZ = $motion->z;
-
-        if (!$this->justCreated) {
-            $this->updateMovement();
-        }
 
         return true;
     }
@@ -1675,11 +1740,6 @@ abstract class Entity extends Location implements Metadatable
         return false;
     }
 
-    public function getId()
-    {
-        return $this->id;
-    }
-
     public function respawnToAll()
     {
         foreach ($this->hasSpawned as $key => $player) {
@@ -1700,173 +1760,11 @@ abstract class Entity extends Location implements Metadatable
         }
     }
 
-    public function despawnFromAll()
-    {
-        foreach ($this->hasSpawned as $player) {
-            $this->despawnFrom($player);
-        }
-    }
-
-    public function close()
-    {
-        if (!$this->closed) {
-            $this->server->getPluginManager()->callEvent(new EntityDespawnEvent($this));
-            $this->closed = true;
-            $this->removeEffect(Effect::HEALTH_BOOST);
-            $this->despawnFromAll();
-            if ($this->linkedType != 0) {
-                $this->linkedEntity->setLinked($this, 0);
-            }
-            if ($this->chunk !== null) {
-                $this->chunk->removeEntity($this);
-            }
-            if ($this->level !== null) {
-                $this->level->removeEntity($this);
-            }
-        }
-
-        if ($this->getLevel()->getServer()->redstoneEnabled) {
-            /** @var \pocketmine\block\PressurePlate $block * */
-            foreach ($this->activatedPressurePlates as $key => $block) {
-                $block->checkActivation();
-            }
-        }
-
-        $this->activatedPressurePlates = [];
-
-        if ($this->attributeMap != null) {
-            $this->attributeMap = null;
-        }
-    }
-
-    /**
-     * @param int $id
-     * @param int $type
-     * @param mixed $value
-     *
-     * @return bool
-     */
-    public function setDataProperty($id, $type, $value)
-    {
-        if ($this->getDataProperty($id) !== $value) {
-            $this->dataProperties[$id] = [$type, $value];
-
-            $this->sendData($this->hasSpawned, [$id => $this->dataProperties[$id]]);
-
-            return true;
-        }
-
-        return false;
-    }
-
-    public function linkEntity(Entity $entity)
-    {
-        return $this->setLinked($entity, 1);
-    }
-
     public function sendLinkedData()
     {
         if ($this->linkedEntity instanceof Entity) {
             $this->setLinked($this->linkedEntity, $this->linkedType);
         }
-    }
-
-    public function setLinked(Entity $entity, $type = 0): bool
-    {
-        if ($type != 0 and $entity === null) {
-            return false;
-        }
-
-        if ($entity === $this) {
-            return false;
-        }
-
-        switch ($type) {
-            case 0:
-                if ($this->linkedType == 0) {
-                    return true;
-                }
-
-                $this->linkedType = 0;
-                $pk = new SetEntityLinkPacket();
-                $pk->from = $entity->getId();
-                $pk->to = $this->getId();
-                $pk->type = 3;
-                $this->server->broadcastPacket($this->level->getPlayers(), $pk);
-
-                if ($this instanceof Player) {
-                    $pk = new SetEntityLinkPacket();
-                    $pk->from = $entity->getId();
-                    $pk->to = 0;
-                    $pk->type = 3;
-                    $this->dataPacket($pk);
-                }
-
-                if ($this->linkedEntity->getLinkedType()) {
-                    $this->linkedEntity->setLinked($this);
-                }
-
-                $this->linkedEntity = null;
-                return true;
-
-            case 1:
-                if (!$entity->isAlive()) {
-                    return false;
-                }
-                $this->linkedEntity = $entity;
-                $this->linkedType = 1;
-                $entity->linkedEntity = $this;
-                $entity->linkedType = 1;
-                $pk = new SetEntityLinkPacket();
-                $pk->from = $entity->getId();
-                $pk->to = $this->getId();
-                $pk->type = 2;
-                $this->server->broadcastPacket($this->level->getPlayers(), $pk);
-
-                if ($this instanceof Player) {
-                    $pk = new SetEntityLinkPacket();
-                    $pk->from = $entity->getId();
-                    $pk->to = 0;
-                    $pk->type = 2;
-                    $this->dataPacket($pk);
-                }
-
-                return true;
-            case 2:
-                if (!$entity->isAlive()) {
-                    return false;
-                }
-
-                if ($entity->getLinkedEntity() !== $this) {
-                    return $entity->linkEntity($this);
-                }
-
-                $this->linkedEntity = $entity;
-                $this->linkedType = 2;
-                return true;
-            default:
-                return false;
-        }
-    }
-
-    public function getLinkedEntity()
-    {
-        return $this->linkedEntity;
-    }
-
-    public function getLinkedType()
-    {
-        return $this->linkedType;
-    }
-
-    /**
-     * @param int $id
-     *
-     * @return mixed
-     */
-    public function getDataProperty($id)
-    {
-        return isset($this->dataProperties[$id]) ? $this->dataProperties[$id][1] : null;
     }
 
     /**
@@ -1877,32 +1775,6 @@ abstract class Entity extends Location implements Metadatable
     public function getDataPropertyType($id)
     {
         return isset($this->dataProperties[$id]) ? $this->dataProperties[$id][0] : null;
-    }
-
-    /**
-     * @param      $propertyId
-     * @param      $id
-     * @param bool $value
-     * @param int $type
-     */
-    public function setDataFlag($propertyId, $id, $value = true, $type = self::DATA_TYPE_BYTE)
-    {
-        if ($this->getDataFlag($propertyId, $id) !== $value) {
-            $flags = (int)$this->getDataProperty($propertyId);
-            $flags ^= 1 << $id;
-            $this->setDataProperty($propertyId, $type, $flags);
-        }
-    }
-
-    /**
-     * @param int $propertyId
-     * @param int $id
-     *
-     * @return bool
-     */
-    public function getDataFlag($propertyId, $id)
-    {
-        return (((int)$this->getDataProperty($propertyId)) & (1 << $id)) > 0;
     }
 
     public function __destruct()
@@ -1932,7 +1804,99 @@ abstract class Entity extends Location implements Metadatable
 
     public function __toString()
     {
-        return (new \ReflectionClass($this))->getShortName() . "(" . $this->getId() . ")";
+        return (new ReflectionClass($this))->getShortName() . "(" . $this->getId() . ")";
+    }
+
+    protected function checkObstruction($x, $y, $z)
+    {
+        $i = Math::floorFloat($x);
+        $j = Math::floorFloat($y);
+        $k = Math::floorFloat($z);
+
+        $diffX = $x - $i;
+        $diffY = $y - $j;
+        $diffZ = $z - $k;
+
+        if (Block::$solid[$this->level->getBlockIdAt($i, $j, $k)]) {
+            $flag = !Block::$solid[$this->level->getBlockIdAt($i - 1, $j, $k)];
+            $flag1 = !Block::$solid[$this->level->getBlockIdAt($i + 1, $j, $k)];
+            $flag2 = !Block::$solid[$this->level->getBlockIdAt($i, $j - 1, $k)];
+            $flag3 = !Block::$solid[$this->level->getBlockIdAt($i, $j + 1, $k)];
+            $flag4 = !Block::$solid[$this->level->getBlockIdAt($i, $j, $k - 1)];
+            $flag5 = !Block::$solid[$this->level->getBlockIdAt($i, $j, $k + 1)];
+
+            $direction = -1;
+            $limit = 9999;
+
+            if ($flag) {
+                $limit = $diffX;
+                $direction = 0;
+            }
+
+            if ($flag1 and 1 - $diffX < $limit) {
+                $limit = 1 - $diffX;
+                $direction = 1;
+            }
+
+            if ($flag2 and $diffY < $limit) {
+                $limit = $diffY;
+                $direction = 2;
+            }
+
+            if ($flag3 and 1 - $diffY < $limit) {
+                $limit = 1 - $diffY;
+                $direction = 3;
+            }
+
+            if ($flag4 and $diffZ < $limit) {
+                $limit = $diffZ;
+                $direction = 4;
+            }
+
+            if ($flag5 and 1 - $diffZ < $limit) {
+                $direction = 5;
+            }
+
+            $force = lcg_value() * 0.2 + 0.1;
+
+            if ($direction === 0) {
+                $this->motionX = -$force;
+
+                return true;
+            }
+
+            if ($direction === 1) {
+                $this->motionX = $force;
+
+                return true;
+            }
+
+            if ($direction === 2) {
+                $this->motionY = -$force;
+
+                return true;
+            }
+
+            if ($direction === 3) {
+                $this->motionY = $force;
+
+                return true;
+            }
+
+            if ($direction === 4) {
+                $this->motionZ = -$force;
+
+                return true;
+            }
+
+            if ($direction === 5) {
+                $this->motionZ = $force;
+
+                return true;
+            }
+        }
+
+        return false;
     }
 
 }

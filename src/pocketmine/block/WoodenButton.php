@@ -67,6 +67,11 @@ class WoodenButton extends RedstoneSource
         return false;
     }
 
+    public function isActivated(Block $from = null)
+    {
+        return (($this->meta & 0x08) === 0x08);
+    }
+
     public function deactivate(array $ignore = [])
     {
         parent::deactivate($ignore = []);
@@ -91,34 +96,6 @@ class WoodenButton extends RedstoneSource
         }
 
         $this->checkTorchOff($this->getSide($faces[$side]), [$this->getOppositeSide($faces[$side])]);
-    }
-
-    public function activate(array $ignore = [])
-    {
-        parent::activate($ignore = []);
-        $faces = [
-            0 => 1,
-            1 => 0,
-            2 => 3,
-            3 => 2,
-            4 => 5,
-            5 => 4,
-        ];
-
-        $side = $this->meta;
-        if ($this->isActivated()) $side ^= 0x08;
-
-        $block = $this->getSide($faces[$side])->getSide(Vector3::SIDE_UP);
-        if (!$this->equals($block)) {
-            $this->activateBlock($block);
-        }
-
-        if ($side != 1) {
-            $block = $this->getSide($faces[$side], 2);
-            $this->activateBlock($block);
-        }
-
-        $this->checkTorchOn($this->getSide($faces[$side]), [$this->getOppositeSide($faces[$side])]);
     }
 
     public function getName(): string
@@ -156,11 +133,6 @@ class WoodenButton extends RedstoneSource
         return true;
     }
 
-    public function isActivated(Block $from = null)
-    {
-        return (($this->meta & 0x08) === 0x08);
-    }
-
     public function onActivate(Item $item, Player $player = null)
     {
         if (!$this->isActivated()) {
@@ -171,5 +143,33 @@ class WoodenButton extends RedstoneSource
             $this->getLevel()->scheduleUpdate($this, 30);
         }
         return true;
+    }
+
+    public function activate(array $ignore = [])
+    {
+        parent::activate($ignore = []);
+        $faces = [
+            0 => 1,
+            1 => 0,
+            2 => 3,
+            3 => 2,
+            4 => 5,
+            5 => 4,
+        ];
+
+        $side = $this->meta;
+        if ($this->isActivated()) $side ^= 0x08;
+
+        $block = $this->getSide($faces[$side])->getSide(Vector3::SIDE_UP);
+        if (!$this->equals($block)) {
+            $this->activateBlock($block);
+        }
+
+        if ($side != 1) {
+            $block = $this->getSide($faces[$side], 2);
+            $this->activateBlock($block);
+        }
+
+        $this->checkTorchOn($this->getSide($faces[$side]), [$this->getOppositeSide($faces[$side])]);
     }
 }

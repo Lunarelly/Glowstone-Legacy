@@ -20,12 +20,14 @@
 
 namespace pocketmine\nbt\tag;
 
+use ArrayAccess;
+use Countable;
 use pocketmine\nbt\NBT;
 use pocketmine\nbt\tag\ListTag as TagEnum;
 
 #include <rules/NBT.h>
 
-class ListTag extends NamedTag implements \ArrayAccess, \Countable
+class ListTag extends NamedTag implements ArrayAccess, Countable
 {
 
     private $tagType;
@@ -36,18 +38,6 @@ class ListTag extends NamedTag implements \ArrayAccess, \Countable
         foreach ($value as $k => $v) {
             $this->{$k} = $v;
         }
-    }
-
-    public function &getValue()
-    {
-        $value = [];
-        foreach ($this as $k => $v) {
-            if ($v instanceof Tag) {
-                $value[$k] = $v;
-            }
-        }
-
-        return $value;
     }
 
     public function getCount()
@@ -70,7 +60,7 @@ class ListTag extends NamedTag implements \ArrayAccess, \Countable
     public function offsetGet($offset)
     {
         if (isset($this->{$offset}) and $this->{$offset} instanceof Tag) {
-            if ($this->{$offset} instanceof \ArrayAccess) {
+            if ($this->{$offset} instanceof ArrayAccess) {
                 return $this->{$offset};
             } else {
                 return $this->{$offset}->getValue();
@@ -78,6 +68,18 @@ class ListTag extends NamedTag implements \ArrayAccess, \Countable
         }
 
         return null;
+    }
+
+    public function &getValue()
+    {
+        $value = [];
+        foreach ($this as $k => $v) {
+            if ($v instanceof Tag) {
+                $value[$k] = $v;
+            }
+        }
+
+        return $value;
     }
 
     public function offsetSet($offset, $value)
@@ -101,7 +103,7 @@ class ListTag extends NamedTag implements \ArrayAccess, \Countable
                 return $i;
             }
             if ($mode === COUNT_RECURSIVE) {
-                if ($this->{$i} instanceof \Countable) {
+                if ($this->{$i} instanceof Countable) {
                     $i += count($this->{$i});
                 }
             }
@@ -110,19 +112,14 @@ class ListTag extends NamedTag implements \ArrayAccess, \Countable
         return $i;
     }
 
-    public function getType()
+    public function getTagType()
     {
-        return NBT::TAG_List;
+        return $this->tagType;
     }
 
     public function setTagType($type)
     {
         $this->tagType = $type;
-    }
-
-    public function getTagType()
-    {
-        return $this->tagType;
     }
 
     public function read(NBT $nbt)
@@ -220,6 +217,11 @@ class ListTag extends NamedTag implements \ArrayAccess, \Countable
         foreach ($tags as $tag) {
             $tag->write($nbt);
         }
+    }
+
+    public function getType()
+    {
+        return NBT::TAG_List;
     }
 
     public function __toString()

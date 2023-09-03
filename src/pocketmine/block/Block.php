@@ -36,6 +36,8 @@ use pocketmine\metadata\Metadatable;
 use pocketmine\metadata\MetadataValue;
 use pocketmine\Player;
 use pocketmine\plugin\Plugin;
+use RuntimeException;
+use SplFixedArray;
 
 
 class Block extends Position implements Metadatable
@@ -331,65 +333,46 @@ class Block extends Position implements Metadatable
 
     const RAIL = 66;
 
-    /** @var \SplFixedArray */
+    /** @var SplFixedArray */
     public static $list = null;
-    /** @var \SplFixedArray */
+    /** @var SplFixedArray */
     public static $fullList = null;
 
-    /** @var \SplFixedArray */
+    /** @var SplFixedArray */
     public static $light = null;
-    /** @var \SplFixedArray */
+    /** @var SplFixedArray */
     public static $lightFilter = null;
-    /** @var \SplFixedArray */
+    /** @var SplFixedArray */
     public static $solid = null;
-    /** @var \SplFixedArray */
+    /** @var SplFixedArray */
     public static $hardness = null;
-    /** @var \SplFixedArray */
+    /** @var SplFixedArray */
     public static $transparent = null;
-
+    /** @var AxisAlignedBB */
+    public $boundingBox = null;
     protected $id;
     protected $meta = 0;
 
-    /** @var AxisAlignedBB */
-    public $boundingBox = null;
-
     /**
-     * Backwards-compatibility with old way to define block properties
-     *
-     * @param string $key
-     *
-     * @return mixed
-     * @deprecated
-     *
+     * @param int $id
+     * @param int $meta
      */
-    public function __get($key)
+    public function __construct($id, $meta = 0)
     {
-        static $map = [
-            "hardness" => "getHardness",
-            "lightLevel" => "getLightLevel",
-            "frictionFactor" => "getFrictionFactor",
-            "name" => "getName",
-            "isPlaceable" => "canBePlaced",
-            "isReplaceable" => "canBeReplaced",
-            "isTransparent" => "isTransparent",
-            "isSolid" => "isSolid",
-            "isFlowable" => "canBeFlowedInto",
-            "isActivable" => "canBeActivated",
-            "hasEntityCollision" => "hasEntityCollision"
-        ];
-        return isset($map[$key]) ? $this->{$map[$key]}() : null;
+        $this->id = (int)$id;
+        $this->meta = (int)$meta;
     }
 
     public static function init()
     {
         if (self::$list === null) {
-            self::$list = new \SplFixedArray(256);
-            self::$fullList = new \SplFixedArray(4096);
-            self::$light = new \SplFixedArray(256);
-            self::$lightFilter = new \SplFixedArray(256);
-            self::$solid = new \SplFixedArray(256);
-            self::$hardness = new \SplFixedArray(256);
-            self::$transparent = new \SplFixedArray(256);
+            self::$list = new SplFixedArray(256);
+            self::$fullList = new SplFixedArray(4096);
+            self::$light = new SplFixedArray(256);
+            self::$lightFilter = new SplFixedArray(256);
+            self::$solid = new SplFixedArray(256);
+            self::$hardness = new SplFixedArray(256);
+            self::$transparent = new SplFixedArray(256);
             self::$list[self::AIR] = Air::class;
             self::$list[self::STONE] = Stone::class;
             self::$list[self::GRASS] = Grass::class;
@@ -639,44 +622,68 @@ class Block extends Position implements Metadatable
         }
     }
 
-    /**
-     * @param int $id
-     * @param int $meta
-     * @param Position $pos
-     *
-     * @return Block
-     */
-    public static function get($id, $meta = 0, Position $pos = null)
+    public function isSolid()
     {
-        try {
-            $block = self::$list[$id];
-            if ($block !== null) {
-                $block = new $block($meta);
-            } else {
-                $block = new Block($id, $meta);
-            }
-        } catch (\RuntimeException $e) {
-            $block = new Block($id, $meta);
-        }
-
-        if ($pos !== null) {
-            $block->x = $pos->x;
-            $block->y = $pos->y;
-            $block->z = $pos->z;
-            $block->level = $pos->level;
-        }
-
-        return $block;
+        return true;
     }
 
     /**
-     * @param int $id
-     * @param int $meta
+     * @return bool
      */
-    public function __construct($id, $meta = 0)
+    public function isTransparent()
     {
-        $this->id = (int)$id;
-        $this->meta = (int)$meta;
+        return false;
+    }
+
+    /**
+     * @return int
+     */
+    public function getHardness()
+    {
+        return 10;
+    }
+
+    /**
+     * @return int 0-15
+     */
+    public function getLightLevel()
+    {
+        return 0;
+    }
+
+    /**
+     * @return int
+     */
+    final public function getId()
+    {
+        return $this->id;
+    }
+
+    /**
+     * Backwards-compatibility with old way to define block properties
+     *
+     * @param string $key
+     *
+     * @return mixed
+     * @deprecated
+     *
+     */
+    public function __get($key)
+    {
+        static $map = [
+            "hardness" => "getHardness",
+            "lightLevel" => "getLightLevel",
+            "frictionFactor" => "getFrictionFactor",
+            "name" => "getName",
+            "isPlaceable" => "canBePlaced",
+            "isReplaceable" => "canBeReplaced",
+            "isTransparent" => "isTransparent",
+            "isSolid" => "isSolid",
+            "isFlowable" => "canBeFlowedInto",
+            "isActivable" => "canBeActivated",
+            "hasEntityCollision" => "hasEntityCollision"
+        ];
+        return isset($map[$key]) ? $this->{$map[$key]}() : null;
     }
 
     /**
@@ -755,25 +762,9 @@ class Block extends Position implements Metadatable
     /**
      * @return int
      */
-    public function getHardness()
-    {
-        return 10;
-    }
-
-    /**
-     * @return int
-     */
     public function getResistance()
     {
         return $this->getHardness() * 5;
-    }
-
-    /**
-     * @return int
-     */
-    public function getBurnChance(): int
-    {
-        return 0;
     }
 
     /**
@@ -800,6 +791,14 @@ class Block extends Position implements Metadatable
         return false;
     }
 
+    /**
+     * @return int
+     */
+    final public function getDamage()
+    {
+        return $this->meta;
+    }
+
     public function canNeighborBurn()
     {
         for ($face = 0; $face < 5; $face++) {
@@ -813,9 +812,56 @@ class Block extends Position implements Metadatable
     /**
      * @return int
      */
-    public function getToolType()
+    public function getBurnChance(): int
     {
-        return Tool::TYPE_NONE;
+        return 0;
+    }
+
+    /**
+     * Returns the Block on the side $side, works like Vector3::side()
+     *
+     * @param int $side
+     * @param int $step
+     *
+     * @return Block
+     */
+    public function getSide($side, $step = 1)
+    {
+        if ($this->isValid()) {
+            return $this->getLevel()->getBlock(Vector3::getSide($side, $step));
+        }
+
+        return Block::get(Item::AIR, 0, Position::fromObject(Vector3::getSide($side, $step)));
+    }
+
+    /**
+     * @param int $id
+     * @param int $meta
+     * @param Position $pos
+     *
+     * @return Block
+     */
+    public static function get($id, $meta = 0, Position $pos = null)
+    {
+        try {
+            $block = self::$list[$id];
+            if ($block !== null) {
+                $block = new $block($meta);
+            } else {
+                $block = new Block($id, $meta);
+            }
+        } catch (RuntimeException $e) {
+            $block = new Block($id, $meta);
+        }
+
+        if ($pos !== null) {
+            $block->x = $pos->x;
+            $block->y = $pos->y;
+            $block->z = $pos->z;
+            $block->level = $pos->level;
+        }
+
+        return $block;
     }
 
     /**
@@ -826,12 +872,9 @@ class Block extends Position implements Metadatable
         return 0.6;
     }
 
-    /**
-     * @return int 0-15
-     */
-    public function getLightLevel()
+    public function isPlaceable()
     {
-        return 0;
+        return $this->canBePlaced();
     }
 
     /**
@@ -844,11 +887,6 @@ class Block extends Position implements Metadatable
         return true;
     }
 
-    public function isPlaceable()
-    {
-        return $this->canBePlaced();
-    }
-
     /**
      * AKA: Block->canBeReplaced()
      *
@@ -857,19 +895,6 @@ class Block extends Position implements Metadatable
     public function canBeReplaced()
     {
         return false;
-    }
-
-    /**
-     * @return bool
-     */
-    public function isTransparent()
-    {
-        return false;
-    }
-
-    public function isSolid()
-    {
-        return true;
     }
 
     /**
@@ -917,33 +942,9 @@ class Block extends Position implements Metadatable
         return false;
     }
 
-    /**
-     * @return string
-     */
-    public function getName(): string
-    {
-        return "Unknown";
-    }
-
-    /**
-     * @return int
-     */
-    final public function getId()
-    {
-        return $this->id;
-    }
-
     public function addVelocityToEntity(Entity $entity, Vector3 $vector)
     {
 
-    }
-
-    /**
-     * @return int
-     */
-    final public function getDamage()
-    {
-        return $this->meta;
     }
 
     /**
@@ -1039,20 +1040,11 @@ class Block extends Position implements Metadatable
     }
 
     /**
-     * Returns the Block on the side $side, works like Vector3::side()
-     *
-     * @param int $side
-     * @param int $step
-     *
-     * @return Block
+     * @return int
      */
-    public function getSide($side, $step = 1)
+    public function getToolType()
     {
-        if ($this->isValid()) {
-            return $this->getLevel()->getBlock(Vector3::getSide($side, $step));
-        }
-
-        return Block::get(Item::AIR, 0, Position::fromObject(Vector3::getSide($side, $step)));
+        return Tool::TYPE_NONE;
     }
 
     /**
@@ -1061,6 +1053,14 @@ class Block extends Position implements Metadatable
     public function __toString()
     {
         return "Block[" . $this->getName() . "] (" . $this->getId() . ":" . $this->getDamage() . ")";
+    }
+
+    /**
+     * @return string
+     */
+    public function getName(): string
+    {
+        return "Unknown";
     }
 
     /**
@@ -1075,14 +1075,6 @@ class Block extends Position implements Metadatable
         $bb2 = $this->getBoundingBox();
 
         return $bb2 !== null and $bb->intersectsWith($bb2);
-    }
-
-    /**
-     * @param Entity $entity
-     */
-    public function onEntityCollide(Entity $entity)
-    {
-
     }
 
     /**
@@ -1109,6 +1101,14 @@ class Block extends Position implements Metadatable
             $this->y + 1,
             $this->z + 1
         );
+    }
+
+    /**
+     * @param Entity $entity
+     */
+    public function onEntityCollide(Entity $entity)
+    {
+
     }
 
     /**

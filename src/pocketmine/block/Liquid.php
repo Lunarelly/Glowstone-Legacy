@@ -31,6 +31,9 @@ use pocketmine\math\Vector3;
 abstract class Liquid extends Solid
 {
 
+    public $adjacentSources = 0;
+    public $isOptimalFlowDirection = [0, 0, 0, 0];
+    public $flowCost = [0, 0, 0, 0];
     /** @var Vector3 */
     private $temporalVector = null;
 
@@ -49,15 +52,6 @@ abstract class Liquid extends Solid
         return true;
     }
 
-    public function isSolid()
-    {
-        return false;
-    }
-
-    public $adjacentSources = 0;
-    public $isOptimalFlowDirection = [0, 0, 0, 0];
-    public $flowCost = [0, 0, 0, 0];
-
     public function getFluidHeightPercent()
     {
         $d = $this->meta;
@@ -68,36 +62,12 @@ abstract class Liquid extends Solid
         return ($d + 1) / 9;
     }
 
-    protected function getFlowDecay(Vector3 $pos)
+    public function addVelocityToEntity(Entity $entity, Vector3 $vector)
     {
-        if (!($pos instanceof Block)) {
-            $pos = $this->getLevel()->getBlock($pos);
-        }
-
-        if ($pos->getId() !== $this->getId()) {
-            return -1;
-        } else {
-            return $pos->getDamage();
-        }
-    }
-
-    protected function getEffectiveFlowDecay(Vector3 $pos)
-    {
-        if (!($pos instanceof Block)) {
-            $pos = $this->getLevel()->getBlock($pos);
-        }
-
-        if ($pos->getId() !== $this->getId()) {
-            return -1;
-        }
-
-        $decay = $pos->getDamage();
-
-        if ($decay >= 8) {
-            $decay = 0;
-        }
-
-        return $decay;
+        $flow = $this->getFlowVector();
+        $vector->x += $flow->x;
+        $vector->y += $flow->y;
+        $vector->z += $flow->z;
     }
 
     public function getFlowVector()
@@ -180,23 +150,23 @@ abstract class Liquid extends Solid
         return $vector->normalize();
     }
 
-    public function addVelocityToEntity(Entity $entity, Vector3 $vector)
+    protected function getEffectiveFlowDecay(Vector3 $pos)
     {
-        $flow = $this->getFlowVector();
-        $vector->x += $flow->x;
-        $vector->y += $flow->y;
-        $vector->z += $flow->z;
-    }
-
-    public function tickRate(): int
-    {
-        if ($this instanceof Water) {
-            return 5;
-        } elseif ($this instanceof Lava) {
-            return 30;
+        if (!($pos instanceof Block)) {
+            $pos = $this->getLevel()->getBlock($pos);
         }
 
-        return 0;
+        if ($pos->getId() !== $this->getId()) {
+            return -1;
+        }
+
+        $decay = $pos->getDamage();
+
+        if ($decay >= 8) {
+            $decay = 0;
+        }
+
+        return $decay;
     }
 
     public function onUpdate($type)
@@ -320,6 +290,83 @@ abstract class Liquid extends Solid
         }
     }
 
+    private function checkForHarden()
+    {
+        if ($this instanceof Lava) {
+            $colliding = false;
+            for ($side = 0; $side <= 5 and !$colliding; ++$side) {
+                $colliding = $this->getSide($side) instanceof Water;
+            }
+
+            if ($colliding) {
+                if ($this->getDamage() === 0) {
+                    $this->getLevel()->setBlock($this, Block::get(Item::OBSIDIAN), true);
+                } elseif ($this->getDamage() <= 4) {
+                    $this->getLevel()->setBlock($this, Block::get(Item::COBBLESTONE), true);
+                }
+                $this->triggerLavaMixEffects($this);
+            }
+        }
+    }
+
+    /**
+     * Creates fizzing sound and smoke. Used when lava flows over block or mixes with water.
+     *
+     * @param Vector3 $pos
+     */
+    protected function triggerLavaMixEffects(Vector3 $pos)
+    {
+        $this->getLevel()->addSound(new FizzSound($pos->add(0.5, 0.5, 0.5), 2.5 + mt_rand(0, 1000) / 1000 * 0.8));
+
+        for ($i = 0; $i < 8; ++$i) {
+            $this->getLevel()->addParticle(new SmokeParticle($pos->add(mt_rand(0, 80) / 100, 0.5, mt_rand(0, 80) / 100)));
+        }
+    }
+
+    public function tickRate(): int
+    {
+        if ($this instanceof Water) {
+            return 5;
+        } elseif ($this instanceof Lava) {
+            return 30;
+        }
+
+        return 0;
+    }
+
+    protected function getFlowDecay(Vector3 $pos)
+    {
+        if (!($pos instanceof Block)) {
+            $pos = $this->getLevel()->getBlock($pos);
+        }
+
+        if ($pos->getId() !== $this->getId()) {
+            return -1;
+        } else {
+            return $pos->getDamage();
+        }
+    }
+
+    private function getSmallestFlowDecay(Vector3 $pos, $decay)
+    {
+        $blockDecay = $this->getFlowDecay($pos);
+
+        if ($blockDecay < 0) {
+            return $decay;
+        } elseif ($blockDecay === 0) {
+            ++$this->adjacentSources;
+        } elseif ($blockDecay >= 8) {
+            $blockDecay = 0;
+        }
+
+        return ($decay >= 0 && $blockDecay >= $decay) ? $decay : $blockDecay;
+    }
+
+    public function isSolid()
+    {
+        return false;
+    }
+
     private function flowIntoBlock(Block $block, $newFlowDecay)
     {
         if ($block->canBeFlowedInto()) {
@@ -332,6 +379,56 @@ abstract class Liquid extends Solid
             $this->getLevel()->setBlock($block, Block::get($this->getId(), $newFlowDecay), true);
             $this->getLevel()->scheduleUpdate($block, $this->tickRate());
         }
+    }
+
+    private function getOptimalFlowDirections()
+    {
+        if ($this->temporalVector === null) {
+            $this->temporalVector = new Vector3(0, 0, 0);
+        }
+
+        for ($j = 0; $j < 4; ++$j) {
+            $this->flowCost[$j] = 1000;
+
+            $x = $this->x;
+            $y = $this->y;
+            $z = $this->z;
+
+            if ($j === 0) {
+                --$x;
+            } elseif ($j === 1) {
+                ++$x;
+            } elseif ($j === 2) {
+                --$z;
+            } elseif ($j === 3) {
+                ++$z;
+            }
+            $block = $this->getLevel()->getBlock($this->temporalVector->setComponents($x, $y, $z));
+
+            if (!$block->canBeFlowedInto() and !($block instanceof Liquid)) {
+                continue;
+            } elseif ($block instanceof Liquid and $block->getDamage() === 0) {
+                continue;
+            } elseif ($this->getLevel()->getBlock($this->temporalVector->setComponents($x, $y - 1, $z))->canBeFlowedInto()) {
+                $this->flowCost[$j] = 0;
+            } else {
+                $this->flowCost[$j] = $this->calculateFlowCost($block, 1, $j);
+            }
+        }
+
+        $minCost = $this->flowCost[0];
+
+        for ($i = 1; $i < 4; ++$i) {
+            if ($this->flowCost[$i] < $minCost) {
+                $minCost = $this->flowCost[$i];
+            }
+        }
+
+        for ($i = 0; $i < 4; ++$i) {
+            $this->isOptimalFlowDirection[$i] = ($this->flowCost[$i] === $minCost);
+        }
+
+        return $this->isOptimalFlowDirection;
     }
 
     private function calculateFlowCost(Block $block, $accumulatedCost, $previousDirection)
@@ -388,90 +485,6 @@ abstract class Liquid extends Solid
         return 100;
     }
 
-    private function getOptimalFlowDirections()
-    {
-        if ($this->temporalVector === null) {
-            $this->temporalVector = new Vector3(0, 0, 0);
-        }
-
-        for ($j = 0; $j < 4; ++$j) {
-            $this->flowCost[$j] = 1000;
-
-            $x = $this->x;
-            $y = $this->y;
-            $z = $this->z;
-
-            if ($j === 0) {
-                --$x;
-            } elseif ($j === 1) {
-                ++$x;
-            } elseif ($j === 2) {
-                --$z;
-            } elseif ($j === 3) {
-                ++$z;
-            }
-            $block = $this->getLevel()->getBlock($this->temporalVector->setComponents($x, $y, $z));
-
-            if (!$block->canBeFlowedInto() and !($block instanceof Liquid)) {
-                continue;
-            } elseif ($block instanceof Liquid and $block->getDamage() === 0) {
-                continue;
-            } elseif ($this->getLevel()->getBlock($this->temporalVector->setComponents($x, $y - 1, $z))->canBeFlowedInto()) {
-                $this->flowCost[$j] = 0;
-            } else {
-                $this->flowCost[$j] = $this->calculateFlowCost($block, 1, $j);
-            }
-        }
-
-        $minCost = $this->flowCost[0];
-
-        for ($i = 1; $i < 4; ++$i) {
-            if ($this->flowCost[$i] < $minCost) {
-                $minCost = $this->flowCost[$i];
-            }
-        }
-
-        for ($i = 0; $i < 4; ++$i) {
-            $this->isOptimalFlowDirection[$i] = ($this->flowCost[$i] === $minCost);
-        }
-
-        return $this->isOptimalFlowDirection;
-    }
-
-    private function getSmallestFlowDecay(Vector3 $pos, $decay)
-    {
-        $blockDecay = $this->getFlowDecay($pos);
-
-        if ($blockDecay < 0) {
-            return $decay;
-        } elseif ($blockDecay === 0) {
-            ++$this->adjacentSources;
-        } elseif ($blockDecay >= 8) {
-            $blockDecay = 0;
-        }
-
-        return ($decay >= 0 && $blockDecay >= $decay) ? $decay : $blockDecay;
-    }
-
-    private function checkForHarden()
-    {
-        if ($this instanceof Lava) {
-            $colliding = false;
-            for ($side = 0; $side <= 5 and !$colliding; ++$side) {
-                $colliding = $this->getSide($side) instanceof Water;
-            }
-
-            if ($colliding) {
-                if ($this->getDamage() === 0) {
-                    $this->getLevel()->setBlock($this, Block::get(Item::OBSIDIAN), true);
-                } elseif ($this->getDamage() <= 4) {
-                    $this->getLevel()->setBlock($this, Block::get(Item::COBBLESTONE), true);
-                }
-                $this->triggerLavaMixEffects($this);
-            }
-        }
-    }
-
     public function getBoundingBox()
     {
         return null;
@@ -480,19 +493,5 @@ abstract class Liquid extends Solid
     public function getDrops(Item $item): array
     {
         return [];
-    }
-
-    /**
-     * Creates fizzing sound and smoke. Used when lava flows over block or mixes with water.
-     *
-     * @param Vector3 $pos
-     */
-    protected function triggerLavaMixEffects(Vector3 $pos)
-    {
-        $this->getLevel()->addSound(new FizzSound($pos->add(0.5, 0.5, 0.5), 2.5 + mt_rand(0, 1000) / 1000 * 0.8));
-
-        for ($i = 0; $i < 8; ++$i) {
-            $this->getLevel()->addParticle(new SmokeParticle($pos->add(mt_rand(0, 80) / 100, 0.5, mt_rand(0, 80) / 100)));
-        }
     }
 }

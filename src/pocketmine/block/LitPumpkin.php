@@ -35,6 +35,11 @@ class LitPumpkin extends Solid
 
     protected $id = self::LIT_PUMPKIN;
 
+    public function __construct($meta = 0)
+    {
+        $this->meta = $meta;
+    }
+
     public function getLightLevel()
     {
         return 15;
@@ -53,11 +58,6 @@ class LitPumpkin extends Solid
     public function getName(): string
     {
         return "Jack o'Lantern";
-    }
-
-    public function __construct($meta = 0)
-    {
-        $this->meta = $meta;
     }
 
     public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)

@@ -102,6 +102,12 @@ abstract class BaseChunk extends BaseFullChunk implements Chunk
         }
     }
 
+    private function setInternalSection($fY, ChunkSection $section)
+    {
+        $this->sections[(int)$fY] = $section;
+        $this->hasChanged = true;
+    }
+
     public function getBlockId($x, $y, $z)
     {
         if (isset($this->sections[$y >> 4])) return $this->sections[$y >> 4]->getBlockId($x, $y & 0x0f, $z);
@@ -228,12 +234,6 @@ abstract class BaseChunk extends BaseFullChunk implements Chunk
         } else {
             $this->sections[(int)$fY] = $section;
         }
-        $this->hasChanged = true;
-    }
-
-    private function setInternalSection($fY, ChunkSection $section)
-    {
-        $this->sections[(int)$fY] = $section;
         $this->hasChanged = true;
     }
 

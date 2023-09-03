@@ -57,6 +57,13 @@ class DaylightDetector extends RedstoneSource
         return true;
     }
 
+    public function onActivate(Item $item, Player $player = null)
+    {
+        $this->getLevel()->setBlock($this, new DaylightDetectorInverted(), true, true);
+        $this->getTile()->onUpdate();
+        return true;
+    }
+
     /**
      * @return DLDetector
      */
@@ -76,22 +83,15 @@ class DaylightDetector extends RedstoneSource
         }
     }
 
-    public function onActivate(Item $item, Player $player = null)
+    public function onBreak(Item $item)
     {
-        $this->getLevel()->setBlock($this, new DaylightDetectorInverted(), true, true);
-        $this->getTile()->onUpdate();
-        return true;
+        $this->getLevel()->setBlock($this, new Air());
+        if ($this->isActivated()) $this->deactivate();
     }
 
     public function isActivated(Block $from = null)
     {
         return $this->getTile()->isActivated();
-    }
-
-    public function onBreak(Item $item)
-    {
-        $this->getLevel()->setBlock($this, new Air());
-        if ($this->isActivated()) $this->deactivate();
     }
 
     public function getHardness()

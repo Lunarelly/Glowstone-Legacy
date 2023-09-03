@@ -55,12 +55,15 @@ class Noteblock extends Solid implements ElectricalAppliance
         return true;
     }
 
-    public function getStrength()
+    public function onActivate(Item $item, Player $player = null)
     {
-        if ($this->meta < 24) $this->meta++;
-        else $this->meta = 0;
-        $this->getLevel()->setBlock($this, $this);
-        return $this->meta * 1;
+        $up = $this->getSide(Vector3::SIDE_UP);
+        if ($up->getId() == 0) {
+            $this->getLevel()->addSound(new NoteblockSound($this, $this->getInstrument(), $this->getStrength()));
+            return true;
+        } else {
+            return false;
+        }
     }
 
     public function getInstrument()
@@ -140,15 +143,12 @@ class Noteblock extends Solid implements ElectricalAppliance
         return NoteblockSound::INSTRUMENT_PIANO;
     }
 
-    public function onActivate(Item $item, Player $player = null)
+    public function getStrength()
     {
-        $up = $this->getSide(Vector3::SIDE_UP);
-        if ($up->getId() == 0) {
-            $this->getLevel()->addSound(new NoteblockSound($this, $this->getInstrument(), $this->getStrength()));
-            return true;
-        } else {
-            return false;
-        }
+        if ($this->meta < 24) $this->meta++;
+        else $this->meta = 0;
+        $this->getLevel()->setBlock($this, $this);
+        return $this->meta * 1;
     }
 
     public function getName(): string

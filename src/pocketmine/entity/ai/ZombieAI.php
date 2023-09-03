@@ -16,13 +16,11 @@ use pocketmine\scheduler\CallbackTask;
 class ZombieAI
 {
 
-    private $AIHolder;
-
-    public $width = 0.4;  //僵尸宽度
-    private $dif = 0;
-
-    public $hatred_r = 16;  //仇恨半径
-    public $zo_hate_v = 1.4; //僵尸仇恨模式下的行走速度
+public $width = 0.4;
+public $hatred_r = 16;  //僵尸宽度
+public $zo_hate_v = 1.4;
+    private $AIHolder;  //仇恨半径
+        private $dif = 0; //僵尸仇恨模式下的行走速度
 
     public function __construct(AIHolder $AIHolder)
     {
@@ -450,7 +448,7 @@ class ZombieAI
                                 }
 
 
-                                $pk3 = new SetEntityMotionPacket;
+                                $pk3 = new SetEntityMotionPacket();
                                 $pk3->entities = [
                                     [$zo->getID(), $zom['xxx'] / 10, $zom['jump'] - $zo->onGround ? 0.04 : 0, $zom['zzz'] / 10]
                                 ];
@@ -485,7 +483,7 @@ class ZombieAI
                         } else {
                             if ($zom['up'] == 1) {
                                 if ($zom['yup'] <= 10) {
-                                    $pk3 = new SetEntityMotionPacket;
+                                    $pk3 = new SetEntityMotionPacket();
                                     $pk3->entities = [
                                         [$zo->getID(), $zom['motionx'] / 10, $zom['motiony'], $zom['motionz'] / 10]
                                     ];
@@ -493,7 +491,7 @@ class ZombieAI
                                         $pl->dataPacket($pk3);
                                     }
                                 } else {
-                                    $pk3 = new SetEntityMotionPacket;
+                                    $pk3 = new SetEntityMotionPacket();
                                     $pk3->entities = [
                                         [$zo->getID(), $zom['motionx'] / 10, $zom['motiony'], $zom['motionz'] / 10]
                                     ];
@@ -503,7 +501,7 @@ class ZombieAI
                                 }
                             } else {
 
-                                $pk3 = new SetEntityMotionPacket;
+                                $pk3 = new SetEntityMotionPacket();
                                 $pk3->entities = [
                                     [$zo->getID(), $zom['motionx'] / 10, $zom['motiony'], $zom['motionz'] / 10]
                                 ];

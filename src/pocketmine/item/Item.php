@@ -20,6 +20,7 @@
 
 namespace pocketmine\item;
 
+use InvalidArgumentException;
 use pocketmine\block\Block;
 use pocketmine\block\Fence;
 use pocketmine\block\Flower;
@@ -37,36 +38,16 @@ use pocketmine\Player;
 use pocketmine\Server;
 use pocketmine\utils\Binary;
 use pocketmine\utils\Config;
+use RuntimeException;
+use SplFixedArray;
 
 class Item
 {
-    /** @var NBT */
-    private static $cachedParser = null;
-
-    private static function parseCompoundTag(string $tag): CompoundTag
-    {
-        if (self::$cachedParser === null) {
-            self::$cachedParser = new NBT(NBT::LITTLE_ENDIAN);
-        }
-
-        self::$cachedParser->read($tag);
-        return self::$cachedParser->getData();
-    }
-
-    private static function writeCompoundTag(CompoundTag $tag): string
-    {
-        if (self::$cachedParser === null) {
-            self::$cachedParser = new NBT(NBT::LITTLE_ENDIAN);
-        }
-
-        self::$cachedParser->setData($tag);
-        return self::$cachedParser->write();
-    }
-
-    //All Block IDs are here too
     const AIR = 0;
     const STONE = 1;
     const GRASS = 2;
+
+    //All Block IDs are here too
     const DIRT = 3;
     const COBBLESTONE = 4;
     const COBBLE = 4;
@@ -95,9 +76,7 @@ class Item
     const GLASS = 20;
     const LAPIS_ORE = 21;
     const LAPIS_BLOCK = 22;
-
     const DISPENSER = 23;
-
     const SANDSTONE = 24;
     const NOTEBLOCK = 25;
     const BED_BLOCK = 26;
@@ -173,23 +152,19 @@ class Item
     const CLAY_BLOCK = 82;
     const REEDS = 83;
     const SUGARCANE_BLOCK = 83;
-
     const FENCE = 85;
     const PUMPKIN = 86;
     const NETHERRACK = 87;
     const SOUL_SAND = 88;
     const GLOWSTONE = 89;
     const GLOWSTONE_BLOCK = 89;
-
     const PORTAL_BLOCK = 90;
     const PORTAL = 90;
     const LIT_PUMPKIN = 91;
     const JACK_O_LANTERN = 91;
     const CAKE_BLOCK = 92;
-
     const UNPOWERED_REPEATER = 93;
     const POWERED_REPEATER = 94;
-
     const TRAPDOOR = 96;
     const MONSTER_EGG_BLOCK = 97;
     const STONE_BRICKS = 98;
@@ -220,22 +195,18 @@ class Item
     const ENCHANT_TABLE = 116;
     const ENCHANTMENT_TABLE = 116;
     const BREWING_STAND_BLOCK = 117;
-
     const END_PORTAL = 120;
     const END_STONE = 121;
     const REDSTONE_LAMP = 122;
     const LIT_REDSTONE_LAMP = 123;
     const INACTIVE_REDSTONE_LAMP = 123;
     const ACTIVE_REDSTONE_LAMP = 124;
-
     const DROPPER = 125;
-
     const ACTIVATOR_RAIL = 126;
     const COCOA_BLOCK = 127;
     const COCOA_PODS = 127;
     const SANDSTONE_STAIRS = 128;
     const EMERALD_ORE = 129;
-
     const TRIPWIRE_HOOK = 131;
     const TRIPWIRE = 132;
     const EMERALD_BLOCK = 133;
@@ -245,7 +216,6 @@ class Item
     const BIRCH_WOODEN_STAIRS = 135;
     const JUNGLE_WOOD_STAIRS = 136;
     const JUNGLE_WOODEN_STAIRS = 136;
-
     const COBBLE_WALL = 139;
     const STONE_WALL = 139;
     const COBBLESTONE_WALL = 139;
@@ -261,13 +231,10 @@ class Item
     const WEIGHTED_PRESSURE_PLATE_HEAVY = 148;
     const LIGHT_WEIGHTED_PRESSURE_PLATE = 147;
     const HEAVY_WEIGHTED_PRESSURE_PLATE = 148;
-
     const DAYLIGHT_SENSOR = 151;
     const REDSTONE_BLOCK = 152;
     const NETHER_QUARTZ_ORE = 153;
-
     const HOPPER = 154;
-
     const QUARTZ_BLOCK = 155;
     const QUARTZ_STAIRS = 156;
     const DOUBLE_WOOD_SLAB = 157;
@@ -280,7 +247,6 @@ class Item
     const WOODEN_SLABS = 158;
     const STAINED_CLAY = 159;
     const STAINED_HARDENED_CLAY = 159;
-
     const LEAVES2 = 161;
     const LEAVE2 = 161;
     const WOOD2 = 162;
@@ -292,49 +258,41 @@ class Item
     const DARK_OAK_WOODEN_STAIRS = 164;
     const SLIME_BLOCK = 165;
     const IRON_TRAPDOOR = 167;
-
     const HAY_BALE = 170;
     const CARPET = 171;
     const HARDENED_CLAY = 172;
     const COAL_BLOCK = 173;
     const PACKED_ICE = 174;
     const DOUBLE_PLANT = 175;
-
     const INVERTED_DAYLIGHT_SENSOR = 178;
     const DAYLIGHT_SENSOR_INVERTED = 178;
-
     const RED_SANDSTONE = 179;
     const RED_SANDSTONE_STAIRS = 180;
     const DOUBLE_RED_SANDSTONE_SLAB = 181;
     const RED_SANDSTONE_SLAB = 182;
-
     const FENCE_GATE_SPRUCE = 183;
     const FENCE_GATE_BIRCH = 184;
     const FENCE_GATE_JUNGLE = 185;
     const FENCE_GATE_DARK_OAK = 186;
     const FENCE_GATE_ACACIA = 187;
-
     const SPRUCE_DOOR_BLOCK = 193;
     const BIRCH_DOOR_BLOCK = 194;
     const JUNGLE_DOOR_BLOCK = 195;
     const ACACIA_DOOR_BLOCK = 196;
     const DARK_OAK_DOOR_BLOCK = 197;
-
     const GRASS_PATH = 198;
-
     const ITEM_FRAME_BLOCK = 199;
-
     const PODZOL = 243;
     const BEETROOT_BLOCK = 244;
     const STONECUTTER = 245;
     const GLOWING_OBSIDIAN = 246;
     const NETHER_REACTOR = 247;
-
-
-    //Normal Item IDs
     const IRON_SHOVEL = 256;
     const IRON_PICKAXE = 257;
     const IRON_AXE = 258;
+
+
+    //Normal Item IDs
     const FLINT_STEEL = 259;
     const FLINT_AND_STEEL = 259;
     const APPLE = 260;
@@ -410,7 +368,6 @@ class Item
     const SIGN = 323;
     const WOODEN_DOOR = 324;
     const BUCKET = 325;
-
     const MINECART = 328;
     const SADDLE = 329;
     const IRON_DOOR = 330;
@@ -419,7 +376,6 @@ class Item
     const SNOWBALL = 332;
     const BOAT = 333;
     const LEATHER = 334;
-
     const BRICK = 336;
     const CLAY = 337;
     const SUGARCANE = 338;
@@ -428,9 +384,7 @@ class Item
     const PAPER = 339;
     const BOOK = 340;
     const SLIMEBALL = 341;
-
     const MINECART_WITH_CHEST = 342;
-
     const EGG = 344;
     const COMPASS = 345;
     const FISHING_ROD = 346;
@@ -443,13 +397,9 @@ class Item
     const SUGAR = 353;
     const CAKE = 354;
     const BED = 355;
-
     const REPEATER = 356;
-
     const COOKIE = 357;
-
     const FILLED_MAP = 358;
-
     const SHEARS = 359;
     const MELON = 360;
     const MELON_SLICE = 360;
@@ -461,9 +411,7 @@ class Item
     const RAW_CHICKEN = 365;
     const COOKED_CHICKEN = 366;
     const ROTTEN_FLESH = 367;
-
     const ENDER_PEARL = 368;
-
     const BLAZE_ROD = 369;
     const GHAST_TEAR = 370;
     const GOLD_NUGGET = 371;
@@ -475,19 +423,14 @@ class Item
     const FERMENTED_SPIDER_EYE = 376;
     const BLAZE_POWDER = 377;
     const MAGMA_CREAM = 378;
-
     const BREWING_STAND = 379;
     const CAULDRON = 380;
-
     const GLISTERING_MELON = 382;
     const SPAWN_EGG = 383;
     const BOTTLE_O_ENCHANTING = 384;
     const ENCHANTING_BOTTLE = 384;
-
     const EMERALD = 388;
-
     const ITEM_FRAME = 389;
-
     const FLOWER_POT = 390;
     const CARROT = 391;
     const CARROTS = 391;
@@ -496,25 +439,18 @@ class Item
     const BAKED_POTATO = 393;
     const BAKED_POTATOES = 393;
     const POISONOUS_POTATO = 394;
-
     const EMPTY_MAP = 395;
-
     const GOLDEN_CARROT = 396;
     const MOB_HEAD = 397;
     const SKULL = 397;
     const PUMPKIN_PIE = 400;
-
     const ENCHANTED_BOOK = 403;
-
     const COMPARATOR = 404;
-
     const NETHER_BRICK = 405;
     const QUARTZ = 406;
     const NETHER_QUARTZ = 406;
-
     const MINECART_WITH_TNT = 407;
     const MINECART_WITH_HOPPER = 408;
-
     const RAW_RABBIT = 411;
     const COOKED_RABBIT = 412;
     const RABBIT_STEW = 413;
@@ -531,41 +467,116 @@ class Item
     const JUNGLE_BOAT = 446;
     const ACACIA_BOAT = 447;
     const DARK_OAK_BOAT = 448;
-
     const CAMERA = 439;
     const BEETROOT = 457;
     const BEETROOT_SEEDS = 458;
     const BEETROOT_SEED = 458;
     const BEETROOT_SOUP = 459;
-
     const RAW_SALMON = 460;
     const CLOWN_FISH = 461;
     const PUFFER_FISH = 462;
     const COOKED_SALMON = 463;
-
     const ENCHANTING_GOLDEN_APPLE = 466;
-
-
-    /** @var \SplFixedArray */
+    /** @var SplFixedArray */
     public static $list = null;
+    /** @var NBT */
+    private static $cachedParser = null;
+    private static $creative = [];
+    public $count;
     protected $block;
     protected $id;
     protected $meta;
-    private $tags = "";
-    private $cachedNBT = null;
-    public $count;
     protected $durability = 0;
     protected $name;
+    private $tags = "";
+    private $cachedNBT = null;
 
-    public function canBeActivated(): bool
+    public function __construct($id, $meta = 0, int $count = 1, string $name = "Unknown")
     {
+        if (is_string($id)) {
+            $item = Item::fromString($id);
+            $id = $item->getId();
+            if ($item->getDamage() != $meta) $meta = $item->getDamage();
+            $name = $item->getName();
+        }
+        $this->id = $id & 0xffff;
+        $this->meta = (int)$meta !== null ? (int)$meta & 0xffff : null;
+        $this->count = $count;
+        $this->name = $name;
+        if (!isset($this->block) and (int)$this->id <= 0xff and isset(Block::$list[$this->id])) {
+            $this->block = Block::get($this->id, $this->meta);
+            $this->name = $this->block->getName();
+        }
+    }
+
+    final public function getName(): string
+    {
+        return $this->hasCustomName() ? $this->getCustomName() : $this->name;
+    }
+
+    public function hasCustomName(): bool
+    {
+        if (!$this->hasCompoundTag()) {
+            return false;
+        }
+
+        $tag = $this->getNamedTag();
+        if (isset($tag->display)) {
+            $tag = $tag->display;
+            if ($tag instanceof CompoundTag and isset($tag->Name) and $tag->Name instanceof StringTag) {
+                return true;
+            }
+        }
+
         return false;
+    }
+
+    public function hasCompoundTag(): bool
+    {
+        return $this->tags !== "" and $this->tags !== null;
+    }
+
+    public function getNamedTag()
+    {
+        if (!$this->hasCompoundTag()) {
+            return null;
+        } elseif ($this->cachedNBT !== null) {
+            return $this->cachedNBT;
+        }
+        return $this->cachedNBT = self::parseCompoundTag($this->tags);
+    }
+
+    private static function parseCompoundTag(string $tag): CompoundTag
+    {
+        if (self::$cachedParser === null) {
+            self::$cachedParser = new NBT(NBT::LITTLE_ENDIAN);
+        }
+
+        self::$cachedParser->read($tag);
+        return self::$cachedParser->getData();
+    }
+
+    public function getCustomName(): string
+    {
+        if (!$this->hasCompoundTag()) {
+            return "";
+        }
+
+        $tag = $this->getNamedTag();
+        if (isset($tag->display)) {
+            $tag = $tag->display;
+            if ($tag instanceof CompoundTag and isset($tag->Name) and $tag->Name instanceof StringTag) {
+                return $tag->Name->getValue();
+            }
+        }
+
+        return "";
     }
 
     public static function init($readFromJson = false)
     {
         if (self::$list === null) {
-            self::$list = new \SplFixedArray(65536);
+            self::$list = new SplFixedArray(65536);
             self::$list[self::SUGARCANE] = Sugarcane::class;
             self::$list[self::WHEAT_SEEDS] = WheatSeeds::class;
             self::$list[self::PUMPKIN_SEEDS] = PumpkinSeeds::class;
@@ -733,8 +744,6 @@ class Item
 
         self::initCreativeItems($readFromJson);
     }
-
-    private static $creative = [];
 
     private static function initCreativeItems($readFromJson = false)
     {
@@ -1194,53 +1203,9 @@ class Item
         Item::$creative = [];
     }
 
-    public static function getCreativeItems(): array
-    {
-        return Item::$creative;
-    }
-
     public static function addCreativeItem(Item $item)
     {
         Item::$creative[] = Item::get($item->getId(), $item->getDamage());
-    }
-
-    public static function removeCreativeItem(Item $item)
-    {
-        $index = self::getCreativeItemIndex($item);
-        if ($index !== -1) {
-            unset(Item::$creative[$index]);
-        }
-    }
-
-    public static function isCreativeItem(Item $item): bool
-    {
-        foreach (Item::$creative as $i => $d) {
-            if ($item->equals($d, !$item->isTool())) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * @param $index
-     * @return Item
-     */
-    public static function getCreativeItem(int $index)
-    {
-        return isset(Item::$creative[$index]) ? Item::$creative[$index] : null;
-    }
-
-    public static function getCreativeItemIndex(Item $item): int
-    {
-        foreach (Item::$creative as $i => $d) {
-            if ($item->equals($d, !$item->isTool())) {
-                return $i;
-            }
-        }
-
-        return -1;
     }
 
     public static function get($id, $meta = 0, int $count = 1, $tags = ""): Item
@@ -1260,7 +1225,7 @@ class Item
             } else {
                 return (new $class($meta, $count))->setCompoundTag($tags);
             }
-        } catch (\RuntimeException $e) {
+        } catch (RuntimeException $e) {
             return (new Item($id, $meta, $count))->setCompoundTag($tags);
         }
     }
@@ -1300,22 +1265,14 @@ class Item
         }
     }
 
-    public function __construct($id, $meta = 0, int $count = 1, string $name = "Unknown")
+    final public function getId(): int
     {
-        if (is_string($id)) {
-            $item = Item::fromString($id);
-            $id = $item->getId();
-            if ($item->getDamage() != $meta) $meta = $item->getDamage();
-            $name = $item->getName();
-        }
-        $this->id = $id & 0xffff;
-        $this->meta = (int)$meta !== null ? (int)$meta & 0xffff : null;
-        $this->count = $count;
-        $this->name = $name;
-        if (!isset($this->block) and (int)$this->id <= 0xff and isset(Block::$list[$this->id])) {
-            $this->block = Block::get($this->id, $this->meta);
-            $this->name = $this->block->getName();
-        }
+        return $this->id;
+    }
+
+    public function setDamage($meta)
+    {
+        $this->meta = $meta !== null ? $meta & 0xFFFF : null;
     }
 
     public function setCompoundTag($tags)
@@ -1330,6 +1287,77 @@ class Item
         return $this;
     }
 
+    public function setNamedTag(CompoundTag $tag)
+    {
+        if ($tag->getCount() === 0) {
+            return $this->clearNamedTag();
+        }
+
+        $this->cachedNBT = $tag;
+        $this->tags = self::writeCompoundTag($tag);
+
+        return $this;
+    }
+
+    public function getCount(): int
+    {
+        return $this->count;
+    }
+
+    public function setCount(int $count)
+    {
+        $this->count = $count;
+    }
+
+    public function clearNamedTag()
+    {
+        return $this->setCompoundTag("");
+    }
+
+    private static function writeCompoundTag(CompoundTag $tag): string
+    {
+        if (self::$cachedParser === null) {
+            self::$cachedParser = new NBT(NBT::LITTLE_ENDIAN);
+        }
+
+        self::$cachedParser->setData($tag);
+        return self::$cachedParser->write();
+    }
+
+    final public function getDamage()
+    {
+        return $this->meta;
+    }
+
+    public static function getCreativeItems(): array
+    {
+        return Item::$creative;
+    }
+
+    public static function removeCreativeItem(Item $item)
+    {
+        $index = self::getCreativeItemIndex($item);
+        if ($index !== -1) {
+            unset(Item::$creative[$index]);
+        }
+    }
+
+    public static function getCreativeItemIndex(Item $item): int
+    {
+        foreach (Item::$creative as $i => $d) {
+            if ($item->equals($d, !$item->isTool())) {
+                return $i;
+            }
+        }
+
+        return -1;
+    }
+
+    final public function equals(Item $item, bool $checkDamage = true, bool $checkCompound = true, bool $checkCount = false): bool
+    {
+        return $this->id === $item->getId() and ($checkCount === false or $this->getCount() === $item->getCount()) and ($checkDamage === false or $this->getDamage() === $item->getDamage()) and ($checkCompound === false or $this->getCompoundTag() === $item->getCompoundTag());
+    }
+
     /**
      * @return string
      */
@@ -1338,9 +1366,73 @@ class Item
         return $this->tags;
     }
 
-    public function hasCompoundTag(): bool
+    /**
+     * @return bool
+     */
+    public function isTool()
     {
-        return $this->tags !== "" and $this->tags !== null;
+        return false;
+    }
+
+    public static function isCreativeItem(Item $item): bool
+    {
+        foreach (Item::$creative as $i => $d) {
+            if ($item->equals($d, !$item->isTool())) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param $index
+     * @return Item
+     */
+    public static function getCreativeItem(int $index)
+    {
+        return isset(Item::$creative[$index]) ? Item::$creative[$index] : null;
+    }
+
+    /**
+     * @param CompoundTag $tag
+     * @return Item
+     */
+    public static function nbtDeserialize(CompoundTag $tag): Item
+    {
+        if (!isset($tag->id) or !isset($tag->Count)) {
+            return Item::get(0);
+        }
+
+        $count = Binary::unsignByte($tag->Count->getValue());
+        $meta = isset($tag->Damage) ? $tag->Damage->getValue() : 0;
+
+        if ($tag->id instanceof ShortTag) {
+            $item = Item::get(Binary::unsignShort($tag->id->getValue()), $meta, $count);
+        } elseif ($tag->id instanceof StringTag) {
+            try {
+                $item = Item::fromString($tag->id->getValue());
+            } catch (InvalidArgumentException $e) {
+                return Item::get(Item::AIR, 0, 0);
+            }
+            $item->setDamage($meta);
+            $item->setCount($count);
+        } else {
+            throw new InvalidArgumentException("Item CompoundTag ID must be an instance of StringTag or ShortTag, " . get_class($tag->id) . " given");
+        }
+
+        if (isset($tag->tag) and $tag->tag instanceof CompoundTag) {
+            $t = clone $tag->tag;
+            $t->setName("");
+            $item->setNamedTag($t);
+        }
+
+        return $item;
+    }
+
+    public function canBeActivated(): bool
+    {
+        return false;
     }
 
     public function hasCustomBlockData(): bool
@@ -1403,6 +1495,53 @@ class Item
         return null;
     }
 
+    /**
+     * @param int $slot
+     * @param string $tagName
+     * @return CompoundTag
+     */
+    public function nbtSerialize(int $slot = -1, string $tagName = ""): CompoundTag
+    {
+        $tag = new CompoundTag($tagName, [
+            "id" => new ShortTag("id", Binary::signShort($this->id)),
+            "Count" => new ByteTag("Count", Binary::signByte($this->count)),
+            "Damage" => new ShortTag("Damage", $this->meta),
+        ]);
+
+        if ($this->hasCompoundTag()) {
+            $tag->tag = clone $this->getNamedTag();
+            $tag->tag->setName("tag");
+        }
+
+        if ($slot !== -1) {
+            $tag->Slot = new ByteTag("Slot", $slot);
+        }
+
+        return $tag;
+    }
+
+    /**
+     * @param $id
+     * @return Int level|0(for null)
+     */
+    public function getEnchantmentLevel(int $id): int
+    {
+        if (!$this->hasEnchantments()) {
+            return 0;
+        }
+
+        foreach ($this->getNamedTag()->ench as $entry) {
+            if ($entry["id"] === $id) {
+                $e = Enchantment::getEnchantment($entry["id"]);
+                $e->setLevel($entry["lvl"]);
+                $E_level = $e->getLevel() > Enchantment::getEnchantMaxLevel($id) ? Enchantment::getEnchantMaxLevel($id) : $e->getLevel();
+                return $E_level;
+            }
+        }
+
+        return 0;
+    }
+
     public function hasEnchantments(): bool
     {
         if (!$this->hasCompoundTag()) {
@@ -1439,89 +1578,6 @@ class Item
         }
 
         return null;
-    }
-
-    /**
-     * @param int $slot
-     * @param string $tagName
-     * @return CompoundTag
-     */
-    public function nbtSerialize(int $slot = -1, string $tagName = ""): CompoundTag
-    {
-        $tag = new CompoundTag($tagName, [
-            "id" => new ShortTag("id", Binary::signShort($this->id)),
-            "Count" => new ByteTag("Count", Binary::signByte($this->count)),
-            "Damage" => new ShortTag("Damage", $this->meta),
-        ]);
-
-        if ($this->hasCompoundTag()) {
-            $tag->tag = clone $this->getNamedTag();
-            $tag->tag->setName("tag");
-        }
-
-        if ($slot !== -1) {
-            $tag->Slot = new ByteTag("Slot", $slot);
-        }
-
-        return $tag;
-    }
-
-    /**
-     * @param CompoundTag $tag
-     * @return Item
-     */
-    public static function nbtDeserialize(CompoundTag $tag): Item
-    {
-        if (!isset($tag->id) or !isset($tag->Count)) {
-            return Item::get(0);
-        }
-
-        $count = Binary::unsignByte($tag->Count->getValue());
-        $meta = isset($tag->Damage) ? $tag->Damage->getValue() : 0;
-
-        if ($tag->id instanceof ShortTag) {
-            $item = Item::get(Binary::unsignShort($tag->id->getValue()), $meta, $count);
-        } elseif($tag->id instanceof StringTag) {
-            try {
-                $item = Item::fromString($tag->id->getValue());
-            } catch(\InvalidArgumentException $e) {
-                return Item::get(Item::AIR, 0, 0);
-            }
-            $item->setDamage($meta);
-            $item->setCount($count);
-        } else {
-            throw new \InvalidArgumentException("Item CompoundTag ID must be an instance of StringTag or ShortTag, " . get_class($tag->id) . " given");
-        }
-
-        if (isset($tag->tag) and $tag->tag instanceof CompoundTag) {
-            $t = clone $tag->tag;
-            $t->setName("");
-            $item->setNamedTag($t);
-        }
-
-        return $item;
-    }
-
-    /**
-     * @param $id
-     * @return Int level|0(for null)
-     */
-    public function getEnchantmentLevel(int $id): int
-    {
-        if (!$this->hasEnchantments()) {
-            return 0;
-        }
-
-        foreach ($this->getNamedTag()->ench as $entry) {
-            if ($entry["id"] === $id) {
-                $e = Enchantment::getEnchantment($entry["id"]);
-                $e->setLevel($entry["lvl"]);
-                $E_level = $e->getLevel() > Enchantment::getEnchantMaxLevel($id) ? Enchantment::getEnchantMaxLevel($id) : $e->getLevel();
-                return $E_level;
-            }
-        }
-
-        return 0;
     }
 
     /**
@@ -1589,40 +1645,6 @@ class Item
         return $enchantments;
     }
 
-    public function hasCustomName(): bool
-    {
-        if (!$this->hasCompoundTag()) {
-            return false;
-        }
-
-        $tag = $this->getNamedTag();
-        if (isset($tag->display)) {
-            $tag = $tag->display;
-            if ($tag instanceof CompoundTag and isset($tag->Name) and $tag->Name instanceof StringTag) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    public function getCustomName(): string
-    {
-        if (!$this->hasCompoundTag()) {
-            return "";
-        }
-
-        $tag = $this->getNamedTag();
-        if (isset($tag->display)) {
-            $tag = $tag->display;
-            if ($tag instanceof CompoundTag and isset($tag->Name) and $tag->Name instanceof StringTag) {
-                return $tag->Name->getValue();
-            }
-        }
-
-        return "";
-    }
-
     public function setCustomName(string $name)
     {
         if ($name === "") {
@@ -1679,56 +1701,14 @@ class Item
         return null;
     }
 
-    public function getNamedTag()
+    final public function isPlaceable(): bool
     {
-        if (!$this->hasCompoundTag()) {
-            return null;
-        } elseif ($this->cachedNBT !== null) {
-            return $this->cachedNBT;
-        }
-        return $this->cachedNBT = self::parseCompoundTag($this->tags);
-    }
-
-    public function setNamedTag(CompoundTag $tag)
-    {
-        if ($tag->getCount() === 0) {
-            return $this->clearNamedTag();
-        }
-
-        $this->cachedNBT = $tag;
-        $this->tags = self::writeCompoundTag($tag);
-
-        return $this;
-    }
-
-    public function clearNamedTag()
-    {
-        return $this->setCompoundTag("");
-    }
-
-    public function getCount(): int
-    {
-        return $this->count;
-    }
-
-    public function setCount(int $count)
-    {
-        $this->count = $count;
-    }
-
-    final public function getName(): string
-    {
-        return $this->hasCustomName() ? $this->getCustomName() : $this->name;
+        return $this->canBePlaced();
     }
 
     final public function canBePlaced(): bool
     {
         return $this->block !== null and $this->block->canBePlaced();
-    }
-
-    final public function isPlaceable(): bool
-    {
-        return $this->canBePlaced();
     }
 
     public function getBlock(): Block
@@ -1738,21 +1718,6 @@ class Item
         } else {
             return Block::get(self::AIR);
         }
-    }
-
-    final public function getId(): int
-    {
-        return $this->id;
-    }
-
-    final public function getDamage()
-    {
-        return $this->meta;
-    }
-
-    public function setDamage($meta)
-    {
-        $this->meta = $meta !== null ? $meta & 0xFFFF : null;
     }
 
     public function getMaxStackSize(): int
@@ -1778,14 +1743,6 @@ class Item
      * @return bool
      */
     public function useOn($object)
-    {
-        return false;
-    }
-
-    /**
-     * @return bool
-     */
-    public function isTool()
     {
         return false;
     }
@@ -1873,12 +1830,7 @@ class Item
         return false;
     }
 
-    public final function equals(Item $item, bool $checkDamage = true, bool $checkCompound = true, bool $checkCount = false): bool
-    {
-        return $this->id === $item->getId() and ($checkCount === false or $this->getCount() === $item->getCount()) and ($checkDamage === false or $this->getDamage() === $item->getDamage()) and ($checkCompound === false or $this->getCompoundTag() === $item->getCompoundTag());
-    }
-
-    public final function deepEquals(Item $item, bool $checkDamage = true, bool $checkCompound = true, bool $checkCount = false): bool
+    final public function deepEquals(Item $item, bool $checkDamage = true, bool $checkCompound = true, bool $checkCount = false): bool
     {
         if ($this->equals($item, $checkDamage, $checkCompound, $checkCount)) {
             return true;

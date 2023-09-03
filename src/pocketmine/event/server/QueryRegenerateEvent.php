@@ -27,10 +27,8 @@ use pocketmine\utils\Binary;
 
 class QueryRegenerateEvent extends ServerEvent
 {
-    public static $handlerList = null;
-
     const GAME_ID = "MINECRAFTPE";
-
+    public static $handlerList = null;
     private $timeout;
     private $serverName;
     private $listPlugins;
@@ -85,6 +83,22 @@ class QueryRegenerateEvent extends ServerEvent
     }
 
     /**
+     * @return Plugin[]
+     */
+    public function getPlugins()
+    {
+        return $this->plugins;
+    }
+
+    /**
+     * @param Plugin[] $plugins
+     */
+    public function setPlugins(array $plugins)
+    {
+        $this->plugins = $plugins;
+    }
+
+    /**
      * Gets the min. timeout for Query Regeneration
      *
      * @return int
@@ -117,22 +131,6 @@ class QueryRegenerateEvent extends ServerEvent
     public function setListPlugins($value)
     {
         $this->listPlugins = (bool)$value;
-    }
-
-    /**
-     * @return Plugin[]
-     */
-    public function getPlugins()
-    {
-        return $this->plugins;
-    }
-
-    /**
-     * @param Plugin[] $plugins
-     */
-    public function setPlugins(array $plugins)
-    {
-        $this->plugins = $plugins;
     }
 
     /**

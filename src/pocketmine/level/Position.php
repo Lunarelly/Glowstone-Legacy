@@ -43,11 +43,6 @@ class Position extends Vector3
         $this->level = $level;
     }
 
-    public static function fromObject(Vector3 $pos, Level $level = null)
-    {
-        return new Position($pos->x, $pos->y, $pos->z, $level);
-    }
-
     public function add($x, $y = 0, $z = 0)
     {
         if ($x instanceof Vector3) {
@@ -55,30 +50,6 @@ class Position extends Vector3
         } else {
             return new Position($this->x + $x, $this->y + $y, $this->z + $z, $this->level);
         }
-    }
-
-    /**
-     * @return Level
-     */
-    public function getLevel()
-    {
-        return $this->level;
-    }
-
-    public function setLevel(Level $level)
-    {
-        $this->level = $level;
-        return $this;
-    }
-
-    /**
-     * Checks if this object has a valid reference to a Level
-     *
-     * @return bool
-     */
-    public function isValid()
-    {
-        return $this->level !== null;
     }
 
     /**
@@ -126,9 +97,38 @@ class Position extends Vector3
         return Position::fromObject(parent::getSide($side, $step), $this->level);
     }
 
+    /**
+     * Checks if this object has a valid reference to a Level
+     *
+     * @return bool
+     */
+    public function isValid()
+    {
+        return $this->level !== null;
+    }
+
+    public static function fromObject(Vector3 $pos, Level $level = null)
+    {
+        return new Position($pos->x, $pos->y, $pos->z, $level);
+    }
+
     public function __toString()
     {
         return "Position(level=" . ($this->isValid() ? $this->getLevel()->getName() : "null") . ",x=" . $this->x . ",y=" . $this->y . ",z=" . $this->z . ")";
+    }
+
+    /**
+     * @return Level
+     */
+    public function getLevel()
+    {
+        return $this->level;
+    }
+
+    public function setLevel(Level $level)
+    {
+        $this->level = $level;
+        return $this;
     }
 
     /**

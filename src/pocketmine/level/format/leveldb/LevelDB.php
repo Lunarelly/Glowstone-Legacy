@@ -82,6 +82,11 @@ class LevelDB extends BaseLevelProvider
         ]);
     }
 
+    public function getGenerator()
+    {
+        return $this->levelData["generatorName"];
+    }
+
     public static function getProviderName()
     {
         return "leveldb";
@@ -139,6 +144,37 @@ class LevelDB extends BaseLevelProvider
         $db->close();
     }
 
+    public function close()
+    {
+        $this->unloadChunks();
+        $this->db->close();
+        $this->level = null;
+    }
+
+    public function unloadChunks()
+    {
+        foreach ($this->chunks as $chunk) {
+            $this->unloadChunk($chunk->getX(), $chunk->getZ(), false);
+        }
+        $this->chunks = [];
+    }
+
+    public function unloadChunk($x, $z, $safe = true)
+    {
+        $chunk = isset($this->chunks[$index = Level::chunkHash($x, $z)]) ? $this->chunks[$index] : null;
+        if ($chunk instanceof FullChunk and $chunk->unload(false, $safe)) {
+            unset($this->chunks[$index]);
+            return true;
+        }
+
+        return false;
+    }
+
+    public static function createChunkSection($Y)
+    {
+        return null;
+    }
+
     public function saveLevelData()
     {
         $nbt = new NBT(NBT::LITTLE_ENDIAN);
@@ -187,38 +223,22 @@ class LevelDB extends BaseLevelProvider
         return null;
     }
 
-    public function unloadChunks()
+    /**
+     * @param int $chunkX
+     * @param int $chunkZ
+     * @param bool $create
+     *
+     * @return Chunk
+     */
+    public function getChunk($chunkX, $chunkZ, $create = false)
     {
-        foreach ($this->chunks as $chunk) {
-            $this->unloadChunk($chunk->getX(), $chunk->getZ(), false);
-        }
-        $this->chunks = [];
-    }
+        $index = Level::chunkHash($chunkX, $chunkZ);
+        if (isset($this->chunks[$index])) {
+            return $this->chunks[$index];
+        } else {
+            $this->loadChunk($chunkX, $chunkZ, $create);
 
-    public function getGenerator()
-    {
-        return $this->levelData["generatorName"];
-    }
-
-    public function getGeneratorOptions()
-    {
-        return ["preset" => $this->levelData["generatorOptions"]];
-    }
-
-    public function getLoadedChunks()
-    {
-        return $this->chunks;
-    }
-
-    public function isChunkLoaded($x, $z)
-    {
-        return isset($this->chunks[Level::chunkHash($x, $z)]);
-    }
-
-    public function saveChunks()
-    {
-        foreach ($this->chunks as $chunk) {
-            $this->saveChunk($chunk->getX(), $chunk->getZ());
+            return isset($this->chunks[$index]) ? $this->chunks[$index] : null;
         }
     }
 
@@ -265,24 +285,31 @@ class LevelDB extends BaseLevelProvider
         return Chunk::fromBinary($index . $data . $flags, $this);
     }
 
-    private function writeChunk(Chunk $chunk)
+    public static function chunkIndex($chunkX, $chunkZ)
     {
-        $binary = $chunk->toBinary(true);
-        $index = LevelDB::chunkIndex($chunk->getX(), $chunk->getZ());
-        $this->db->put($index . self::ENTRY_TERRAIN, substr($binary, 8, -1));
-        $this->db->put($index . self::ENTRY_FLAGS, substr($binary, -1));
-        $this->db->put($index . self::ENTRY_VERSION, "\x02");
+        return Binary::writeLInt($chunkX) . Binary::writeLInt($chunkZ);
     }
 
-    public function unloadChunk($x, $z, $safe = true)
+    private function chunkExists($chunkX, $chunkZ)
     {
-        $chunk = isset($this->chunks[$index = Level::chunkHash($x, $z)]) ? $this->chunks[$index] : null;
-        if ($chunk instanceof FullChunk and $chunk->unload(false, $safe)) {
-            unset($this->chunks[$index]);
-            return true;
-        }
+        return $this->db->get(LevelDB::chunkIndex($chunkX, $chunkZ) . self::ENTRY_VERSION) !== false;
+    }
 
-        return false;
+    public function getGeneratorOptions()
+    {
+        return ["preset" => $this->levelData["generatorOptions"]];
+    }
+
+    public function getLoadedChunks()
+    {
+        return $this->chunks;
+    }
+
+    public function saveChunks()
+    {
+        foreach ($this->chunks as $chunk) {
+            $this->saveChunk($chunk->getX(), $chunk->getZ());
+        }
     }
 
     public function saveChunk($x, $z)
@@ -296,23 +323,18 @@ class LevelDB extends BaseLevelProvider
         return false;
     }
 
-    /**
-     * @param int $chunkX
-     * @param int $chunkZ
-     * @param bool $create
-     *
-     * @return Chunk
-     */
-    public function getChunk($chunkX, $chunkZ, $create = false)
+    public function isChunkLoaded($x, $z)
     {
-        $index = Level::chunkHash($chunkX, $chunkZ);
-        if (isset($this->chunks[$index])) {
-            return $this->chunks[$index];
-        } else {
-            $this->loadChunk($chunkX, $chunkZ, $create);
+        return isset($this->chunks[Level::chunkHash($x, $z)]);
+    }
 
-            return isset($this->chunks[$index]) ? $this->chunks[$index] : null;
-        }
+    private function writeChunk(Chunk $chunk)
+    {
+        $binary = $chunk->toBinary(true);
+        $index = LevelDB::chunkIndex($chunk->getX(), $chunk->getZ());
+        $this->db->put($index . self::ENTRY_TERRAIN, substr($binary, 8, -1));
+        $this->db->put($index . self::ENTRY_FLAGS, substr($binary, -1));
+        $this->db->put($index . self::ENTRY_VERSION, "\x02");
     }
 
     /**
@@ -341,21 +363,6 @@ class LevelDB extends BaseLevelProvider
         $this->chunks[$index] = $chunk;
     }
 
-    public static function createChunkSection($Y)
-    {
-        return null;
-    }
-
-    public static function chunkIndex($chunkX, $chunkZ)
-    {
-        return Binary::writeLInt($chunkX) . Binary::writeLInt($chunkZ);
-    }
-
-    private function chunkExists($chunkX, $chunkZ)
-    {
-        return $this->db->get(LevelDB::chunkIndex($chunkX, $chunkZ) . self::ENTRY_VERSION) !== false;
-    }
-
     public function isChunkGenerated($chunkX, $chunkZ)
     {
         if ($this->chunkExists($chunkX, $chunkZ) and ($chunk = $this->getChunk($chunkX, $chunkZ, false)) !== null) {
@@ -373,12 +380,5 @@ class LevelDB extends BaseLevelProvider
         } else {
             return false;
         }
-    }
-
-    public function close()
-    {
-        $this->unloadChunks();
-        $this->db->close();
-        $this->level = null;
     }
 }

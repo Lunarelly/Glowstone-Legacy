@@ -33,6 +33,7 @@ use pocketmine\nbt\tag\LongTag;
 use pocketmine\Player;
 use pocketmine\utils\Binary;
 use pocketmine\utils\BinaryStream;
+use Throwable;
 
 class Chunk extends BaseFullChunk
 {
@@ -118,6 +119,103 @@ class Chunk extends BaseFullChunk
         unset($this->nbt->Biomes);
     }
 
+    /**
+     * @param string $data
+     * @param LevelProvider $provider
+     *
+     * @return Chunk
+     */
+    public static function fromBinary($data, LevelProvider $provider = null)
+    {
+        $nbt = new NBT(NBT::BIG_ENDIAN);
+
+        try {
+            $nbt->readCompressed($data, ZLIB_ENCODING_DEFLATE);
+            $chunk = $nbt->getData();
+
+            if (!isset($chunk->Level) or !($chunk->Level instanceof CompoundTag)) {
+                return null;
+            }
+
+            return new Chunk($provider instanceof LevelProvider ? $provider : McRegion::class, $chunk->Level);
+        } catch (Throwable $e) {
+            return null;
+        }
+    }
+
+    public static function fromFastBinary($data, LevelProvider $provider = null)
+    {
+
+        try {
+            $offset = 0;
+
+            $chunk = new Chunk($provider instanceof LevelProvider ? $provider : McRegion::class, null);
+            $chunk->provider = $provider;
+            $chunk->x = Binary::readInt(substr($data, $offset, 4));
+            $offset += 4;
+            $chunk->z = Binary::readInt(substr($data, $offset, 4));
+            $offset += 4;
+
+            $chunk->blocks = substr($data, $offset, 32768);
+            $offset += 32768;
+            $chunk->data = substr($data, $offset, 16384);
+            $offset += 16384;
+            $chunk->skyLight = substr($data, $offset, 16384);
+            $offset += 16384;
+            $chunk->blockLight = substr($data, $offset, 16384);
+            $offset += 16384;
+
+            $chunk->heightMap = array_values(unpack("C*", substr($data, $offset, 256)));
+            $offset += 256;
+            $chunk->biomeColors = array_values(unpack("N*", substr($data, $offset, 1024)));
+            $offset += 1024;
+
+            $flags = ord($data[$offset++]);
+
+            $chunk->nbt->TerrainGenerated = new ByteTag("TerrainGenerated", $flags & 0b1);
+            $chunk->nbt->TerrainPopulated = new ByteTag("TerrainPopulated", ($flags >> 1) & 0b1);
+            $chunk->nbt->LightPopulated = new ByteTag("LightPopulated", ($flags >> 2) & 0b1);
+
+            return $chunk;
+        } catch (Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
+     * @param int $chunkX
+     * @param int $chunkZ
+     * @param LevelProvider $provider
+     *
+     * @return Chunk
+     */
+    public static function getEmptyChunk($chunkX, $chunkZ, LevelProvider $provider = null)
+    {
+        try {
+            $chunk = new Chunk($provider instanceof LevelProvider ? $provider : McRegion::class, null);
+            $chunk->x = $chunkX;
+            $chunk->z = $chunkZ;
+
+            $chunk->data = str_repeat("\x00", 16384);
+            $chunk->blocks = $chunk->data . $chunk->data;
+            $chunk->skyLight = str_repeat("\xff", 16384);
+            $chunk->blockLight = $chunk->data;
+
+            $chunk->heightMap = array_fill(0, 256, 0);
+            $chunk->biomeColors = array_fill(0, 256, 0);
+
+            $chunk->nbt->V = new ByteTag("V", 1);
+            $chunk->nbt->InhabitedTime = new LongTag("InhabitedTime", 0);
+            $chunk->nbt->TerrainGenerated = new ByteTag("TerrainGenerated", 0);
+            $chunk->nbt->TerrainPopulated = new ByteTag("TerrainPopulated", 0);
+            $chunk->nbt->LightPopulated = new ByteTag("LightPopulated", 0);
+
+            return $chunk;
+        } catch (Throwable $e) {
+            return null;
+        }
+    }
+
     public function getBlockId($x, $y, $z)
     {
         if (isset($this->blocks[($x << 11) | ($z << 7) | $y])) return ord($this->blocks[($x << 11) | ($z << 7) | $y]);
@@ -152,6 +250,13 @@ class Chunk extends BaseFullChunk
         $this->hasChanged = true;
     }
 
+    public function getBlock($x, $y, $z, &$blockId, &$meta = null)
+    {
+        $full = $this->getFullBlock($x, $y, $z);
+        $blockId = $full >> 4;
+        $meta = $full & 0x0f;
+    }
+
     public function getFullBlock($x, $y, $z)
     {
         $i = ($x << 11) | ($z << 7) | $y;
@@ -160,13 +265,6 @@ class Chunk extends BaseFullChunk
         } else {
             return (ord($this->blocks[$i]) << 4) | (ord($this->data[$i >> 1]) >> 4);
         }
-    }
-
-    public function getBlock($x, $y, $z, &$blockId, &$meta = null)
-    {
-        $full = $this->getFullBlock($x, $y, $z);
-        $blockId = $full >> 4;
-        $meta = $full & 0x0f;
     }
 
     public function setBlock($x, $y, $z, $blockId = null, $meta = null)
@@ -270,23 +368,10 @@ class Chunk extends BaseFullChunk
         return substr($this->blockLight, ($x << 10) + ($z << 6), 64);
     }
 
-    public function isLightPopulated()
-    {
-        return $this->nbt["LightPopulated"] > 0;
-    }
-
     public function setLightPopulated($value = 1)
     {
         $this->nbt->LightPopulated = new ByteTag("LightPopulated", $value ? 1 : 0);
         $this->hasChanged = true;
-    }
-
-    /**
-     * @return bool
-     */
-    public function isPopulated()
-    {
-        return isset($this->nbt->TerrainPopulated) and $this->nbt->TerrainPopulated->getValue() > 0;
     }
 
     /**
@@ -299,88 +384,12 @@ class Chunk extends BaseFullChunk
     }
 
     /**
-     * @return bool
-     */
-    public function isGenerated()
-    {
-        if (isset($this->nbt->TerrainGenerated)) {
-            return $this->nbt->TerrainGenerated->getValue() > 0;
-        } elseif (isset($this->nbt->TerrainPopulated)) {
-            return $this->nbt->TerrainPopulated->getValue() > 0;
-        }
-        return false;
-    }
-
-    /**
      * @param int $value
      */
     public function setGenerated($value = 1)
     {
         $this->nbt->TerrainGenerated = new ByteTag("TerrainGenerated", (int)$value);
         $this->hasChanged = true;
-    }
-
-    /**
-     * @param string $data
-     * @param LevelProvider $provider
-     *
-     * @return Chunk
-     */
-    public static function fromBinary($data, LevelProvider $provider = null)
-    {
-        $nbt = new NBT(NBT::BIG_ENDIAN);
-
-        try {
-            $nbt->readCompressed($data, ZLIB_ENCODING_DEFLATE);
-            $chunk = $nbt->getData();
-
-            if (!isset($chunk->Level) or !($chunk->Level instanceof CompoundTag)) {
-                return null;
-            }
-
-            return new Chunk($provider instanceof LevelProvider ? $provider : McRegion::class, $chunk->Level);
-        } catch (\Throwable $e) {
-            return null;
-        }
-    }
-
-    public static function fromFastBinary($data, LevelProvider $provider = null)
-    {
-
-        try {
-            $offset = 0;
-
-            $chunk = new Chunk($provider instanceof LevelProvider ? $provider : McRegion::class, null);
-            $chunk->provider = $provider;
-            $chunk->x = Binary::readInt(substr($data, $offset, 4));
-            $offset += 4;
-            $chunk->z = Binary::readInt(substr($data, $offset, 4));
-            $offset += 4;
-
-            $chunk->blocks = substr($data, $offset, 32768);
-            $offset += 32768;
-            $chunk->data = substr($data, $offset, 16384);
-            $offset += 16384;
-            $chunk->skyLight = substr($data, $offset, 16384);
-            $offset += 16384;
-            $chunk->blockLight = substr($data, $offset, 16384);
-            $offset += 16384;
-
-            $chunk->heightMap = array_values(unpack("C*", substr($data, $offset, 256)));
-            $offset += 256;
-            $chunk->biomeColors = array_values(unpack("N*", substr($data, $offset, 1024)));
-            $offset += 1024;
-
-            $flags = ord($data[$offset++]);
-
-            $chunk->nbt->TerrainGenerated = new ByteTag("TerrainGenerated", $flags & 0b1);
-            $chunk->nbt->TerrainPopulated = new ByteTag("TerrainPopulated", ($flags >> 1) & 0b1);
-            $chunk->nbt->LightPopulated = new ByteTag("LightPopulated", ($flags >> 2) & 0b1);
-
-            return $chunk;
-        } catch (\Throwable $e) {
-            return null;
-        }
     }
 
     public function toFastBinary()
@@ -395,6 +404,32 @@ class Chunk extends BaseFullChunk
             pack("C*", ...$this->getHeightMapArray()) .
             pack("N*", ...$this->getBiomeColorArray()) .
             chr(($this->isLightPopulated() ? 1 << 2 : 0) + ($this->isPopulated() ? 1 << 1 : 0) + ($this->isGenerated() ? 1 : 0));
+    }
+
+    public function isLightPopulated()
+    {
+        return $this->nbt["LightPopulated"] > 0;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isPopulated()
+    {
+        return isset($this->nbt->TerrainPopulated) and $this->nbt->TerrainPopulated->getValue() > 0;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isGenerated()
+    {
+        if (isset($this->nbt->TerrainGenerated)) {
+            return $this->nbt->TerrainGenerated->getValue() > 0;
+        } elseif (isset($this->nbt->TerrainPopulated)) {
+            return $this->nbt->TerrainPopulated->getValue() > 0;
+        }
+        return false;
     }
 
     public function toBinary()
@@ -459,39 +494,5 @@ class Chunk extends BaseFullChunk
     public function getNBT()
     {
         return $this->nbt;
-    }
-
-    /**
-     * @param int $chunkX
-     * @param int $chunkZ
-     * @param LevelProvider $provider
-     *
-     * @return Chunk
-     */
-    public static function getEmptyChunk($chunkX, $chunkZ, LevelProvider $provider = null)
-    {
-        try {
-            $chunk = new Chunk($provider instanceof LevelProvider ? $provider : McRegion::class, null);
-            $chunk->x = $chunkX;
-            $chunk->z = $chunkZ;
-
-            $chunk->data = str_repeat("\x00", 16384);
-            $chunk->blocks = $chunk->data . $chunk->data;
-            $chunk->skyLight = str_repeat("\xff", 16384);
-            $chunk->blockLight = $chunk->data;
-
-            $chunk->heightMap = array_fill(0, 256, 0);
-            $chunk->biomeColors = array_fill(0, 256, 0);
-
-            $chunk->nbt->V = new ByteTag("V", 1);
-            $chunk->nbt->InhabitedTime = new LongTag("InhabitedTime", 0);
-            $chunk->nbt->TerrainGenerated = new ByteTag("TerrainGenerated", 0);
-            $chunk->nbt->TerrainPopulated = new ByteTag("TerrainPopulated", 0);
-            $chunk->nbt->LightPopulated = new ByteTag("LightPopulated", 0);
-
-            return $chunk;
-        } catch (\Throwable $e) {
-            return null;
-        }
     }
 }

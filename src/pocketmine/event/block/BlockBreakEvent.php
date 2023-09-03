@@ -29,10 +29,10 @@ class BlockBreakEvent extends BlockEvent implements Cancellable
 {
     public static $handlerList = null;
 
-    /** @var \pocketmine\Player */
+    /** @var Player */
     protected $player;
 
-    /** @var \pocketmine\item\Item */
+    /** @var Item */
     protected $item;
 
     /** @var bool */
@@ -54,6 +54,14 @@ class BlockBreakEvent extends BlockEvent implements Cancellable
             }
     }
 
+    /**
+     * @return Item[]
+     */
+    public function getDrops()
+    {
+        return $this->blockDrops;
+    }
+
     public function getPlayer()
     {
         return $this->player;
@@ -70,11 +78,11 @@ class BlockBreakEvent extends BlockEvent implements Cancellable
     }
 
     /**
-     * @return Item[]
+     * @param bool $instaBreak
      */
-    public function getDrops()
+    public function setInstaBreak($instaBreak)
     {
-        return $this->blockDrops;
+        $this->instaBreak = (bool)$instaBreak;
     }
 
     /**
@@ -83,13 +91,5 @@ class BlockBreakEvent extends BlockEvent implements Cancellable
     public function setDrops(array $drops)
     {
         $this->blockDrops = $drops;
-    }
-
-    /**
-     * @param boolean $instaBreak
-     */
-    public function setInstaBreak($instaBreak)
-    {
-        $this->instaBreak = (bool)$instaBreak;
     }
 }

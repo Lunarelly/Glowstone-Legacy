@@ -40,6 +40,8 @@ use pocketmine\utils\Random;
 class Nether extends Generator
 {
 
+    private static $GAUSSIAN_KERNEL = null;
+    private static $SMOOTH_SIZE = 2;
     /** @var Populator[] */
     private $populators = [];
     /** @var ChunkManager */
@@ -51,17 +53,12 @@ class Nether extends Generator
     private $emptyAmplitude = 1;
     private $density = 0.5;
     private $bedrockDepth = 5;
-
     /** @var Populator[] */
     private $generationPopulators = [];
     /** @var Simplex */
     private $noiseBase;
-
     /** @var BiomeSelector */
     private $selector;
-
-    private static $GAUSSIAN_KERNEL = null;
-    private static $SMOOTH_SIZE = 2;
 
     public function __construct(array $options = [])
     {

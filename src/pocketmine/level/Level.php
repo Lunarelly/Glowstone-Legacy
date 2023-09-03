@@ -24,6 +24,7 @@
 
 namespace pocketmine\level;
 
+use InvalidStateException;
 use pocketmine\block\Air;
 use pocketmine\block\Beetroot;
 use pocketmine\block\Block;
@@ -116,68 +117,60 @@ use pocketmine\utils\LevelException;
 use pocketmine\utils\MainLogger;
 use pocketmine\utils\Random;
 use pocketmine\utils\ReversePriorityQueue;
+use SplFixedArray;
+use SplPriorityQueue;
+use SplQueue;
+use Throwable;
 
 #include <rules/Level.h>
 
 class Level implements ChunkManager, Metadatable
 {
 
-    private static $levelIdCounter = 1;
-    private static $chunkLoaderCounter = 1;
-    public static $COMPRESSION_LEVEL = 8;
-
-
     const BLOCK_UPDATE_NORMAL = 1;
     const BLOCK_UPDATE_RANDOM = 2;
     const BLOCK_UPDATE_SCHEDULED = 3;
     const BLOCK_UPDATE_WEAK = 4;
     const BLOCK_UPDATE_TOUCH = 5;
-
     const TIME_DAY = 0;
     const TIME_SUNSET = 12000;
     const TIME_NIGHT = 14000;
     const TIME_SUNRISE = 23000;
-
     const TIME_FULL = 24000;
-
     const DIMENSION_NORMAL = 0;
     const DIMENSION_NETHER = 1;
-
-    /** @var Tile[] */
-    private $tiles = [];
-
-    private $motionToSend = [];
-    private $moveToSend = [];
-
-    /** @var Player[] */
-    private $players = [];
-
-    /** @var Entity[] */
-    private $entities = [];
-
+    public static $COMPRESSION_LEVEL = 8;
+    private static $levelIdCounter = 1;
+    private static $chunkLoaderCounter = 1;
     /** @var Entity[] */
     public $updateEntities = [];
     /** @var Tile[] */
     public $updateTiles = [];
-
+    public $stopTime;
+    public $sleepTicks = 0;
+    /** @var LevelTimings */
+    public $timings;
+    public $tickRateTime = 0;
+    public $tickRateCounter = 0;
+    /** @var Tile[] */
+    private $tiles = [];
+    private $motionToSend = [];
+    private $moveToSend = [];
+    /** @var Player[] */
+    private $players = [];
+    /** @var Entity[] */
+    private $entities = [];
     private $blockCache = [];
-
     /** @var DataPacket[] */
     private $chunkCache = [];
-
     private $cacheChunks = false;
-
     private $sendTimeTicker = 0;
-
     /** @var Server */
     private $server;
-
     /** @var int */
     private $levelId;
-
     /** @var LevelProvider */
     private $provider;
-
     /** @var ChunkLoader[] */
     private $loaders = [];
     /** @var int[] */
@@ -186,56 +179,38 @@ class Level implements ChunkManager, Metadatable
     private $chunkLoaders = [];
     /** @var Player[][] */
     private $playerLoaders = [];
-
     /** @var DataPacket[] */
     private $chunkPackets = [];
-
     /** @var float[] */
     private $unloadQueue = [];
-
     private $time;
-    public $stopTime;
-
     private $folderName;
-
     /** @var FullChunk[]|Chunk[] */
     private $chunks = [];
-
     /** @var Vector3[][] */
     private $changedBlocks = [];
-
     /** @var ReversePriorityQueue */
     private $updateQueue;
     private $updateQueueIndex = [];
-
     /** @var Player[][] */
     private $chunkSendQueue = [];
     private $chunkSendTasks = [];
-
     private $chunkPopulationQueue = [];
     private $chunkPopulationLock = [];
     private $chunkGenerationQueue = [];
     private $chunkGenerationQueueSize = 8;
     private $chunkPopulationQueueSize = 2;
-
     private $autoSave = true;
-
     /** @var BlockMetadataStore */
     private $blockMetadata;
-
     private $useSections;
     private $blockOrder;
-
     /** @var Position */
     private $temporalPosition;
     /** @var Vector3 */
     private $temporalVector;
-
-    /** @var \SplFixedArray */
+    /** @var SplFixedArray */
     private $blockStates;
-
-    public $sleepTicks = 0;
-
     private $chunkTickRadius;
     private $chunkTickList = [];
     private $chunksPerTick;
@@ -265,14 +240,7 @@ class Level implements ChunkManager, Metadatable
 
         Block::BEETROOT_BLOCK => Beetroot::class,
     ];
-
-    /** @var LevelTimings */
-    public $timings;
-
     private $tickRate;
-    public $tickRateTime = 0;
-    public $tickRateCounter = 0;
-
     /** @var Generator */
     private $generator;
     /** @var Generator */
@@ -286,93 +254,6 @@ class Level implements ChunkManager, Metadatable
     private $dimension = self::DIMENSION_NORMAL;
 
     /**
-     * This method is internal use only. Do not use this in plugins
-     *
-     * @param Vector3 $pos
-     * @param         $data
-     */
-    public function setBlockTempData(Vector3 $pos, $data = null)
-    {
-        if ($data == null and isset($this->blockTempData[self::blockHash($pos->x, $pos->y, $pos->z)])) {
-            unset($this->blockTempData[self::blockHash($pos->x, $pos->y, $pos->z)]);
-        } else {
-            $this->blockTempData[self::blockHash($pos->x, $pos->y, $pos->z)] = $data;
-        }
-    }
-
-    /**
-     * This method is internal use only. Do not use this in plugins
-     *
-     * @param Vector3 $pos
-     * @return int
-     */
-    public function getBlockTempData(Vector3 $pos)
-    {
-        if (isset($this->blockTempData[self::blockHash($pos->x, $pos->y, $pos->z)])) {
-            return $this->blockTempData[self::blockHash($pos->x, $pos->y, $pos->z)];
-        }
-        return 0;
-    }
-
-    /**
-     * Returns the chunk unique hash/key
-     *
-     * @param int $x
-     * @param int $z
-     *
-     * @return string
-     */
-    public static function chunkHash($x, $z)
-    {
-        return PHP_INT_SIZE === 8 ? (($x & 0xFFFFFFFF) << 32) | ($z & 0xFFFFFFFF) : $x . ":" . $z;
-    }
-
-    public static function blockHash($x, $y, $z)
-    {
-        return PHP_INT_SIZE === 8 ? (($x & 0xFFFFFFF) << 35) | (($y & 0x7f) << 28) | ($z & 0xFFFFFFF) : $x . ":" . $y . ":" . $z;
-    }
-
-    public static function chunkBlockHash($x, $y, $z)
-    {
-        return ($x << 11) | ($z << 7) | $y;
-    }
-
-    public static function getBlockXYZ($hash, &$x, &$y, &$z)
-    {
-        if (PHP_INT_SIZE === 8) {
-            $x = ($hash >> 35) << 36 >> 36;
-            $y = (($hash >> 28) & 0x7f);// << 57 >> 57; //it's always positive
-            $z = ($hash & 0xFFFFFFF) << 36 >> 36;
-        } else {
-            $hash = explode(":", $hash);
-            $x = (int)$hash[0];
-            $y = (int)$hash[1];
-            $z = (int)$hash[2];
-        }
-    }
-
-    public static function getXZ($hash, &$x, &$z)
-    {
-        if (PHP_INT_SIZE === 8) {
-            $x = ($hash >> 32) << 32 >> 32;
-            $z = ($hash & 0xFFFFFFFF) << 32 >> 32;
-        } else {
-            $hash = explode(":", $hash);
-            $x = (int)$hash[0];
-            $z = (int)$hash[1];
-        }
-    }
-
-    public static function generateChunkLoaderId(ChunkLoader $loader)
-    {
-        if ($loader->getLoaderId() === 0 or $loader->getLoaderId() === null or $loader->getLoaderId() === null) {
-            return self::$chunkLoaderCounter++;
-        } else {
-            throw new \InvalidStateException("ChunkLoader has a loader id already assigned: " . $loader->getLoaderId());
-        }
-    }
-
-    /**
      * Init the default level data
      *
      * @param Server $server
@@ -380,7 +261,7 @@ class Level implements ChunkManager, Metadatable
      * @param string $path
      * @param string $provider Class that extends LevelProvider
      *
-     * @throws \Throwable
+     * @throws Throwable
      */
     public function __construct(Server $server, $name, $path, $provider)
     {
@@ -405,7 +286,7 @@ class Level implements ChunkManager, Metadatable
 
         $this->folderName = $name;
         $this->updateQueue = new ReversePriorityQueue();
-        $this->updateQueue->setExtractFlags(\SplPriorityQueue::EXTR_BOTH);
+        $this->updateQueue->setExtractFlags(SplPriorityQueue::EXTR_BOTH);
         $this->time = (int)$this->provider->getTime();
 
         $this->chunkTickRadius = min($this->server->getViewDistance(), max(1, (int)$this->server->getProperty("chunk-ticking.tick-radius", 4)));
@@ -430,14 +311,123 @@ class Level implements ChunkManager, Metadatable
         } else $this->weather->setCanCalculate(false);
     }
 
-    public function setDimension(int $dimension)
+    /**
+     * @return bool
+     */
+    public function getAutoSave()
     {
-        $this->dimension = $dimension;
+        return $this->autoSave;
+    }
+
+    /**
+     * @param bool $value
+     */
+    public function setAutoSave($value)
+    {
+        $this->autoSave = $value;
+    }
+
+    /**
+     * Returns the Level name
+     *
+     * @return string
+     */
+    public function getName(): string
+    {
+        return $this->provider->getName();
+    }
+
+    /**
+     * Gets the current time
+     *
+     * @return int
+     */
+    public function getTime()
+    {
+        return (int)$this->time;
+    }
+
+    /**
+     * Sets the current time on the level
+     *
+     * @param int $time
+     */
+    public function setTime($time)
+    {
+        $this->time = (int)$time;
+        $this->sendTime();
     }
 
     public function getDimension(): int
     {
         return $this->dimension;
+    }
+
+    public function setDimension(int $dimension)
+    {
+        $this->dimension = $dimension;
+    }
+
+    public static function chunkBlockHash($x, $y, $z)
+    {
+        return ($x << 11) | ($z << 7) | $y;
+    }
+
+    public static function getBlockXYZ($hash, &$x, &$y, &$z)
+    {
+        if (PHP_INT_SIZE === 8) {
+            $x = ($hash >> 35) << 36 >> 36;
+            $y = (($hash >> 28) & 0x7f);// << 57 >> 57; //it's always positive
+            $z = ($hash & 0xFFFFFFF) << 36 >> 36;
+        } else {
+            $hash = explode(":", $hash);
+            $x = (int)$hash[0];
+            $y = (int)$hash[1];
+            $z = (int)$hash[2];
+        }
+    }
+
+    public static function generateChunkLoaderId(ChunkLoader $loader)
+    {
+        if ($loader->getLoaderId() === 0 or $loader->getLoaderId() === null or $loader->getLoaderId() === null) {
+            return self::$chunkLoaderCounter++;
+        } else {
+            throw new InvalidStateException("ChunkLoader has a loader id already assigned: " . $loader->getLoaderId());
+        }
+    }
+
+    /**
+     * This method is internal use only. Do not use this in plugins
+     *
+     * @param Vector3 $pos
+     * @return int
+     */
+    public function getBlockTempData(Vector3 $pos)
+    {
+        if (isset($this->blockTempData[self::blockHash($pos->x, $pos->y, $pos->z)])) {
+            return $this->blockTempData[self::blockHash($pos->x, $pos->y, $pos->z)];
+        }
+        return 0;
+    }
+
+    /**
+     * This method is internal use only. Do not use this in plugins
+     *
+     * @param Vector3 $pos
+     * @param         $data
+     */
+    public function setBlockTempData(Vector3 $pos, $data = null)
+    {
+        if ($data == null and isset($this->blockTempData[self::blockHash($pos->x, $pos->y, $pos->z)])) {
+            unset($this->blockTempData[self::blockHash($pos->x, $pos->y, $pos->z)]);
+        } else {
+            $this->blockTempData[self::blockHash($pos->x, $pos->y, $pos->z)] = $data;
+        }
+    }
+
+    public static function blockHash($x, $y, $z)
+    {
+        return PHP_INT_SIZE === 8 ? (($x & 0xFFFFFFF) << 35) | (($y & 0x7f) << 28) | ($z & 0xFFFFFFF) : $x . ":" . $y . ":" . $z;
     }
 
     /**
@@ -453,14 +443,14 @@ class Level implements ChunkManager, Metadatable
         return $this->tickRate;
     }
 
-    public function getTickRateTime()
-    {
-        return $this->tickRateTime;
-    }
-
     public function setTickRate($tickRate)
     {
         $this->tickRate = (int)$tickRate;
+    }
+
+    public function getTickRateTime()
+    {
+        return $this->tickRateTime;
     }
 
     public function initLevel()
@@ -472,12 +462,14 @@ class Level implements ChunkManager, Metadatable
         $this->registerGenerator();
     }
 
-    public function getWaterHeight(): int
+    /**
+     * Gets the level seed
+     *
+     * @return int
+     */
+    public function getSeed()
     {
-        if ($this->generatorInstance instanceof Generator) {
-            return $this->generatorInstance->getWaterHeight();
-        }
-        return 0;
+        return $this->provider->getSeed();
     }
 
     public function registerGenerator()
@@ -488,12 +480,12 @@ class Level implements ChunkManager, Metadatable
         }
     }
 
-    public function unregisterGenerator()
+    public function getWaterHeight(): int
     {
-        $size = $this->server->getScheduler()->getAsyncTaskPoolSize();
-        for ($i = 0; $i < $size; ++$i) {
-            $this->server->getScheduler()->scheduleAsyncTaskToWorker(new GeneratorUnregisterTask($this, $this->generatorInstance), $i);
+        if ($this->generatorInstance instanceof Generator) {
+            return $this->generatorInstance->getWaterHeight();
         }
+        return 0;
     }
 
     /**
@@ -502,52 +494,6 @@ class Level implements ChunkManager, Metadatable
     public function getBlockMetadata()
     {
         return $this->blockMetadata;
-    }
-
-    /**
-     * @return Server
-     */
-    public function getServer()
-    {
-        return $this->server;
-    }
-
-    /**
-     * @return LevelProvider
-     */
-    final public function getProvider()
-    {
-        return $this->provider;
-    }
-
-    /**
-     * Returns the unique level identifier
-     *
-     * @return int
-     */
-    final public function getId()
-    {
-        return $this->levelId;
-    }
-
-    public function close()
-    {
-
-        if ($this->getAutoSave()) {
-            $this->save();
-        }
-
-        foreach ($this->chunks as $chunk) {
-            $this->unloadChunk($chunk->getX(), $chunk->getZ(), false);
-        }
-
-        $this->unregisterGenerator();
-
-        $this->provider->close();
-        $this->provider = null;
-        $this->blockMetadata = null;
-        $this->blockCache = [];
-        $this->temporalPosition = null;
     }
 
     public function addSound(Sound $sound, array $players = null)
@@ -575,45 +521,26 @@ class Level implements ChunkManager, Metadatable
         }
     }
 
-    public function addParticle(Particle $particle, array $players = null)
+    public function addChunkPacket($chunkX, $chunkZ, DataPacket $packet)
     {
-        $pk = $particle->encode();
-
-        if ($players === null) {
-            if ($pk !== null) {
-                if (!is_array($pk)) {
-                    $this->addChunkPacket($particle->x >> 4, $particle->z >> 4, $pk);
-                } else {
-                    foreach ($pk as $e) {
-                        $this->addChunkPacket($particle->x >> 4, $particle->z >> 4, $e);
-                    }
-                }
-            }
+        if (!isset($this->chunkPackets[$index = Level::chunkHash($chunkX, $chunkZ)])) {
+            $this->chunkPackets[$index] = [$packet];
         } else {
-            if ($pk !== null) {
-                if (!is_array($pk)) {
-                    Server::broadcastPacket($players, $pk);
-                } else {
-                    $this->server->batchPackets($players, $pk, false);
-                }
-            }
+            $this->chunkPackets[$index][] = $packet;
         }
     }
 
     /**
-     * @return bool
+     * Returns the chunk unique hash/key
+     *
+     * @param int $x
+     * @param int $z
+     *
+     * @return string
      */
-    public function getAutoSave()
+    public static function chunkHash($x, $z)
     {
-        return $this->autoSave;
-    }
-
-    /**
-     * @param bool $value
-     */
-    public function setAutoSave($value)
-    {
-        $this->autoSave = $value;
+        return PHP_INT_SIZE === 8 ? (($x & 0xFFFFFFFF) << 32) | ($z & 0xFFFFFFFF) : $x . ":" . $z;
     }
 
     /**
@@ -660,6 +587,670 @@ class Level implements ChunkManager, Metadatable
     }
 
     /**
+     * Returns a list of the players in this level
+     *
+     * @return Player[]
+     */
+    public function getPlayers()
+    {
+        return $this->players;
+    }
+
+    public function close()
+    {
+
+        if ($this->getAutoSave()) {
+            $this->save();
+        }
+
+        foreach ($this->chunks as $chunk) {
+            $this->unloadChunk($chunk->getX(), $chunk->getZ(), false);
+        }
+
+        $this->unregisterGenerator();
+
+        $this->provider->close();
+        $this->provider = null;
+        $this->blockMetadata = null;
+        $this->blockCache = [];
+        $this->temporalPosition = null;
+    }
+
+    /**
+     * @param bool $force
+     *
+     * @return bool
+     */
+    public function save($force = false)
+    {
+
+        if (!$this->getAutoSave() and !$force) {
+            return false;
+        }
+
+        $this->server->getPluginManager()->callEvent(new LevelSaveEvent($this));
+
+        $this->provider->setTime((int)$this->time);
+        $this->saveChunks();
+        if ($this->provider instanceof BaseLevelProvider) {
+            $this->provider->saveLevelData();
+        }
+
+        return true;
+    }
+
+    public function saveChunks()
+    {
+        foreach ($this->chunks as $chunk) {
+            if ($chunk->hasChanged()) {
+                $this->provider->setChunk($chunk->getX(), $chunk->getZ(), $chunk);
+                $this->provider->saveChunk($chunk->getX(), $chunk->getZ());
+                $chunk->setChanged(false);
+            }
+        }
+    }
+
+    /**
+     * @param int $chunkX
+     * @param int $chunkZ
+     * @param FullChunk $chunk
+     * @param bool $unload
+     */
+    public function setChunk(int $chunkX, int $chunkZ, FullChunk $chunk = null, bool $unload = true)
+    {
+        if ($chunk === null) {
+            return;
+        }
+        $index = Level::chunkHash($chunkX, $chunkZ);
+        $oldChunk = $this->getChunk($chunkX, $chunkZ, false);
+        if ($unload and $oldChunk !== null) {
+            $this->unloadChunk($chunkX, $chunkZ, false, false);
+
+            $this->provider->setChunk($chunkX, $chunkZ, $chunk);
+            $this->chunks[$index] = $chunk;
+        } else {
+            $oldEntities = $oldChunk !== null ? $oldChunk->getEntities() : [];
+            $oldTiles = $oldChunk !== null ? $oldChunk->getTiles() : [];
+
+            $this->provider->setChunk($chunkX, $chunkZ, $chunk);
+            $this->chunks[$index] = $chunk;
+
+            foreach ($oldEntities as $entity) {
+                $chunk->addEntity($entity);
+                $entity->chunk = $chunk;
+            }
+
+            foreach ($oldTiles as $tile) {
+                $chunk->addTile($tile);
+                $tile->chunk = $chunk;
+            }
+        }
+
+        unset($this->chunkCache[$index]);
+        $chunk->setChanged();
+
+        if (!$this->isChunkInUse($chunkX, $chunkZ)) {
+            $this->unloadChunkRequest($chunkX, $chunkZ);
+        } else {
+            foreach ($this->getChunkLoaders($chunkX, $chunkZ) as $loader) {
+                $loader->onChunkChanged($chunk);
+            }
+        }
+    }
+
+    /**
+     * Gets the Chunk object
+     *
+     * @param int $x
+     * @param int $z
+     * @param bool $create Whether to generate the chunk if it does not exist
+     *
+     * @return FullChunk|Chunk
+     */
+    public function getChunk(int $x, int $z, bool $create = false)
+    {
+        if (isset($this->chunks[$index = Level::chunkHash($x, $z)])) {
+            return $this->chunks[$index];
+        } elseif ($this->loadChunk($x, $z, $create)) {
+            return $this->chunks[$index];
+        }
+
+        return null;
+    }
+
+    /**
+     * @param int $x
+     * @param int $z
+     * @param bool $generate
+     *
+     * @return bool
+     */
+    public function loadChunk($x, $z, $generate = true)
+    {
+        if (isset($this->chunks[$index = Level::chunkHash($x, $z)])) {
+            return true;
+        }
+
+        $this->timings->syncChunkLoadTimer->startTiming();
+
+        $this->cancelUnloadChunkRequest($x, $z);
+
+        $chunk = $this->provider->getChunk($x, $z, $generate);
+        if ($chunk === null) {
+            if ($generate) {
+                throw new InvalidStateException("Could not create new Chunk");
+            }
+            return false;
+        }
+
+        if ($this->provider->getProviderName() == "mcregion") {
+            if ($chunk->getBiomeColor(0, 0) == [0, 0, 0]) {
+                for ($x = 0; $x < 16; ++$x) {
+                    for ($z = 0; $z < 16; ++$z) {
+                        $biome = Biome::getBiome(Biome::PLAINS);
+                        $chunk->setBiomeId($x, $z, $biome->getId());
+                        $c = $biome->getColor();
+                        $chunk->setBiomeColor($x, $z, $c >> 16, ($c >> 8) & 0xff, $c & 0xff);
+                    }
+                }
+            }
+        }
+
+        $this->chunks[$index] = $chunk;
+        $chunk->initChunk();
+
+        if ($chunk->getProvider() !== null) {
+            $this->server->getPluginManager()->callEvent(new ChunkLoadEvent($chunk, !$chunk->isGenerated()));
+        } else {
+            $this->unloadChunk($x, $z, false);
+            $this->timings->syncChunkLoadTimer->stopTiming();
+            return false;
+        }
+
+        if (!$chunk->isLightPopulated() and $chunk->isPopulated() and $this->getServer()->getProperty("chunk-ticking.light-updates", false)) {
+            $this->getServer()->getScheduler()->scheduleAsyncTask(new LightPopulationTask($this, $chunk));
+        }
+
+        if ($this->isChunkInUse($x, $z)) {
+            foreach ($this->getChunkLoaders($x, $z) as $loader) {
+                $loader->onChunkLoaded($chunk);
+            }
+        } else {
+            $this->unloadChunkRequest($x, $z);
+        }
+
+        $this->timings->syncChunkLoadTimer->stopTiming();
+
+        return true;
+    }
+
+    public function cancelUnloadChunkRequest($x, $z)
+    {
+        unset($this->unloadQueue[Level::chunkHash($x, $z)]);
+    }
+
+    /**
+     * @param int $x
+     * @param int $z
+     *
+     * @return int[]
+     */
+    public function getBiomeColor($x, $z)
+    {
+        return $this->getChunk($x >> 4, $z >> 4, true)->getBiomeColor($x & 0x0f, $z & 0x0f);
+    }
+
+    /**
+     * @param int $x
+     * @param int $z
+     * @param int $biomeId
+     */
+    public function setBiomeId($x, $z, $biomeId)
+    {
+        $this->getChunk($x >> 4, $z >> 4, true)->setBiomeId($x & 0x0f, $z & 0x0f, $biomeId);
+    }
+
+    /**
+     * Returns the unique level identifier
+     *
+     * @return int
+     */
+    final public function getId()
+    {
+        return $this->levelId;
+    }
+
+    /**
+     * @param int $x
+     * @param int $z
+     * @param int $R
+     * @param int $G
+     * @param int $B
+     */
+    public function setBiomeColor($x, $z, $R, $G, $B)
+    {
+        $this->getChunk($x >> 4, $z >> 4, true)->setBiomeColor($x & 0x0f, $z & 0x0f, $R, $G, $B);
+    }
+
+    /**
+     * @return LevelProvider
+     */
+    final public function getProvider()
+    {
+        return $this->provider;
+    }
+
+    public function unloadChunk($x, $z, $safe = true, $trySave = true)
+    {
+        if (($safe === true and $this->isChunkInUse($x, $z))) {
+            return false;
+        }
+
+        if (!$this->isChunkLoaded($x, $z)) {
+            return true;
+        }
+
+        $this->timings->doChunkUnload->startTiming();
+
+        $index = Level::chunkHash($x, $z);
+
+        $chunk = $this->getChunk($x, $z);
+
+        if ($chunk !== null and $chunk->getProvider() !== null) {
+            $this->server->getPluginManager()->callEvent($ev = new ChunkUnloadEvent($chunk));
+            if ($ev->isCancelled()) {
+                $this->timings->doChunkUnload->stopTiming();
+                return false;
+            }
+        }
+
+        try {
+            if ($chunk !== null) {
+                if ($trySave and $this->getAutoSave()) {
+                    $entities = 0;
+                    foreach ($chunk->getEntities() as $e) {
+                        if ($e instanceof Player) {
+                            continue;
+                        }
+                        ++$entities;
+                    }
+
+                    if ($chunk->hasChanged() or count($chunk->getTiles()) > 0 or $entities > 0) {
+                        $this->provider->setChunk($x, $z, $chunk);
+                        $this->provider->saveChunk($x, $z);
+                    }
+                }
+
+                foreach ($this->getChunkLoaders($x, $z) as $loader) {
+                    $loader->onChunkUnloaded($chunk);
+                }
+            }
+            $this->provider->unloadChunk($x, $z, $safe);
+        } catch (Throwable $e) {
+            $logger = $this->server->getLogger();
+            $logger->error($this->server->getLanguage()->translateString("pocketmine.level.chunkUnloadError", [$e->getMessage()]));
+            if ($logger instanceof MainLogger) {
+                $logger->logException($e);
+            }
+        }
+
+        unset($this->chunks[$index]);
+        unset($this->chunkTickList[$index]);
+        unset($this->chunkCache[$index]);
+
+        $this->timings->doChunkUnload->stopTiming();
+
+        return true;
+    }
+
+    /**
+     * @param int $x
+     * @param int $z
+     *
+     * @return bool
+     */
+    public function isChunkInUse($x, $z)
+    {
+        return isset($this->chunkLoaders[$index = Level::chunkHash($x, $z)]) and count($this->chunkLoaders[$index]) > 0;
+    }
+
+    /**
+     * @param int $x
+     * @param int $z
+     *
+     * @return bool
+     */
+    public function isChunkLoaded($x, $z)
+    {
+        return isset($this->chunks[Level::chunkHash($x, $z)]) or $this->provider->isChunkLoaded($x, $z);
+    }
+
+    /**
+     * Gets the list of all the entities in this level
+     *
+     * @return Entity[]
+     */
+    public function getEntities()
+    {
+        return $this->entities;
+    }
+
+    /**
+     * Returns a list of the Tile entities in this level
+     *
+     * @return Tile[]
+     */
+    public function getTiles()
+    {
+        return $this->tiles;
+    }
+
+    /**
+     * Gets the chunk loaders being used in a specific chunk
+     *
+     * @param int $chunkX
+     * @param int $chunkZ
+     *
+     * @return ChunkLoader[]
+     */
+    public function getChunkLoaders($chunkX, $chunkZ)
+    {
+        return isset($this->chunkLoaders[$index = Level::chunkHash($chunkX, $chunkZ)]) ? $this->chunkLoaders[$index] : [];
+    }
+
+    /**
+     * @return Server
+     */
+    public function getServer()
+    {
+        return $this->server;
+    }
+
+    public function unloadChunkRequest($x, $z, $safe = true)
+    {
+        if (($safe === true and $this->isChunkInUse($x, $z)) or $this->isSpawnChunk($x, $z)) {
+            return false;
+        }
+
+        $this->queueUnloadChunk($x, $z);
+
+        return true;
+    }
+
+    /**
+     * Returns true if the spawn is part of the spawn
+     *
+     * @param int $X
+     * @param int $Z
+     *
+     * @return bool
+     */
+    public function isSpawnChunk($X, $Z)
+    {
+        $spawnX = $this->provider->getSpawn()->getX() >> 4;
+        $spawnZ = $this->provider->getSpawn()->getZ() >> 4;
+
+        return abs($X - $spawnX) <= 1 and abs($Z - $spawnZ) <= 1;
+    }
+
+    /**
+     * Returns the raw spawnpoint
+     *
+     * @return Position
+     * @deprecated
+     */
+    public function getSpawn()
+    {
+        return $this->getSpawnLocation();
+    }
+
+    /**
+     * Returns a Position pointing to the spawn
+     *
+     * @return Position
+     */
+    public function getSpawnLocation()
+    {
+        return Position::fromObject($this->provider->getSpawn(), $this);
+    }
+
+    private function queueUnloadChunk($x, $z)
+    {
+        $this->unloadQueue[$index = Level::chunkHash($x, $z)] = microtime(true);
+        unset($this->chunkTickList[$index]);
+    }
+
+    /*
+	public function rayTraceBlocks(Vector3 $pos1, Vector3 $pos2, $flag = false, $flag1 = false, $flag2 = false){
+		if(!is_nan($pos1->x) and !is_nan($pos1->y) and !is_nan($pos1->z)){
+			if(!is_nan($pos2->x) and !is_nan($pos2->y) and !is_nan($pos2->z)){
+				$x1 = (int) $pos1->x;
+				$y1 = (int) $pos1->y;
+				$z1 = (int) $pos1->z;
+				$x2 = (int) $pos2->x;
+				$y2 = (int) $pos2->y;
+				$z2 = (int) $pos2->z;
+
+				$block = $this->getBlock(Vector3::createVector($x1, $y1, $z1));
+
+				if(!$flag1 or $block->getBoundingBox() !== null){
+					$ob = $block->calculateIntercept($pos1, $pos2);
+					if($ob !== null){
+						return $ob;
+					}
+				}
+
+				$movingObjectPosition = null;
+
+				$k = 200;
+
+				while($k-- >= 0){
+					if(is_nan($pos1->x) or is_nan($pos1->y) or is_nan($pos1->z)){
+						return null;
+					}
+
+					if($x1 === $x2 and $y1 === $y2 and $z1 === $z2){
+						return $flag2 ? $movingObjectPosition : null;
+					}
+
+					$flag3 = true;
+					$flag4 = true;
+					$flag5 = true;
+
+					$i = 999;
+					$j = 999;
+					$k = 999;
+
+					if($x1 > $x2){
+						$i = $x2 + 1;
+					}elseif($x1 < $x2){
+						$i = $x2;
+					}else{
+						$flag3 = false;
+					}
+
+					if($y1 > $y2){
+						$j = $y2 + 1;
+					}elseif($y1 < $y2){
+						$j = $y2;
+					}else{
+						$flag4 = false;
+					}
+
+					if($z1 > $z2){
+						$k = $z2 + 1;
+					}elseif($z1 < $z2){
+						$k = $z2;
+					}else{
+						$flag5 = false;
+					}
+
+					//TODO
+				}
+			}
+		}
+	}
+	*/
+
+    /**
+     * @param Entity $entity
+     *
+     * @throws LevelException
+     */
+    public function addEntity(Entity $entity)
+    {
+        if ($entity->getLevel() !== $this) {
+            throw new LevelException("Invalid Entity level");
+        }
+        if ($entity instanceof Player) {
+            $this->players[$entity->getId()] = $entity;
+        }
+        $this->entities[$entity->getId()] = $entity;
+    }
+
+    /**
+     * @param Tile $tile
+     *
+     * @throws LevelException
+     */
+    public function addTile(Tile $tile)
+    {
+        if ($tile->getLevel() !== $this) {
+            throw new LevelException("Invalid Tile level");
+        }
+        $this->tiles[$tile->getId()] = $tile;
+        $this->clearChunkCache($tile->getX() >> 4, $tile->getZ() >> 4);
+    }
+
+    public function clearChunkCache($chunkX, $chunkZ)
+    {
+        unset($this->chunkCache[Level::chunkHash($chunkX, $chunkZ)]);
+    }
+
+    public function unregisterGenerator()
+    {
+        $size = $this->server->getScheduler()->getAsyncTaskPoolSize();
+        for ($i = 0; $i < $size; ++$i) {
+            $this->server->getScheduler()->scheduleAsyncTaskToWorker(new GeneratorUnregisterTask($this, $this->generatorInstance), $i);
+        }
+    }
+
+    /**
+     * @param Vector3 $spawn default null
+     *
+     * @return bool|Position
+     */
+    public function getSafeSpawn($spawn = null)
+    {
+        if (!($spawn instanceof Vector3) or $spawn->y < 1) {
+            $spawn = $this->getSpawnLocation();
+        }
+        if ($spawn instanceof Vector3) {
+            $v = $spawn->floor();
+            $chunk = $this->getChunk($v->x >> 4, $v->z >> 4, false);
+            $x = $v->x & 0x0f;
+            $z = $v->z & 0x0f;
+            if ($chunk !== null) {
+                $y = (int)min(126, $v->y);
+                $wasAir = ($chunk->getBlockId($x, $y - 1, $z) === 0);
+                for (; $y > 0; --$y) {
+                    $b = $chunk->getFullBlock($x, $y, $z);
+                    $block = Block::get($b >> 4, $b & 0x0f);
+                    if ($this->isFullBlock($block)) {
+                        if ($wasAir) {
+                            $y++;
+                            break;
+                        }
+                    } else {
+                        $wasAir = true;
+                    }
+                }
+
+                for (; $y >= 0 and $y < 128; ++$y) {
+                    $b = $chunk->getFullBlock($x, $y + 1, $z);
+                    $block = Block::get($b >> 4, $b & 0x0f);
+                    if (!$this->isFullBlock($block)) {
+                        $b = $chunk->getFullBlock($x, $y, $z);
+                        $block = Block::get($b >> 4, $b & 0x0f);
+                        if (!$this->isFullBlock($block)) {
+                            return new Position($spawn->x, $y === (int)$spawn->y ? $spawn->y : $y, $spawn->z, $this);
+                        }
+                    } else {
+                        ++$y;
+                    }
+                }
+
+                $v->y = $y;
+            }
+
+            return new Position($spawn->x, $v->y, $spawn->z, $this);
+        }
+
+        return false;
+    }
+
+    /**
+     * @param $x
+     * @param $y
+     * @param $z
+     *
+     * @return int bitmap, (id << 4) | data
+     */
+    public function getFullBlock($x, $y, $z)
+    {
+        return $this->getChunk($x >> 4, $z >> 4, false)->getFullBlock($x & 0x0f, $y & 0x7f, $z & 0x0f);
+    }
+
+    /**
+     * @param Vector3 $pos
+     *
+     * @return bool
+     */
+    public function isFullBlock(Vector3 $pos)
+    {
+        if ($pos instanceof Block) {
+            if ($pos->isSolid()) {
+                return true;
+            }
+            $bb = $pos->getBoundingBox();
+        } else {
+            $bb = $this->getBlock($pos)->getBoundingBox();
+        }
+
+        return $bb !== null and $bb->getAverageEdgeLength() >= 1;
+    }
+
+    /**
+     * Gets the Block object on the Vector3 location
+     *
+     * @param Vector3 $pos
+     * @param bool $cached
+     *
+     * @return Block
+     */
+    public function getBlock(Vector3 $pos, $cached = true)
+    {
+        $pos = $pos->floor();
+        $index = Level::blockHash($pos->x, $pos->y, $pos->z);
+        if ($cached and isset($this->blockCache[$index])) {
+            return $this->blockCache[$index];
+        } elseif ($pos->y >= 0 and $pos->y < 128 and isset($this->chunks[$chunkIndex = Level::chunkHash($pos->x >> 4, $pos->z >> 4)])) {
+            $fullState = $this->chunks[$chunkIndex]->getFullBlock($pos->x & 0x0f, $pos->y & 0x7f, $pos->z & 0x0f);
+        } else {
+            $fullState = 0;
+        }
+
+        $block = clone $this->blockStates[$fullState & 0xfff];
+
+        $block->x = $pos->x;
+        $block->y = $pos->y;
+        $block->z = $pos->z;
+        $block->level = $this;
+
+        return $this->blockCache[$index] = $block;
+    }
+
+    /**
      * @deprecated Use Level->getChunkPlayers($chunkX, $chunkZ)
      */
     public function getUsingChunk($chunkX, $chunkZ)
@@ -678,28 +1269,6 @@ class Level implements ChunkManager, Metadatable
     public function getChunkPlayers($chunkX, $chunkZ)
     {
         return isset($this->playerLoaders[$index = Level::chunkHash($chunkX, $chunkZ)]) ? $this->playerLoaders[$index] : [];
-    }
-
-    /**
-     * Gets the chunk loaders being used in a specific chunk
-     *
-     * @param int $chunkX
-     * @param int $chunkZ
-     *
-     * @return ChunkLoader[]
-     */
-    public function getChunkLoaders($chunkX, $chunkZ)
-    {
-        return isset($this->chunkLoaders[$index = Level::chunkHash($chunkX, $chunkZ)]) ? $this->chunkLoaders[$index] : [];
-    }
-
-    public function addChunkPacket($chunkX, $chunkZ, DataPacket $packet)
-    {
-        if (!isset($this->chunkPackets[$index = Level::chunkHash($chunkX, $chunkZ)])) {
-            $this->chunkPackets[$index] = [$packet];
-        } else {
-            $this->chunkPackets[$index][] = $packet;
-        }
     }
 
     public function registerChunkLoader(ChunkLoader $loader, $chunkX, $chunkZ, $autoLoad = true)
@@ -748,39 +1317,6 @@ class Level implements ChunkManager, Metadatable
                 unset($this->loaders[$hash]);
             }
         }
-    }
-
-    /**
-     * WARNING: Do not use this, it's only for internal use.
-     * Changes to this function won't be recorded on the version.
-     */
-    public function checkTime()
-    {
-        if ($this->stopTime == true) {
-            return;
-        } else {
-            $this->time += 1;
-            //The below code should not be necessary now that AIs for monsters which burn have been fixed
-            //Now can allow time to continue to day 2, day 3, day 4, etc.
-            /*
-			if($this->time > self::TIME_FULL){
-				$this->time = 0;
-			}
-			*/
-        }
-    }
-
-    /**
-     * WARNING: Do not use this, it's only for internal use.
-     * Changes to this function won't be recorded on the version.
-     */
-    public function sendTime()
-    {
-        $pk = new SetTimePacket();
-        $pk->time = (int)$this->time;
-        $pk->started = $this->stopTime == false;
-
-        Server::broadcastPacket($this->players, $pk);
     }
 
     /**
@@ -903,114 +1439,74 @@ class Level implements ChunkManager, Metadatable
         $this->timings->doTick->stopTiming();
     }
 
-    public function checkSleep()
+    /**
+     * WARNING: Do not use this, it's only for internal use.
+     * Changes to this function won't be recorded on the version.
+     */
+    public function checkTime()
     {
-        if (count($this->players) === 0) {
+        if ($this->stopTime == true) {
             return;
+        } else {
+            $this->time += 1;
+            //The below code should not be necessary now that AIs for monsters which burn have been fixed
+            //Now can allow time to continue to day 2, day 3, day 4, etc.
+            /*
+			if($this->time > self::TIME_FULL){
+				$this->time = 0;
+			}
+			*/
         }
-
-        $resetTime = true;
-        foreach ($this->getPlayers() as $p) {
-            if (!$p->isSleeping()) {
-                $resetTime = false;
-                break;
-            }
-        }
-
-        if ($resetTime) {
-            $time = $this->getTime() % Level::TIME_FULL;
-
-            if ($time >= Level::TIME_NIGHT and $time < Level::TIME_SUNRISE) {
-                $this->setTime($this->getTime() + Level::TIME_FULL - $time);
-
-                foreach ($this->getPlayers() as $p) {
-                    $p->stopSleep();
-                }
-            }
-        }
-    }
-
-    public function sendBlockExtraData($x, $y, $z, $id, $data, array $targets = null)
-    {
-        $pk = new LevelEventPacket;
-        $pk->evid = LevelEventPacket::EVENT_SET_DATA;
-        $pk->x = $x + 0.5;
-        $pk->y = $y + 0.5;
-        $pk->z = $z + 0.5;
-        $pk->data = ($data << 8) | $id;
-
-        Server::broadcastPacket($targets === null ? $this->getChunkPlayers($x >> 4, $z >> 4) : $targets, $pk);
     }
 
     /**
-     * @param Player[] $target
-     * @param Block[] $blocks
-     * @param int $flags
-     * @param bool $optimizeRebuilds
+     * WARNING: Do not use this, it's only for internal use.
+     * Changes to this function won't be recorded on the version.
      */
-    public function sendBlocks(array $target, array $blocks, $flags = UpdateBlockPacket::FLAG_NONE, $optimizeRebuilds = false)
+    public function sendTime()
     {
-        $pk = new UpdateBlockPacket();
+        $pk = new SetTimePacket();
+        $pk->time = (int)$this->time;
+        $pk->started = $this->stopTime == false;
 
-        if ($optimizeRebuilds) {
-            $chunks = [];
-            foreach ($blocks as $b) {
-                if ($b === null) {
-                    continue;
+        Server::broadcastPacket($this->players, $pk);
+    }
+
+    public function unloadChunks($force = false)
+    {
+        if (count($this->unloadQueue) > 0) {
+            $maxUnload = 96;
+            $now = microtime(true);
+            foreach ($this->unloadQueue as $index => $time) {
+                Level::getXZ($index, $X, $Z);
+
+                if (!$force) {
+                    if ($maxUnload <= 0) {
+                        break;
+                    } elseif ($time > ($now - 30)) {
+                        continue;
+                    }
                 }
 
-                $first = false;
-                if (!isset($chunks[$index = Level::chunkHash($b->x >> 4, $b->z >> 4)])) {
-                    $chunks[$index] = true;
-                    $first = true;
-                }
-
-                if ($b instanceof Block) {
-                    $pk->records[] = [$b->x, $b->z, $b->y, $b->getId(), $b->getDamage(), $first ? $flags : UpdateBlockPacket::FLAG_NONE];
-                } else {
-                    $fullBlock = $this->getFullBlock($b->x, $b->y, $b->z);
-                    $pk->records[] = [$b->x, $b->z, $b->y, $fullBlock >> 4, $fullBlock & 0xf, $first ? $flags : UpdateBlockPacket::FLAG_NONE];
-                }
-            }
-        } else {
-            foreach ($blocks as $b) {
-                if ($b === null) {
-                    continue;
-                }
-                if ($b instanceof Block) {
-                    $pk->records[] = [$b->x, $b->z, $b->y, $b->getId(), $b->getDamage(), $flags];
-                } else {
-                    $fullBlock = $this->getFullBlock($b->x, $b->y, $b->z);
-                    $pk->records[] = [$b->x, $b->z, $b->y, $fullBlock >> 4, $fullBlock & 0xf, $flags];
+                //If the chunk can't be unloaded, it stays on the queue
+                if ($this->unloadChunk($X, $Z, true)) {
+                    unset($this->unloadQueue[$index]);
+                    --$maxUnload;
                 }
             }
         }
-
-
-        Server::broadcastPacket($target, $pk);
     }
 
-    public function clearCache($full = false)
+    public static function getXZ($hash, &$x, &$z)
     {
-        if ($full) {
-            $this->chunkCache = [];
-            $this->blockCache = [];
+        if (PHP_INT_SIZE === 8) {
+            $x = ($hash >> 32) << 32 >> 32;
+            $z = ($hash & 0xFFFFFFFF) << 32 >> 32;
         } else {
-            if (count($this->chunkCache) > 768) {
-                $this->chunkCache = [];
-            }
-
-            if (count($this->blockCache) > 2048) {
-                $this->blockCache = [];
-            }
-
+            $hash = explode(":", $hash);
+            $x = (int)$hash[0];
+            $z = (int)$hash[1];
         }
-
-    }
-
-    public function clearChunkCache($chunkX, $chunkZ)
-    {
-        unset($this->chunkCache[Level::chunkHash($chunkX, $chunkZ)]);
     }
 
     private function tickChunks()
@@ -1113,81 +1609,6 @@ class Level implements ChunkManager, Metadatable
         }
     }
 
-    public function __debugInfo()
-    {
-        return [];
-    }
-
-    /**
-     * @param bool $force
-     *
-     * @return bool
-     */
-    public function save($force = false)
-    {
-
-        if (!$this->getAutoSave() and !$force) {
-            return false;
-        }
-
-        $this->server->getPluginManager()->callEvent(new LevelSaveEvent($this));
-
-        $this->provider->setTime((int)$this->time);
-        $this->saveChunks();
-        if ($this->provider instanceof BaseLevelProvider) {
-            $this->provider->saveLevelData();
-        }
-
-        return true;
-    }
-
-    public function saveChunks()
-    {
-        foreach ($this->chunks as $chunk) {
-            if ($chunk->hasChanged()) {
-                $this->provider->setChunk($chunk->getX(), $chunk->getZ(), $chunk);
-                $this->provider->saveChunk($chunk->getX(), $chunk->getZ());
-                $chunk->setChanged(false);
-            }
-        }
-    }
-
-    /**
-     * @param Vector3 $pos
-     */
-    public function updateAround(Vector3 $pos)
-    {
-        $this->server->getPluginManager()->callEvent($ev = new BlockUpdateEvent($this->getBlock($this->temporalVector->setComponents($pos->x, $pos->y - 1, $pos->z))));
-        if (!$ev->isCancelled()) {
-            $ev->getBlock()->onUpdate(self::BLOCK_UPDATE_NORMAL);
-        }
-
-        $this->server->getPluginManager()->callEvent($ev = new BlockUpdateEvent($this->getBlock($this->temporalVector->setComponents($pos->x, $pos->y + 1, $pos->z))));
-        if (!$ev->isCancelled()) {
-            $ev->getBlock()->onUpdate(self::BLOCK_UPDATE_NORMAL);
-        }
-
-        $this->server->getPluginManager()->callEvent($ev = new BlockUpdateEvent($this->getBlock($this->temporalVector->setComponents($pos->x - 1, $pos->y, $pos->z))));
-        if (!$ev->isCancelled()) {
-            $ev->getBlock()->onUpdate(self::BLOCK_UPDATE_NORMAL);
-        }
-
-        $this->server->getPluginManager()->callEvent($ev = new BlockUpdateEvent($this->getBlock($this->temporalVector->setComponents($pos->x + 1, $pos->y, $pos->z))));
-        if (!$ev->isCancelled()) {
-            $ev->getBlock()->onUpdate(self::BLOCK_UPDATE_NORMAL);
-        }
-
-        $this->server->getPluginManager()->callEvent($ev = new BlockUpdateEvent($this->getBlock($this->temporalVector->setComponents($pos->x, $pos->y, $pos->z - 1))));
-        if (!$ev->isCancelled()) {
-            $ev->getBlock()->onUpdate(self::BLOCK_UPDATE_NORMAL);
-        }
-
-        $this->server->getPluginManager()->callEvent($ev = new BlockUpdateEvent($this->getBlock($this->temporalVector->setComponents($pos->x, $pos->y, $pos->z + 1))));
-        if (!$ev->isCancelled()) {
-            $ev->getBlock()->onUpdate(self::BLOCK_UPDATE_NORMAL);
-        }
-    }
-
     /**
      * @param Vector3 $pos
      * @param int $delay
@@ -1199,6 +1620,147 @@ class Level implements ChunkManager, Metadatable
         }
         $this->updateQueueIndex[$index] = $delay;
         $this->updateQueue->insert(new Vector3((int)$pos->x, (int)$pos->y, (int)$pos->z), (int)$delay + $this->server->getTick());
+    }
+
+    /**
+     * @param Player[] $target
+     * @param Block[] $blocks
+     * @param int $flags
+     * @param bool $optimizeRebuilds
+     */
+    public function sendBlocks(array $target, array $blocks, $flags = UpdateBlockPacket::FLAG_NONE, $optimizeRebuilds = false)
+    {
+        $pk = new UpdateBlockPacket();
+
+        if ($optimizeRebuilds) {
+            $chunks = [];
+            foreach ($blocks as $b) {
+                if ($b === null) {
+                    continue;
+                }
+
+                $first = false;
+                if (!isset($chunks[$index = Level::chunkHash($b->x >> 4, $b->z >> 4)])) {
+                    $chunks[$index] = true;
+                    $first = true;
+                }
+
+                if ($b instanceof Block) {
+                    $pk->records[] = [$b->x, $b->z, $b->y, $b->getId(), $b->getDamage(), $first ? $flags : UpdateBlockPacket::FLAG_NONE];
+                } else {
+                    $fullBlock = $this->getFullBlock($b->x, $b->y, $b->z);
+                    $pk->records[] = [$b->x, $b->z, $b->y, $fullBlock >> 4, $fullBlock & 0xf, $first ? $flags : UpdateBlockPacket::FLAG_NONE];
+                }
+            }
+        } else {
+            foreach ($blocks as $b) {
+                if ($b === null) {
+                    continue;
+                }
+                if ($b instanceof Block) {
+                    $pk->records[] = [$b->x, $b->z, $b->y, $b->getId(), $b->getDamage(), $flags];
+                } else {
+                    $fullBlock = $this->getFullBlock($b->x, $b->y, $b->z);
+                    $pk->records[] = [$b->x, $b->z, $b->y, $fullBlock >> 4, $fullBlock & 0xf, $flags];
+                }
+            }
+        }
+
+
+        Server::broadcastPacket($target, $pk);
+    }
+
+    private function processChunkRequest()
+    {
+        if (count($this->chunkSendQueue) > 0) {
+            $this->timings->syncChunkSendTimer->startTiming();
+
+            $x = null;
+            $z = null;
+            foreach ($this->chunkSendQueue as $index => $players) {
+                if (isset($this->chunkSendTasks[$index])) {
+                    continue;
+                }
+                Level::getXZ($index, $x, $z);
+                $this->chunkSendTasks[$index] = true;
+                if (isset($this->chunkCache[$index])) {
+                    $this->sendChunkFromCache($x, $z);
+                    continue;
+                }
+                $this->timings->syncChunkSendPrepareTimer->startTiming();
+                $task = $this->provider->requestChunkTask($x, $z);
+                if ($task !== null) {
+                    $this->server->getScheduler()->scheduleAsyncTask($task);
+                }
+                $this->timings->syncChunkSendPrepareTimer->stopTiming();
+            }
+
+            $this->timings->syncChunkSendTimer->stopTiming();
+        }
+    }
+
+    private function sendChunkFromCache($x, $z)
+    {
+        if (isset($this->chunkSendTasks[$index = Level::chunkHash($x, $z)])) {
+            foreach ($this->chunkSendQueue[$index] as $player) {
+                /** @var Player $player */
+                if ($player->isConnected() and isset($player->usedChunks[$index])) {
+                    $player->sendChunk($x, $z, $this->chunkCache[$index]);
+                }
+            }
+            unset($this->chunkSendQueue[$index]);
+            unset($this->chunkSendTasks[$index]);
+        }
+    }
+
+    public function checkSleep()
+    {
+        if (count($this->players) === 0) {
+            return;
+        }
+
+        $resetTime = true;
+        foreach ($this->getPlayers() as $p) {
+            if (!$p->isSleeping()) {
+                $resetTime = false;
+                break;
+            }
+        }
+
+        if ($resetTime) {
+            $time = $this->getTime() % Level::TIME_FULL;
+
+            if ($time >= Level::TIME_NIGHT and $time < Level::TIME_SUNRISE) {
+                $this->setTime($this->getTime() + Level::TIME_FULL - $time);
+
+                foreach ($this->getPlayers() as $p) {
+                    $p->stopSleep();
+                }
+            }
+        }
+    }
+
+    public function clearCache($full = false)
+    {
+        if ($full) {
+            $this->chunkCache = [];
+            $this->blockCache = [];
+        } else {
+            if (count($this->chunkCache) > 768) {
+                $this->chunkCache = [];
+            }
+
+            if (count($this->blockCache) > 2048) {
+                $this->blockCache = [];
+            }
+
+        }
+
+    }
+
+    public function __debugInfo()
+    {
+        return [];
     }
 
     /**
@@ -1247,28 +1809,9 @@ class Level implements ChunkManager, Metadatable
     }
 
     /**
-     * @param Vector3 $pos
-     *
-     * @return bool
-     */
-    public function isFullBlock(Vector3 $pos)
-    {
-        if ($pos instanceof Block) {
-            if ($pos->isSolid()) {
-                return true;
-            }
-            $bb = $pos->getBoundingBox();
-        } else {
-            $bb = $this->getBlock($pos)->getBoundingBox();
-        }
-
-        return $bb !== null and $bb->getAverageEdgeLength() >= 1;
-    }
-
-    /**
      * @param Entity $entity
      * @param AxisAlignedBB $bb
-     * @param boolean $entities
+     * @param bool $entities
      *
      * @return AxisAlignedBB[]
      */
@@ -1303,77 +1846,56 @@ class Level implements ChunkManager, Metadatable
         return $collides;
     }
 
-    /*
-	public function rayTraceBlocks(Vector3 $pos1, Vector3 $pos2, $flag = false, $flag1 = false, $flag2 = false){
-		if(!is_nan($pos1->x) and !is_nan($pos1->y) and !is_nan($pos1->z)){
-			if(!is_nan($pos2->x) and !is_nan($pos2->y) and !is_nan($pos2->z)){
-				$x1 = (int) $pos1->x;
-				$y1 = (int) $pos1->y;
-				$z1 = (int) $pos1->z;
-				$x2 = (int) $pos2->x;
-				$y2 = (int) $pos2->y;
-				$z2 = (int) $pos2->z;
+    /**
+     * Returns the entities colliding the current one inside the AxisAlignedBB
+     *
+     * @param AxisAlignedBB $bb
+     * @param Entity $entity
+     *
+     * @return Entity[]
+     */
+    public function getCollidingEntities(AxisAlignedBB $bb, Entity $entity = null)
+    {
+        $nearby = [];
 
-				$block = $this->getBlock(Vector3::createVector($x1, $y1, $z1));
+        if ($entity === null or $entity->canCollide) {
+            $minX = Math::floorFloat(($bb->minX - 2) / 16);
+            $maxX = Math::ceilFloat(($bb->maxX + 2) / 16);
+            $minZ = Math::floorFloat(($bb->minZ - 2) / 16);
+            $maxZ = Math::ceilFloat(($bb->maxZ + 2) / 16);
 
-				if(!$flag1 or $block->getBoundingBox() !== null){
-					$ob = $block->calculateIntercept($pos1, $pos2);
-					if($ob !== null){
-						return $ob;
-					}
-				}
+            for ($x = $minX; $x <= $maxX; ++$x) {
+                for ($z = $minZ; $z <= $maxZ; ++$z) {
+                    foreach ($this->getChunkEntities($x, $z) as $ent) {
+                        if ($entity == null) {
+                            if ($ent->boundingBox->intersectsWith($bb)) {
+                                $nearby[] = $ent;
+                            }
+                        } elseif ($entity instanceof Entity and $ent !== $entity and $entity->canCollideWith($ent)) {
+                            if ($ent->boundingBox->intersectsWith($bb)) {
+                                $nearby[] = $ent;
+                            }
+                        }
+                    }
+                }
+            }
+        }
 
-				$movingObjectPosition = null;
+        return $nearby;
+    }
 
-				$k = 200;
-
-				while($k-- >= 0){
-					if(is_nan($pos1->x) or is_nan($pos1->y) or is_nan($pos1->z)){
-						return null;
-					}
-
-					if($x1 === $x2 and $y1 === $y2 and $z1 === $z2){
-						return $flag2 ? $movingObjectPosition : null;
-					}
-
-					$flag3 = true;
-					$flag4 = true;
-					$flag5 = true;
-
-					$i = 999;
-					$j = 999;
-					$k = 999;
-
-					if($x1 > $x2){
-						$i = $x2 + 1;
-					}elseif($x1 < $x2){
-						$i = $x2;
-					}else{
-						$flag3 = false;
-					}
-
-					if($y1 > $y2){
-						$j = $y2 + 1;
-					}elseif($y1 < $y2){
-						$j = $y2;
-					}else{
-						$flag4 = false;
-					}
-
-					if($z1 > $z2){
-						$k = $z2 + 1;
-					}elseif($z1 < $z2){
-						$k = $z2;
-					}else{
-						$flag5 = false;
-					}
-
-					//TODO
-				}
-			}
-		}
-	}
-	*/
+    /**
+     * Returns a list of the entities on a given chunk
+     *
+     * @param int $X
+     * @param int $Z
+     *
+     * @return Entity[]
+     */
+    public function getChunkEntities($X, $Z)
+    {
+        return ($chunk = $this->getChunk($X, $Z)) !== null ? $chunk->getEntities() : [];
+    }
 
     public function getFullLight(Vector3 $pos)
     {
@@ -1391,257 +1913,6 @@ class Level implements ChunkManager, Metadatable
     }
 
     /**
-     * @param $x
-     * @param $y
-     * @param $z
-     *
-     * @return int bitmap, (id << 4) | data
-     */
-    public function getFullBlock($x, $y, $z)
-    {
-        return $this->getChunk($x >> 4, $z >> 4, false)->getFullBlock($x & 0x0f, $y & 0x7f, $z & 0x0f);
-    }
-
-    /**
-     * Gets the Block object on the Vector3 location
-     *
-     * @param Vector3 $pos
-     * @param boolean $cached
-     *
-     * @return Block
-     */
-    public function getBlock(Vector3 $pos, $cached = true)
-    {
-        $pos = $pos->floor();
-        $index = Level::blockHash($pos->x, $pos->y, $pos->z);
-        if ($cached and isset($this->blockCache[$index])) {
-            return $this->blockCache[$index];
-        } elseif ($pos->y >= 0 and $pos->y < 128 and isset($this->chunks[$chunkIndex = Level::chunkHash($pos->x >> 4, $pos->z >> 4)])) {
-            $fullState = $this->chunks[$chunkIndex]->getFullBlock($pos->x & 0x0f, $pos->y & 0x7f, $pos->z & 0x0f);
-        } else {
-            $fullState = 0;
-        }
-
-        $block = clone $this->blockStates[$fullState & 0xfff];
-
-        $block->x = $pos->x;
-        $block->y = $pos->y;
-        $block->z = $pos->z;
-        $block->level = $this;
-
-        return $this->blockCache[$index] = $block;
-    }
-
-    public function updateAllLight(Vector3 $pos)
-    {
-        $this->updateBlockSkyLight($pos->x, $pos->y, $pos->z);
-        $this->updateBlockLight($pos->x, $pos->y, $pos->z);
-    }
-
-    public function updateBlockSkyLight($x, $y, $z)
-    {
-        //TODO
-    }
-
-    public function updateBlockLight($x, $y, $z)
-    {
-        $lightPropagationQueue = new \SplQueue();
-        $lightRemovalQueue = new \SplQueue();
-        $visited = [];
-        $removalVisited = [];
-
-        $oldLevel = $this->getBlockLightAt($x, $y, $z);
-        $newLevel = (int)Block::$light[$this->getBlockIdAt($x, $y, $z)];
-
-        if ($oldLevel !== $newLevel) {
-            $this->setBlockLightAt($x, $y, $z, $newLevel);
-
-            if ($newLevel < $oldLevel) {
-                $removalVisited[Level::blockHash($x, $y, $z)] = true;
-                $lightRemovalQueue->enqueue([new Vector3($x, $y, $z), $oldLevel]);
-            } else {
-                $visited[Level::blockHash($x, $y, $z)] = true;
-                $lightPropagationQueue->enqueue(new Vector3($x, $y, $z));
-            }
-        }
-
-        while (!$lightRemovalQueue->isEmpty()) {
-            /** @var Vector3 $node */
-            $val = $lightRemovalQueue->dequeue();
-            $node = $val[0];
-            $lightLevel = $val[1];
-
-            $this->computeRemoveBlockLight($node->x - 1, $node->y, $node->z, $lightLevel, $lightRemovalQueue, $lightPropagationQueue, $removalVisited, $visited);
-            $this->computeRemoveBlockLight($node->x + 1, $node->y, $node->z, $lightLevel, $lightRemovalQueue, $lightPropagationQueue, $removalVisited, $visited);
-            $this->computeRemoveBlockLight($node->x, $node->y - 1, $node->z, $lightLevel, $lightRemovalQueue, $lightPropagationQueue, $removalVisited, $visited);
-            $this->computeRemoveBlockLight($node->x, $node->y + 1, $node->z, $lightLevel, $lightRemovalQueue, $lightPropagationQueue, $removalVisited, $visited);
-            $this->computeRemoveBlockLight($node->x, $node->y, $node->z - 1, $lightLevel, $lightRemovalQueue, $lightPropagationQueue, $removalVisited, $visited);
-            $this->computeRemoveBlockLight($node->x, $node->y, $node->z + 1, $lightLevel, $lightRemovalQueue, $lightPropagationQueue, $removalVisited, $visited);
-        }
-
-        while (!$lightPropagationQueue->isEmpty()) {
-            /** @var Vector3 $node */
-            $node = $lightPropagationQueue->dequeue();
-
-            $lightLevel = $this->getBlockLightAt($node->x, $node->y, $node->z) - (int)Block::$lightFilter[$this->getBlockIdAt($node->x, $node->y, $node->z)];
-
-            if ($lightLevel >= 1) {
-                $this->computeSpreadBlockLight($node->x - 1, $node->y, $node->z, $lightLevel, $lightPropagationQueue, $visited);
-                $this->computeSpreadBlockLight($node->x + 1, $node->y, $node->z, $lightLevel, $lightPropagationQueue, $visited);
-                $this->computeSpreadBlockLight($node->x, $node->y - 1, $node->z, $lightLevel, $lightPropagationQueue, $visited);
-                $this->computeSpreadBlockLight($node->x, $node->y + 1, $node->z, $lightLevel, $lightPropagationQueue, $visited);
-                $this->computeSpreadBlockLight($node->x, $node->y, $node->z - 1, $lightLevel, $lightPropagationQueue, $visited);
-                $this->computeSpreadBlockLight($node->x, $node->y, $node->z + 1, $lightLevel, $lightPropagationQueue, $visited);
-            }
-        }
-    }
-
-    private function computeRemoveBlockLight($x, $y, $z, $currentLight, \SplQueue $queue, \SplQueue $spreadQueue, array &$visited, array &$spreadVisited)
-    {
-        $current = $this->getBlockLightAt($x, $y, $z);
-
-        if ($current !== 0 and $current < $currentLight) {
-            $this->setBlockLightAt($x, $y, $z, 0);
-
-            if (!isset($visited[$index = Level::blockHash($x, $y, $z)])) {
-                $visited[$index] = true;
-                if ($current > 1) {
-                    $queue->enqueue([new Vector3($x, $y, $z), $current]);
-                }
-            }
-        } elseif ($current >= $currentLight) {
-            if (!isset($spreadVisited[$index = Level::blockHash($x, $y, $z)])) {
-                $spreadVisited[$index] = true;
-                $spreadQueue->enqueue(new Vector3($x, $y, $z));
-            }
-        }
-    }
-
-    private function computeSpreadBlockLight($x, $y, $z, $currentLight, \SplQueue $queue, array &$visited)
-    {
-        $current = $this->getBlockLightAt($x, $y, $z);
-
-        if ($current < $currentLight) {
-            $this->setBlockLightAt($x, $y, $z, $currentLight);
-
-            if (!isset($visited[$index = Level::blockHash($x, $y, $z)])) {
-                $visited[$index] = true;
-                if ($currentLight > 1) {
-                    $queue->enqueue(new Vector3($x, $y, $z));
-                }
-            }
-        }
-    }
-
-    /**
-     * Sets on Vector3 the data from a Block object,
-     * does block updates and puts the changes to the send queue.
-     *
-     * If $direct is true, it'll send changes directly to players. if false, it'll be queued
-     * and the best way to send queued changes will be done in the next tick.
-     * This way big changes can be sent on a single chunk update packet instead of thousands of packets.
-     *
-     * If $update is true, it'll get the neighbour blocks (6 sides) and update them.
-     * If you are doing big changes, you might want to set this to false, then update manually.
-     *
-     * @param Vector3 $pos
-     * @param Block $block
-     * @param bool $direct
-     * @param bool $update
-     *
-     * @return bool Whether the block has been updated or not
-     */
-    public function setBlock(Vector3 $pos, Block $block, $direct = false, $update = true)
-    {
-        $pos = $pos->floor();
-        if ($pos->y < 0 or $pos->y >= 128) {
-            return false;
-        }
-
-        if ($this->getChunk($pos->x >> 4, $pos->z >> 4, true)->setBlock($pos->x & 0x0f, $pos->y & 0x7f, $pos->z & 0x0f, $block->getId(), $block->getDamage())) {
-            if (!($pos instanceof Position)) {
-                $pos = $this->temporalPosition->setComponents($pos->x, $pos->y, $pos->z);
-            }
-
-            $block->position($pos);
-            unset($this->blockCache[Level::blockHash($pos->x, $pos->y, $pos->z)]);
-
-            $index = Level::chunkHash($pos->x >> 4, $pos->z >> 4);
-
-            if ($direct === true) {
-                $this->sendBlocks($this->getChunkPlayers($pos->x >> 4, $pos->z >> 4), [$block], UpdateBlockPacket::FLAG_ALL_PRIORITY);
-                unset($this->chunkCache[$index]);
-            } else {
-                if (!isset($this->changedBlocks[$index])) {
-                    $this->changedBlocks[$index] = [];
-                }
-
-                $this->changedBlocks[$index][Level::blockHash($block->x, $block->y, $block->z)] = clone $block;
-            }
-
-            foreach ($this->getChunkLoaders($pos->x >> 4, $pos->z >> 4) as $loader) {
-                $loader->onBlockChanged($block);
-            }
-
-            if ($update === true) {
-                $this->updateAllLight($block);
-
-                $this->server->getPluginManager()->callEvent($ev = new BlockUpdateEvent($block));
-                if (!$ev->isCancelled()) {
-                    foreach ($this->getNearbyEntities(new AxisAlignedBB($block->x - 1, $block->y - 1, $block->z - 1, $block->x + 1, $block->y + 1, $block->z + 1)) as $entity) {
-                        $entity->scheduleUpdate();
-                    }
-                    $ev->getBlock()->onUpdate(self::BLOCK_UPDATE_NORMAL);
-                }
-
-                $this->updateAround($pos);
-            }
-
-            return true;
-        }
-
-        return false;
-    }
-
-    /**
-     * @param Vector3 $source
-     * @param Item $item
-     * @param Vector3 $motion
-     * @param int $delay
-     */
-    public function dropItem(Vector3 $source, Item $item, Vector3 $motion = null, $delay = 10)
-    {
-        $motion = $motion === null ? new Vector3(lcg_value() * 0.2 - 0.1, 0.2, lcg_value() * 0.2 - 0.1) : $motion;
-        $itemTag = NBT::putItemHelper($item);
-        $itemTag->setName("Item");
-
-        if ($item->getId() > 0 and $item->getCount() > 0) {
-            $itemEntity = Entity::createEntity("Item", $this->getChunk($source->getX() >> 4, $source->getZ() >> 4, true), new CompoundTag("", [
-                "Pos" => new ListTag("Pos", [
-                    new DoubleTag("", $source->getX()),
-                    new DoubleTag("", $source->getY()),
-                    new DoubleTag("", $source->getZ())
-                ]),
-
-                "Motion" => new ListTag("Motion", [
-                    new DoubleTag("", $motion->x),
-                    new DoubleTag("", $motion->y),
-                    new DoubleTag("", $motion->z)
-                ]),
-                "Rotation" => new ListTag("Rotation", [
-                    new FloatTag("", lcg_value() * 360),
-                    new FloatTag("", 0)
-                ]),
-                "Health" => new ShortTag("Health", 5),
-                "Item" => $itemTag,
-                "PickupDelay" => new ShortTag("PickupDelay", $delay)
-            ]));
-
-            $itemEntity->spawnToAll();
-        }
-    }
-
-    /**
      * Tries to break a block using a item, including Player time checks if available
      * It'll try to lower the durability if Item is a tool, and set it to Air if broken.
      *
@@ -1650,7 +1921,7 @@ class Level implements ChunkManager, Metadatable
      * @param Player $player
      * @param bool $createParticles
      *
-     * @return boolean
+     * @return bool
      */
     public function useBreakOn(Vector3 $vector, Item &$item = null, Player $player = null, $createParticles = false)
     {
@@ -1809,6 +2080,403 @@ class Level implements ChunkManager, Metadatable
     }
 
     /**
+     * Add an experience orb
+     *
+     * @param Vector3 $pos
+     * @param int $exp
+     * @return bool|XPOrb
+     */
+    public function spawnXPOrb(Vector3 $pos, int $exp = 1)
+    {
+        if ($exp > 0) {
+            $nbt = new CompoundTag("", [
+                "Pos" => new ListTag("Pos", [
+                    new DoubleTag("", $pos->getX()),
+                    new DoubleTag("", $pos->getY() + 0.5),
+                    new DoubleTag("", $pos->getZ())
+                ]),
+                "Motion" => new ListTag("Motion", [
+                    new DoubleTag("", 0),
+                    new DoubleTag("", 0),
+                    new DoubleTag("", 0)
+                ]),
+                "Rotation" => new ListTag("Rotation", [
+                    new FloatTag("", 0),
+                    new FloatTag("", 0)
+                ]),
+                "Experience" => new LongTag("Experience", $exp),
+            ]);
+
+            $chunk = $this->getChunk($pos->x >> 4, $pos->z >> 4, false);
+
+            $expOrb = new XPOrb($chunk, $nbt);
+            $expOrb->spawnToAll();
+
+            return $expOrb;
+        }
+        return false;
+    }
+
+    /**
+     * Sets on Vector3 the data from a Block object,
+     * does block updates and puts the changes to the send queue.
+     *
+     * If $direct is true, it'll send changes directly to players. if false, it'll be queued
+     * and the best way to send queued changes will be done in the next tick.
+     * This way big changes can be sent on a single chunk update packet instead of thousands of packets.
+     *
+     * If $update is true, it'll get the neighbour blocks (6 sides) and update them.
+     * If you are doing big changes, you might want to set this to false, then update manually.
+     *
+     * @param Vector3 $pos
+     * @param Block $block
+     * @param bool $direct
+     * @param bool $update
+     *
+     * @return bool Whether the block has been updated or not
+     */
+    public function setBlock(Vector3 $pos, Block $block, $direct = false, $update = true)
+    {
+        $pos = $pos->floor();
+        if ($pos->y < 0 or $pos->y >= 128) {
+            return false;
+        }
+
+        if ($this->getChunk($pos->x >> 4, $pos->z >> 4, true)->setBlock($pos->x & 0x0f, $pos->y & 0x7f, $pos->z & 0x0f, $block->getId(), $block->getDamage())) {
+            if (!($pos instanceof Position)) {
+                $pos = $this->temporalPosition->setComponents($pos->x, $pos->y, $pos->z);
+            }
+
+            $block->position($pos);
+            unset($this->blockCache[Level::blockHash($pos->x, $pos->y, $pos->z)]);
+
+            $index = Level::chunkHash($pos->x >> 4, $pos->z >> 4);
+
+            if ($direct === true) {
+                $this->sendBlocks($this->getChunkPlayers($pos->x >> 4, $pos->z >> 4), [$block], UpdateBlockPacket::FLAG_ALL_PRIORITY);
+                unset($this->chunkCache[$index]);
+            } else {
+                if (!isset($this->changedBlocks[$index])) {
+                    $this->changedBlocks[$index] = [];
+                }
+
+                $this->changedBlocks[$index][Level::blockHash($block->x, $block->y, $block->z)] = clone $block;
+            }
+
+            foreach ($this->getChunkLoaders($pos->x >> 4, $pos->z >> 4) as $loader) {
+                $loader->onBlockChanged($block);
+            }
+
+            if ($update === true) {
+                $this->updateAllLight($block);
+
+                $this->server->getPluginManager()->callEvent($ev = new BlockUpdateEvent($block));
+                if (!$ev->isCancelled()) {
+                    foreach ($this->getNearbyEntities(new AxisAlignedBB($block->x - 1, $block->y - 1, $block->z - 1, $block->x + 1, $block->y + 1, $block->z + 1)) as $entity) {
+                        $entity->scheduleUpdate();
+                    }
+                    $ev->getBlock()->onUpdate(self::BLOCK_UPDATE_NORMAL);
+                }
+
+                $this->updateAround($pos);
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+    public function updateAllLight(Vector3 $pos)
+    {
+        $this->updateBlockSkyLight($pos->x, $pos->y, $pos->z);
+        $this->updateBlockLight($pos->x, $pos->y, $pos->z);
+    }
+
+    public function updateBlockSkyLight($x, $y, $z)
+    {
+        //TODO
+    }
+
+    public function updateBlockLight($x, $y, $z)
+    {
+        $lightPropagationQueue = new SplQueue();
+        $lightRemovalQueue = new SplQueue();
+        $visited = [];
+        $removalVisited = [];
+
+        $oldLevel = $this->getBlockLightAt($x, $y, $z);
+        $newLevel = (int)Block::$light[$this->getBlockIdAt($x, $y, $z)];
+
+        if ($oldLevel !== $newLevel) {
+            $this->setBlockLightAt($x, $y, $z, $newLevel);
+
+            if ($newLevel < $oldLevel) {
+                $removalVisited[Level::blockHash($x, $y, $z)] = true;
+                $lightRemovalQueue->enqueue([new Vector3($x, $y, $z), $oldLevel]);
+            } else {
+                $visited[Level::blockHash($x, $y, $z)] = true;
+                $lightPropagationQueue->enqueue(new Vector3($x, $y, $z));
+            }
+        }
+
+        while (!$lightRemovalQueue->isEmpty()) {
+            /** @var Vector3 $node */
+            $val = $lightRemovalQueue->dequeue();
+            $node = $val[0];
+            $lightLevel = $val[1];
+
+            $this->computeRemoveBlockLight($node->x - 1, $node->y, $node->z, $lightLevel, $lightRemovalQueue, $lightPropagationQueue, $removalVisited, $visited);
+            $this->computeRemoveBlockLight($node->x + 1, $node->y, $node->z, $lightLevel, $lightRemovalQueue, $lightPropagationQueue, $removalVisited, $visited);
+            $this->computeRemoveBlockLight($node->x, $node->y - 1, $node->z, $lightLevel, $lightRemovalQueue, $lightPropagationQueue, $removalVisited, $visited);
+            $this->computeRemoveBlockLight($node->x, $node->y + 1, $node->z, $lightLevel, $lightRemovalQueue, $lightPropagationQueue, $removalVisited, $visited);
+            $this->computeRemoveBlockLight($node->x, $node->y, $node->z - 1, $lightLevel, $lightRemovalQueue, $lightPropagationQueue, $removalVisited, $visited);
+            $this->computeRemoveBlockLight($node->x, $node->y, $node->z + 1, $lightLevel, $lightRemovalQueue, $lightPropagationQueue, $removalVisited, $visited);
+        }
+
+        while (!$lightPropagationQueue->isEmpty()) {
+            /** @var Vector3 $node */
+            $node = $lightPropagationQueue->dequeue();
+
+            $lightLevel = $this->getBlockLightAt($node->x, $node->y, $node->z) - (int)Block::$lightFilter[$this->getBlockIdAt($node->x, $node->y, $node->z)];
+
+            if ($lightLevel >= 1) {
+                $this->computeSpreadBlockLight($node->x - 1, $node->y, $node->z, $lightLevel, $lightPropagationQueue, $visited);
+                $this->computeSpreadBlockLight($node->x + 1, $node->y, $node->z, $lightLevel, $lightPropagationQueue, $visited);
+                $this->computeSpreadBlockLight($node->x, $node->y - 1, $node->z, $lightLevel, $lightPropagationQueue, $visited);
+                $this->computeSpreadBlockLight($node->x, $node->y + 1, $node->z, $lightLevel, $lightPropagationQueue, $visited);
+                $this->computeSpreadBlockLight($node->x, $node->y, $node->z - 1, $lightLevel, $lightPropagationQueue, $visited);
+                $this->computeSpreadBlockLight($node->x, $node->y, $node->z + 1, $lightLevel, $lightPropagationQueue, $visited);
+            }
+        }
+    }
+
+    /**
+     * Gets the raw block light level
+     *
+     * @param int $x
+     * @param int $y
+     * @param int $z
+     *
+     * @return int 0-15
+     */
+    public function getBlockLightAt($x, $y, $z)
+    {
+        return $this->getChunk($x >> 4, $z >> 4, true)->getBlockLight($x & 0x0f, $y & 0x7f, $z & 0x0f);
+    }
+
+    /**
+     * Gets the raw block id.
+     *
+     * @param int $x
+     * @param int $y
+     * @param int $z
+     *
+     * @return int 0-255
+     */
+    public function getBlockIdAt(int $x, int $y, int $z): int
+    {
+        return $this->getChunk($x >> 4, $z >> 4, true)->getBlockId($x & 0x0f, $y & 0x7f, $z & 0x0f);
+    }
+
+    /**
+     * Sets the raw block light level.
+     *
+     * @param int $x
+     * @param int $y
+     * @param int $z
+     * @param int $level 0-15
+     */
+    public function setBlockLightAt($x, $y, $z, $level)
+    {
+        $this->getChunk($x >> 4, $z >> 4, true)->setBlockLight($x & 0x0f, $y & 0x7f, $z & 0x0f, $level & 0x0f);
+    }
+
+    private function computeRemoveBlockLight($x, $y, $z, $currentLight, SplQueue $queue, SplQueue $spreadQueue, array &$visited, array &$spreadVisited)
+    {
+        $current = $this->getBlockLightAt($x, $y, $z);
+
+        if ($current !== 0 and $current < $currentLight) {
+            $this->setBlockLightAt($x, $y, $z, 0);
+
+            if (!isset($visited[$index = Level::blockHash($x, $y, $z)])) {
+                $visited[$index] = true;
+                if ($current > 1) {
+                    $queue->enqueue([new Vector3($x, $y, $z), $current]);
+                }
+            }
+        } elseif ($current >= $currentLight) {
+            if (!isset($spreadVisited[$index = Level::blockHash($x, $y, $z)])) {
+                $spreadVisited[$index] = true;
+                $spreadQueue->enqueue(new Vector3($x, $y, $z));
+            }
+        }
+    }
+
+    private function computeSpreadBlockLight($x, $y, $z, $currentLight, SplQueue $queue, array &$visited)
+    {
+        $current = $this->getBlockLightAt($x, $y, $z);
+
+        if ($current < $currentLight) {
+            $this->setBlockLightAt($x, $y, $z, $currentLight);
+
+            if (!isset($visited[$index = Level::blockHash($x, $y, $z)])) {
+                $visited[$index] = true;
+                if ($currentLight > 1) {
+                    $queue->enqueue(new Vector3($x, $y, $z));
+                }
+            }
+        }
+    }
+
+    /**
+     * Returns the entities near the current one inside the AxisAlignedBB
+     *
+     * @param AxisAlignedBB $bb
+     * @param Entity $entity
+     *
+     * @return Entity[]
+     */
+    public function getNearbyEntities(AxisAlignedBB $bb, Entity $entity = null)
+    {
+        $nearby = [];
+
+        $minX = Math::floorFloat(($bb->minX - 2) / 16);
+        $maxX = Math::ceilFloat(($bb->maxX + 2) / 16);
+        $minZ = Math::floorFloat(($bb->minZ - 2) / 16);
+        $maxZ = Math::ceilFloat(($bb->maxZ + 2) / 16);
+
+        for ($x = $minX; $x <= $maxX; ++$x) {
+            for ($z = $minZ; $z <= $maxZ; ++$z) {
+                foreach ($this->getChunkEntities($x, $z) as $ent) {
+                    if ($ent !== $entity and $ent->boundingBox->intersectsWith($bb)) {
+                        $nearby[] = $ent;
+                    }
+                }
+            }
+        }
+
+        return $nearby;
+    }
+
+    /**
+     * @param Vector3 $pos
+     */
+    public function updateAround(Vector3 $pos)
+    {
+        $this->server->getPluginManager()->callEvent($ev = new BlockUpdateEvent($this->getBlock($this->temporalVector->setComponents($pos->x, $pos->y - 1, $pos->z))));
+        if (!$ev->isCancelled()) {
+            $ev->getBlock()->onUpdate(self::BLOCK_UPDATE_NORMAL);
+        }
+
+        $this->server->getPluginManager()->callEvent($ev = new BlockUpdateEvent($this->getBlock($this->temporalVector->setComponents($pos->x, $pos->y + 1, $pos->z))));
+        if (!$ev->isCancelled()) {
+            $ev->getBlock()->onUpdate(self::BLOCK_UPDATE_NORMAL);
+        }
+
+        $this->server->getPluginManager()->callEvent($ev = new BlockUpdateEvent($this->getBlock($this->temporalVector->setComponents($pos->x - 1, $pos->y, $pos->z))));
+        if (!$ev->isCancelled()) {
+            $ev->getBlock()->onUpdate(self::BLOCK_UPDATE_NORMAL);
+        }
+
+        $this->server->getPluginManager()->callEvent($ev = new BlockUpdateEvent($this->getBlock($this->temporalVector->setComponents($pos->x + 1, $pos->y, $pos->z))));
+        if (!$ev->isCancelled()) {
+            $ev->getBlock()->onUpdate(self::BLOCK_UPDATE_NORMAL);
+        }
+
+        $this->server->getPluginManager()->callEvent($ev = new BlockUpdateEvent($this->getBlock($this->temporalVector->setComponents($pos->x, $pos->y, $pos->z - 1))));
+        if (!$ev->isCancelled()) {
+            $ev->getBlock()->onUpdate(self::BLOCK_UPDATE_NORMAL);
+        }
+
+        $this->server->getPluginManager()->callEvent($ev = new BlockUpdateEvent($this->getBlock($this->temporalVector->setComponents($pos->x, $pos->y, $pos->z + 1))));
+        if (!$ev->isCancelled()) {
+            $ev->getBlock()->onUpdate(self::BLOCK_UPDATE_NORMAL);
+        }
+    }
+
+    public function addParticle(Particle $particle, array $players = null)
+    {
+        $pk = $particle->encode();
+
+        if ($players === null) {
+            if ($pk !== null) {
+                if (!is_array($pk)) {
+                    $this->addChunkPacket($particle->x >> 4, $particle->z >> 4, $pk);
+                } else {
+                    foreach ($pk as $e) {
+                        $this->addChunkPacket($particle->x >> 4, $particle->z >> 4, $e);
+                    }
+                }
+            }
+        } else {
+            if ($pk !== null) {
+                if (!is_array($pk)) {
+                    Server::broadcastPacket($players, $pk);
+                } else {
+                    $this->server->batchPackets($players, $pk, false);
+                }
+            }
+        }
+    }
+
+    /**
+     * Returns the Tile in a position, or null if not found
+     *
+     * @param Vector3 $pos
+     *
+     * @return Tile
+     */
+    public function getTile(Vector3 $pos)
+    {
+        $chunk = $this->getChunk($pos->x >> 4, $pos->z >> 4, false);
+
+        if ($chunk !== null) {
+            return $chunk->getTile($pos->x & 0x0f, $pos->y & 0xff, $pos->z & 0x0f);
+        }
+
+        return null;
+    }
+
+    /**
+     * @param Vector3 $source
+     * @param Item $item
+     * @param Vector3 $motion
+     * @param int $delay
+     */
+    public function dropItem(Vector3 $source, Item $item, Vector3 $motion = null, $delay = 10)
+    {
+        $motion = $motion === null ? new Vector3(lcg_value() * 0.2 - 0.1, 0.2, lcg_value() * 0.2 - 0.1) : $motion;
+        $itemTag = NBT::putItemHelper($item);
+        $itemTag->setName("Item");
+
+        if ($item->getId() > 0 and $item->getCount() > 0) {
+            $itemEntity = Entity::createEntity("Item", $this->getChunk($source->getX() >> 4, $source->getZ() >> 4, true), new CompoundTag("", [
+                "Pos" => new ListTag("Pos", [
+                    new DoubleTag("", $source->getX()),
+                    new DoubleTag("", $source->getY()),
+                    new DoubleTag("", $source->getZ())
+                ]),
+
+                "Motion" => new ListTag("Motion", [
+                    new DoubleTag("", $motion->x),
+                    new DoubleTag("", $motion->y),
+                    new DoubleTag("", $motion->z)
+                ]),
+                "Rotation" => new ListTag("Rotation", [
+                    new FloatTag("", lcg_value() * 360),
+                    new FloatTag("", 0)
+                ]),
+                "Health" => new ShortTag("Health", 5),
+                "Item" => $itemTag,
+                "PickupDelay" => new ShortTag("PickupDelay", $delay)
+            ]));
+
+            $itemEntity->spawnToAll();
+        }
+    }
+
+    /**
      * Uses a item on a position and face, placing it or activating the block
      *
      * @param Vector3 $vector
@@ -1819,7 +2487,7 @@ class Level implements ChunkManager, Metadatable
      * @param float $fz default 0.0
      * @param Player $player default null
      *
-     * @return boolean
+     * @return bool
      */
     public function useItemOn(Vector3 $vector, Item &$item, $face, $fx = 0.0, $fy = 0.0, $fz = 0.0, Player $player = null)
     {
@@ -2013,84 +2681,6 @@ class Level implements ChunkManager, Metadatable
         return isset($this->entities[$entityId]) ? $this->entities[$entityId] : null;
     }
 
-    /**
-     * Gets the list of all the entities in this level
-     *
-     * @return Entity[]
-     */
-    public function getEntities()
-    {
-        return $this->entities;
-    }
-
-    /**
-     * Returns the entities colliding the current one inside the AxisAlignedBB
-     *
-     * @param AxisAlignedBB $bb
-     * @param Entity $entity
-     *
-     * @return Entity[]
-     */
-    public function getCollidingEntities(AxisAlignedBB $bb, Entity $entity = null)
-    {
-        $nearby = [];
-
-        if ($entity === null or $entity->canCollide) {
-            $minX = Math::floorFloat(($bb->minX - 2) / 16);
-            $maxX = Math::ceilFloat(($bb->maxX + 2) / 16);
-            $minZ = Math::floorFloat(($bb->minZ - 2) / 16);
-            $maxZ = Math::ceilFloat(($bb->maxZ + 2) / 16);
-
-            for ($x = $minX; $x <= $maxX; ++$x) {
-                for ($z = $minZ; $z <= $maxZ; ++$z) {
-                    foreach ($this->getChunkEntities($x, $z) as $ent) {
-                        if ($entity == null) {
-                            if ($ent->boundingBox->intersectsWith($bb)) {
-                                $nearby[] = $ent;
-                            }
-                        } elseif ($entity instanceof Entity and $ent !== $entity and $entity->canCollideWith($ent)) {
-                            if ($ent->boundingBox->intersectsWith($bb)) {
-                                $nearby[] = $ent;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        return $nearby;
-    }
-
-    /**
-     * Returns the entities near the current one inside the AxisAlignedBB
-     *
-     * @param AxisAlignedBB $bb
-     * @param Entity $entity
-     *
-     * @return Entity[]
-     */
-    public function getNearbyEntities(AxisAlignedBB $bb, Entity $entity = null)
-    {
-        $nearby = [];
-
-        $minX = Math::floorFloat(($bb->minX - 2) / 16);
-        $maxX = Math::ceilFloat(($bb->maxX + 2) / 16);
-        $minZ = Math::floorFloat(($bb->minZ - 2) / 16);
-        $maxZ = Math::ceilFloat(($bb->maxZ + 2) / 16);
-
-        for ($x = $minX; $x <= $maxX; ++$x) {
-            for ($z = $minZ; $z <= $maxZ; ++$z) {
-                foreach ($this->getChunkEntities($x, $z) as $ent) {
-                    if ($ent !== $entity and $ent->boundingBox->intersectsWith($bb)) {
-                        $nearby[] = $ent;
-                    }
-                }
-            }
-        }
-
-        return $nearby;
-    }
-
     public function getNearbyExperienceOrb(AxisAlignedBB $bb)
     {
         $nearby = [];
@@ -2105,16 +2695,6 @@ class Level implements ChunkManager, Metadatable
     }
 
     /**
-     * Returns a list of the Tile entities in this level
-     *
-     * @return Tile[]
-     */
-    public function getTiles()
-    {
-        return $this->tiles;
-    }
-
-    /**
      * @param $tileId
      *
      * @return Tile
@@ -2125,52 +2705,11 @@ class Level implements ChunkManager, Metadatable
     }
 
     /**
-     * Returns a list of the players in this level
-     *
-     * @return Player[]
-     */
-    public function getPlayers()
-    {
-        return $this->players;
-    }
-
-    /**
      * @return ChunkLoader[]
      */
     public function getLoaders()
     {
         return $this->loaders;
-    }
-
-    /**
-     * Returns the Tile in a position, or null if not found
-     *
-     * @param Vector3 $pos
-     *
-     * @return Tile
-     */
-    public function getTile(Vector3 $pos)
-    {
-        $chunk = $this->getChunk($pos->x >> 4, $pos->z >> 4, false);
-
-        if ($chunk !== null) {
-            return $chunk->getTile($pos->x & 0x0f, $pos->y & 0xff, $pos->z & 0x0f);
-        }
-
-        return null;
-    }
-
-    /**
-     * Returns a list of the entities on a given chunk
-     *
-     * @param int $X
-     * @param int $Z
-     *
-     * @return Entity[]
-     */
-    public function getChunkEntities($X, $Z)
-    {
-        return ($chunk = $this->getChunk($X, $Z)) !== null ? $chunk->getEntities() : [];
     }
 
     /**
@@ -2184,20 +2723,6 @@ class Level implements ChunkManager, Metadatable
     public function getChunkTiles($X, $Z)
     {
         return ($chunk = $this->getChunk($X, $Z)) !== null ? $chunk->getTiles() : [];
-    }
-
-    /**
-     * Gets the raw block id.
-     *
-     * @param int $x
-     * @param int $y
-     * @param int $z
-     *
-     * @return int 0-255
-     */
-    public function getBlockIdAt(int $x, int $y, int $z): int
-    {
-        return $this->getChunk($x >> 4, $z >> 4, true)->getBlockId($x & 0x0f, $y & 0x7f, $z & 0x0f);
     }
 
     /**
@@ -2250,6 +2775,18 @@ class Level implements ChunkManager, Metadatable
         $this->getChunk($x >> 4, $z >> 4, true)->setBlockExtraData($x & 0x0f, $y & 0x7f, $z & 0x0f, ($data << 8) | $id);
 
         $this->sendBlockExtraData($x, $y, $z, $id, $data);
+    }
+
+    public function sendBlockExtraData($x, $y, $z, $id, $data, array $targets = null)
+    {
+        $pk = new LevelEventPacket();
+        $pk->evid = LevelEventPacket::EVENT_SET_DATA;
+        $pk->x = $x + 0.5;
+        $pk->y = $y + 0.5;
+        $pk->z = $z + 0.5;
+        $pk->data = ($data << 8) | $id;
+
+        Server::broadcastPacket($targets === null ? $this->getChunkPlayers($x >> 4, $z >> 4) : $targets, $pk);
     }
 
     /**
@@ -2316,33 +2853,6 @@ class Level implements ChunkManager, Metadatable
     }
 
     /**
-     * Gets the raw block light level
-     *
-     * @param int $x
-     * @param int $y
-     * @param int $z
-     *
-     * @return int 0-15
-     */
-    public function getBlockLightAt($x, $y, $z)
-    {
-        return $this->getChunk($x >> 4, $z >> 4, true)->getBlockLight($x & 0x0f, $y & 0x7f, $z & 0x0f);
-    }
-
-    /**
-     * Sets the raw block light level.
-     *
-     * @param int $x
-     * @param int $y
-     * @param int $z
-     * @param int $level 0-15
-     */
-    public function setBlockLightAt($x, $y, $z, $level)
-    {
-        $this->getChunk($x >> 4, $z >> 4, true)->setBlockLight($x & 0x0f, $y & 0x7f, $z & 0x0f, $level & 0x0f);
-    }
-
-    /**
      * @param int $x
      * @param int $z
      *
@@ -2357,44 +2867,11 @@ class Level implements ChunkManager, Metadatable
      * @param int $x
      * @param int $z
      *
-     * @return int[]
-     */
-    public function getBiomeColor($x, $z)
-    {
-        return $this->getChunk($x >> 4, $z >> 4, true)->getBiomeColor($x & 0x0f, $z & 0x0f);
-    }
-
-    /**
-     * @param int $x
-     * @param int $z
-     *
      * @return int
      */
     public function getHeightMap($x, $z)
     {
         return $this->getChunk($x >> 4, $z >> 4, true)->getHeightMap($x & 0x0f, $z & 0x0f);
-    }
-
-    /**
-     * @param int $x
-     * @param int $z
-     * @param int $biomeId
-     */
-    public function setBiomeId($x, $z, $biomeId)
-    {
-        $this->getChunk($x >> 4, $z >> 4, true)->setBiomeId($x & 0x0f, $z & 0x0f, $biomeId);
-    }
-
-    /**
-     * @param int $x
-     * @param int $z
-     * @param int $R
-     * @param int $G
-     * @param int $B
-     */
-    public function setBiomeColor($x, $z, $R, $G, $B)
-    {
-        $this->getChunk($x >> 4, $z >> 4, true)->setBiomeColor($x & 0x0f, $z & 0x0f, $R, $G, $B);
     }
 
     /**
@@ -2413,26 +2890,6 @@ class Level implements ChunkManager, Metadatable
     public function getChunks()
     {
         return $this->chunks;
-    }
-
-    /**
-     * Gets the Chunk object
-     *
-     * @param int $x
-     * @param int $z
-     * @param bool $create Whether to generate the chunk if it does not exist
-     *
-     * @return FullChunk|Chunk
-     */
-    public function getChunk(int $x, int $z, bool $create = false)
-    {
-        if (isset($this->chunks[$index = Level::chunkHash($x, $z)])) {
-            return $this->chunks[$index];
-        } elseif ($this->loadChunk($x, $z, $create)) {
-            return $this->chunks[$index];
-        }
-
-        return null;
     }
 
     /**
@@ -2480,54 +2937,6 @@ class Level implements ChunkManager, Metadatable
             $this->setChunk($x, $z, $chunk, false);
         }
         Timings::$generationCallbackTimer->stopTiming();
-    }
-
-    /**
-     * @param int $chunkX
-     * @param int $chunkZ
-     * @param FullChunk $chunk
-     * @param bool $unload
-     */
-    public function setChunk(int $chunkX, int $chunkZ, FullChunk $chunk = null, bool $unload = true)
-    {
-        if ($chunk === null) {
-            return;
-        }
-        $index = Level::chunkHash($chunkX, $chunkZ);
-        $oldChunk = $this->getChunk($chunkX, $chunkZ, false);
-        if ($unload and $oldChunk !== null) {
-            $this->unloadChunk($chunkX, $chunkZ, false, false);
-
-            $this->provider->setChunk($chunkX, $chunkZ, $chunk);
-            $this->chunks[$index] = $chunk;
-        } else {
-            $oldEntities = $oldChunk !== null ? $oldChunk->getEntities() : [];
-            $oldTiles = $oldChunk !== null ? $oldChunk->getTiles() : [];
-
-            $this->provider->setChunk($chunkX, $chunkZ, $chunk);
-            $this->chunks[$index] = $chunk;
-
-            foreach ($oldEntities as $entity) {
-                $chunk->addEntity($entity);
-                $entity->chunk = $chunk;
-            }
-
-            foreach ($oldTiles as $tile) {
-                $chunk->addTile($tile);
-                $tile->chunk = $chunk;
-            }
-        }
-
-        unset($this->chunkCache[$index]);
-        $chunk->setChanged();
-
-        if (!$this->isChunkInUse($chunkX, $chunkZ)) {
-            $this->unloadChunkRequest($chunkX, $chunkZ);
-        } else {
-            foreach ($this->getChunkLoaders($chunkX, $chunkZ) as $loader) {
-                $loader->onChunkChanged($chunk);
-            }
-        }
     }
 
     /**
@@ -2585,42 +2994,9 @@ class Level implements ChunkManager, Metadatable
         return $lightning;
     }
 
-    /**
-     * Add an experience orb
-     *
-     * @param Vector3 $pos
-     * @param int $exp
-     * @return bool|XPOrb
-     */
-    public function spawnXPOrb(Vector3 $pos, int $exp = 1)
+    public function canBlockSeeSky(Vector3 $pos)
     {
-        if ($exp > 0) {
-            $nbt = new CompoundTag("", [
-                "Pos" => new ListTag("Pos", [
-                    new DoubleTag("", $pos->getX()),
-                    new DoubleTag("", $pos->getY() + 0.5),
-                    new DoubleTag("", $pos->getZ())
-                ]),
-                "Motion" => new ListTag("Motion", [
-                    new DoubleTag("", 0),
-                    new DoubleTag("", 0),
-                    new DoubleTag("", 0)
-                ]),
-                "Rotation" => new ListTag("Rotation", [
-                    new FloatTag("", 0),
-                    new FloatTag("", 0)
-                ]),
-                "Experience" => new LongTag("Experience", $exp),
-            ]);
-
-            $chunk = $this->getChunk($pos->x >> 4, $pos->z >> 4, false);
-
-            $expOrb = new XPOrb($chunk, $nbt);
-            $expOrb->spawnToAll();
-
-            return $expOrb;
-        }
-        return false;
+        return $this->getHighestBlockAt($pos->getFloorX(), $pos->getFloorZ()) < $pos->getY();
     }
 
     /**
@@ -2634,22 +3010,6 @@ class Level implements ChunkManager, Metadatable
     public function getHighestBlockAt($x, $z)
     {
         return $this->getChunk($x >> 4, $z >> 4, true)->getHighestBlockAt($x & 0x0f, $z & 0x0f);
-    }
-
-    public function canBlockSeeSky(Vector3 $pos)
-    {
-        return $this->getHighestBlockAt($pos->getFloorX(), $pos->getFloorZ()) < $pos->getY();
-    }
-
-    /**
-     * @param int $x
-     * @param int $z
-     *
-     * @return bool
-     */
-    public function isChunkLoaded($x, $z)
-    {
-        return isset($this->chunks[Level::chunkHash($x, $z)]) or $this->provider->isChunkLoaded($x, $z);
     }
 
     /**
@@ -2677,16 +3037,6 @@ class Level implements ChunkManager, Metadatable
     }
 
     /**
-     * Returns a Position pointing to the spawn
-     *
-     * @return Position
-     */
-    public function getSpawnLocation()
-    {
-        return Position::fromObject($this->provider->getSpawn(), $this);
-    }
-
-    /**
      * Sets the level spawn location
      *
      * @param Vector3 $pos
@@ -2698,6 +3048,18 @@ class Level implements ChunkManager, Metadatable
         $this->server->getPluginManager()->callEvent(new SpawnChangeEvent($this, $previousSpawn));
     }
 
+    /**
+     * Sets the spawnpoint
+     *
+     * @param Vector3 $pos
+     *
+     * @deprecated
+     */
+    public function setSpawn(Vector3 $pos)
+    {
+        $this->setSpawnLocation($pos);
+    }
+
     public function requestChunk($x, $z, Player $player)
     {
         $index = Level::chunkHash($x, $z);
@@ -2706,49 +3068,6 @@ class Level implements ChunkManager, Metadatable
         }
 
         $this->chunkSendQueue[$index][$player->getLoaderId()] = $player;
-    }
-
-    private function sendChunkFromCache($x, $z)
-    {
-        if (isset($this->chunkSendTasks[$index = Level::chunkHash($x, $z)])) {
-            foreach ($this->chunkSendQueue[$index] as $player) {
-                /** @var Player $player */
-                if ($player->isConnected() and isset($player->usedChunks[$index])) {
-                    $player->sendChunk($x, $z, $this->chunkCache[$index]);
-                }
-            }
-            unset($this->chunkSendQueue[$index]);
-            unset($this->chunkSendTasks[$index]);
-        }
-    }
-
-    private function processChunkRequest()
-    {
-        if (count($this->chunkSendQueue) > 0) {
-            $this->timings->syncChunkSendTimer->startTiming();
-
-            $x = null;
-            $z = null;
-            foreach ($this->chunkSendQueue as $index => $players) {
-                if (isset($this->chunkSendTasks[$index])) {
-                    continue;
-                }
-                Level::getXZ($index, $x, $z);
-                $this->chunkSendTasks[$index] = true;
-                if (isset($this->chunkCache[$index])) {
-                    $this->sendChunkFromCache($x, $z);
-                    continue;
-                }
-                $this->timings->syncChunkSendPrepareTimer->startTiming();
-                $task = $this->provider->requestChunkTask($x, $z);
-                if ($task !== null) {
-                    $this->server->getScheduler()->scheduleAsyncTask($task);
-                }
-                $this->timings->syncChunkSendPrepareTimer->stopTiming();
-            }
-
-            $this->timings->syncChunkSendTimer->stopTiming();
-        }
     }
 
     public function chunkRequestCallback($x, $z, $payload, $ordering = FullChunkDataPacket::ORDER_COLUMNS)
@@ -2804,36 +3123,6 @@ class Level implements ChunkManager, Metadatable
     }
 
     /**
-     * @param Entity $entity
-     *
-     * @throws LevelException
-     */
-    public function addEntity(Entity $entity)
-    {
-        if ($entity->getLevel() !== $this) {
-            throw new LevelException("Invalid Entity level");
-        }
-        if ($entity instanceof Player) {
-            $this->players[$entity->getId()] = $entity;
-        }
-        $this->entities[$entity->getId()] = $entity;
-    }
-
-    /**
-     * @param Tile $tile
-     *
-     * @throws LevelException
-     */
-    public function addTile(Tile $tile)
-    {
-        if ($tile->getLevel() !== $this) {
-            throw new LevelException("Invalid Tile level");
-        }
-        $this->tiles[$tile->getId()] = $tile;
-        $this->clearChunkCache($tile->getX() >> 4, $tile->getZ() >> 4);
-    }
-
-    /**
      * @param Tile $tile
      *
      * @throws LevelException
@@ -2850,281 +3139,6 @@ class Level implements ChunkManager, Metadatable
     }
 
     /**
-     * @param int $x
-     * @param int $z
-     *
-     * @return bool
-     */
-    public function isChunkInUse($x, $z)
-    {
-        return isset($this->chunkLoaders[$index = Level::chunkHash($x, $z)]) and count($this->chunkLoaders[$index]) > 0;
-    }
-
-    /**
-     * @param int $x
-     * @param int $z
-     * @param bool $generate
-     *
-     * @return bool
-     */
-    public function loadChunk($x, $z, $generate = true)
-    {
-        if (isset($this->chunks[$index = Level::chunkHash($x, $z)])) {
-            return true;
-        }
-
-        $this->timings->syncChunkLoadTimer->startTiming();
-
-        $this->cancelUnloadChunkRequest($x, $z);
-
-        $chunk = $this->provider->getChunk($x, $z, $generate);
-        if ($chunk === null) {
-            if ($generate) {
-                throw new \InvalidStateException("Could not create new Chunk");
-            }
-            return false;
-        }
-
-        if ($this->provider->getProviderName() == "mcregion") {
-            if ($chunk->getBiomeColor(0, 0) == [0, 0, 0]) {
-                for ($x = 0; $x < 16; ++$x) {
-                    for ($z = 0; $z < 16; ++$z) {
-                        $biome = Biome::getBiome(Biome::PLAINS);
-                        $chunk->setBiomeId($x, $z, $biome->getId());
-                        $c = $biome->getColor();
-                        $chunk->setBiomeColor($x, $z, $c >> 16, ($c >> 8) & 0xff, $c & 0xff);
-                    }
-                }
-            }
-        }
-
-        $this->chunks[$index] = $chunk;
-        $chunk->initChunk();
-
-        if ($chunk->getProvider() !== null) {
-            $this->server->getPluginManager()->callEvent(new ChunkLoadEvent($chunk, !$chunk->isGenerated()));
-        } else {
-            $this->unloadChunk($x, $z, false);
-            $this->timings->syncChunkLoadTimer->stopTiming();
-            return false;
-        }
-
-        if (!$chunk->isLightPopulated() and $chunk->isPopulated() and $this->getServer()->getProperty("chunk-ticking.light-updates", false)) {
-            $this->getServer()->getScheduler()->scheduleAsyncTask(new LightPopulationTask($this, $chunk));
-        }
-
-        if ($this->isChunkInUse($x, $z)) {
-            foreach ($this->getChunkLoaders($x, $z) as $loader) {
-                $loader->onChunkLoaded($chunk);
-            }
-        } else {
-            $this->unloadChunkRequest($x, $z);
-        }
-
-        $this->timings->syncChunkLoadTimer->stopTiming();
-
-        return true;
-    }
-
-    private function queueUnloadChunk($x, $z)
-    {
-        $this->unloadQueue[$index = Level::chunkHash($x, $z)] = microtime(true);
-        unset($this->chunkTickList[$index]);
-    }
-
-    public function unloadChunkRequest($x, $z, $safe = true)
-    {
-        if (($safe === true and $this->isChunkInUse($x, $z)) or $this->isSpawnChunk($x, $z)) {
-            return false;
-        }
-
-        $this->queueUnloadChunk($x, $z);
-
-        return true;
-    }
-
-    public function cancelUnloadChunkRequest($x, $z)
-    {
-        unset($this->unloadQueue[Level::chunkHash($x, $z)]);
-    }
-
-    public function unloadChunk($x, $z, $safe = true, $trySave = true)
-    {
-        if (($safe === true and $this->isChunkInUse($x, $z))) {
-            return false;
-        }
-
-        if (!$this->isChunkLoaded($x, $z)) {
-            return true;
-        }
-
-        $this->timings->doChunkUnload->startTiming();
-
-        $index = Level::chunkHash($x, $z);
-
-        $chunk = $this->getChunk($x, $z);
-
-        if ($chunk !== null and $chunk->getProvider() !== null) {
-            $this->server->getPluginManager()->callEvent($ev = new ChunkUnloadEvent($chunk));
-            if ($ev->isCancelled()) {
-                $this->timings->doChunkUnload->stopTiming();
-                return false;
-            }
-        }
-
-        try {
-            if ($chunk !== null) {
-                if ($trySave and $this->getAutoSave()) {
-                    $entities = 0;
-                    foreach ($chunk->getEntities() as $e) {
-                        if ($e instanceof Player) {
-                            continue;
-                        }
-                        ++$entities;
-                    }
-
-                    if ($chunk->hasChanged() or count($chunk->getTiles()) > 0 or $entities > 0) {
-                        $this->provider->setChunk($x, $z, $chunk);
-                        $this->provider->saveChunk($x, $z);
-                    }
-                }
-
-                foreach ($this->getChunkLoaders($x, $z) as $loader) {
-                    $loader->onChunkUnloaded($chunk);
-                }
-            }
-            $this->provider->unloadChunk($x, $z, $safe);
-        } catch (\Throwable $e) {
-            $logger = $this->server->getLogger();
-            $logger->error($this->server->getLanguage()->translateString("pocketmine.level.chunkUnloadError", [$e->getMessage()]));
-            if ($logger instanceof MainLogger) {
-                $logger->logException($e);
-            }
-        }
-
-        unset($this->chunks[$index]);
-        unset($this->chunkTickList[$index]);
-        unset($this->chunkCache[$index]);
-
-        $this->timings->doChunkUnload->stopTiming();
-
-        return true;
-    }
-
-    /**
-     * Returns true if the spawn is part of the spawn
-     *
-     * @param int $X
-     * @param int $Z
-     *
-     * @return bool
-     */
-    public function isSpawnChunk($X, $Z)
-    {
-        $spawnX = $this->provider->getSpawn()->getX() >> 4;
-        $spawnZ = $this->provider->getSpawn()->getZ() >> 4;
-
-        return abs($X - $spawnX) <= 1 and abs($Z - $spawnZ) <= 1;
-    }
-
-    /**
-     * Returns the raw spawnpoint
-     *
-     * @return Position
-     * @deprecated
-     */
-    public function getSpawn()
-    {
-        return $this->getSpawnLocation();
-    }
-
-    /**
-     * @param Vector3 $spawn default null
-     *
-     * @return bool|Position
-     */
-    public function getSafeSpawn($spawn = null)
-    {
-        if (!($spawn instanceof Vector3) or $spawn->y < 1) {
-            $spawn = $this->getSpawnLocation();
-        }
-        if ($spawn instanceof Vector3) {
-            $v = $spawn->floor();
-            $chunk = $this->getChunk($v->x >> 4, $v->z >> 4, false);
-            $x = $v->x & 0x0f;
-            $z = $v->z & 0x0f;
-            if ($chunk !== null) {
-                $y = (int)min(126, $v->y);
-                $wasAir = ($chunk->getBlockId($x, $y - 1, $z) === 0);
-                for (; $y > 0; --$y) {
-                    $b = $chunk->getFullBlock($x, $y, $z);
-                    $block = Block::get($b >> 4, $b & 0x0f);
-                    if ($this->isFullBlock($block)) {
-                        if ($wasAir) {
-                            $y++;
-                            break;
-                        }
-                    } else {
-                        $wasAir = true;
-                    }
-                }
-
-                for (; $y >= 0 and $y < 128; ++$y) {
-                    $b = $chunk->getFullBlock($x, $y + 1, $z);
-                    $block = Block::get($b >> 4, $b & 0x0f);
-                    if (!$this->isFullBlock($block)) {
-                        $b = $chunk->getFullBlock($x, $y, $z);
-                        $block = Block::get($b >> 4, $b & 0x0f);
-                        if (!$this->isFullBlock($block)) {
-                            return new Position($spawn->x, $y === (int)$spawn->y ? $spawn->y : $y, $spawn->z, $this);
-                        }
-                    } else {
-                        ++$y;
-                    }
-                }
-
-                $v->y = $y;
-            }
-
-            return new Position($spawn->x, $v->y, $spawn->z, $this);
-        }
-
-        return false;
-    }
-
-    /**
-     * Sets the spawnpoint
-     *
-     * @param Vector3 $pos
-     *
-     * @deprecated
-     */
-    public function setSpawn(Vector3 $pos)
-    {
-        $this->setSpawnLocation($pos);
-    }
-
-    /**
-     * Gets the current time
-     *
-     * @return int
-     */
-    public function getTime()
-    {
-        return (int)$this->time;
-    }
-
-    /**
-     * Returns the Level name
-     *
-     * @return string
-     */
-    public function getName(): string
-    {
-        return $this->provider->getName();
-    }
-
-    /**
      * Returns the Level folder name
      *
      * @return string
@@ -3132,17 +3146,6 @@ class Level implements ChunkManager, Metadatable
     public function getFolderName()
     {
         return $this->folderName;
-    }
-
-    /**
-     * Sets the current time on the level
-     *
-     * @param int $time
-     */
-    public function setTime($time)
-    {
-        $this->time = (int)$time;
-        $this->sendTime();
     }
 
     /**
@@ -3161,16 +3164,6 @@ class Level implements ChunkManager, Metadatable
     {
         $this->stopTime = false;
         $this->sendTime();
-    }
-
-    /**
-     * Gets the level seed
-     *
-     * @return int
-     */
-    public function getSeed()
-    {
-        return $this->provider->getSeed();
     }
 
     /**
@@ -3222,6 +3215,16 @@ class Level implements ChunkManager, Metadatable
         return true;
     }
 
+    public function regenerateChunk($x, $z)
+    {
+        $this->unloadChunk($x, $z, false);
+
+        $this->cancelUnloadChunkRequest($x, $z);
+
+        $this->generateChunk($x, $z);
+        //TODO: generate & refresh chunk from the generator object
+    }
+
     public function generateChunk($x, $z, $force = false)
     {
         if (count($this->chunkGenerationQueue) >= $this->chunkGenerationQueueSize and !$force) {
@@ -3235,16 +3238,6 @@ class Level implements ChunkManager, Metadatable
             $this->server->getScheduler()->scheduleAsyncTask($task);
             Timings::$generationTimer->stopTiming();
         }
-    }
-
-    public function regenerateChunk($x, $z)
-    {
-        $this->unloadChunk($x, $z, false);
-
-        $this->cancelUnloadChunkRequest($x, $z);
-
-        $this->generateChunk($x, $z);
-        //TODO: generate & refresh chunk from the generator object
     }
 
     public function doChunkGarbageCollection()
@@ -3272,31 +3265,6 @@ class Level implements ChunkManager, Metadatable
         $this->provider->doGarbageCollection();
 
         $this->timings->doChunkGC->stopTiming();
-    }
-
-    public function unloadChunks($force = false)
-    {
-        if (count($this->unloadQueue) > 0) {
-            $maxUnload = 96;
-            $now = microtime(true);
-            foreach ($this->unloadQueue as $index => $time) {
-                Level::getXZ($index, $X, $Z);
-
-                if (!$force) {
-                    if ($maxUnload <= 0) {
-                        break;
-                    } elseif ($time > ($now - 30)) {
-                        continue;
-                    }
-                }
-
-                //If the chunk can't be unloaded, it stays on the queue
-                if ($this->unloadChunk($X, $Z, true)) {
-                    unset($this->unloadQueue[$index]);
-                    --$maxUnload;
-                }
-            }
-        }
     }
 
     public function setMetadata($metadataKey, MetadataValue $metadataValue)

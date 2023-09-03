@@ -20,9 +20,6 @@
 
 namespace pocketmine\network\protocol;
 
-#include <rules/DataPacket.h>
-
-
 class AdventureSettingsPacket extends DataPacket
 {
     const NETWORK_ID = Info::ADVENTURE_SETTINGS_PACKET;
@@ -33,7 +30,6 @@ class AdventureSettingsPacket extends DataPacket
 
     public function decode()
     {
-
     }
 
     public function encode()
@@ -43,5 +39,4 @@ class AdventureSettingsPacket extends DataPacket
         $this->putInt($this->userPermission);
         $this->putInt($this->globalPermission);
     }
-
 }

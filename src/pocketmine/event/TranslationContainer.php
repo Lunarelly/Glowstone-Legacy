@@ -20,6 +20,8 @@
 
 namespace pocketmine\event;
 
+use InvalidArgumentException;
+
 class TranslationContainer extends TextContainer
 {
 
@@ -35,6 +37,19 @@ class TranslationContainer extends TextContainer
         parent::__construct($text);
 
         $this->setParameters($params);
+    }
+
+    /**
+     * @param string[] $params
+     */
+    public function setParameters(array $params)
+    {
+        $i = 0;
+        foreach ($params as $str) {
+            $this->params[$i] = (string)$str;
+
+            ++$i;
+        }
     }
 
     /**
@@ -62,22 +77,9 @@ class TranslationContainer extends TextContainer
     public function setParameter($i, $str)
     {
         if ($i < 0 or $i > count($this->params)) { //Intended, allow to set the last
-            throw new \InvalidArgumentException("Invalid index $i, have " . count($this->params));
+            throw new InvalidArgumentException("Invalid index $i, have " . count($this->params));
         }
 
         $this->params[(int)$i] = $str;
-    }
-
-    /**
-     * @param string[] $params
-     */
-    public function setParameters(array $params)
-    {
-        $i = 0;
-        foreach ($params as $str) {
-            $this->params[$i] = (string)$str;
-
-            ++$i;
-        }
     }
 }

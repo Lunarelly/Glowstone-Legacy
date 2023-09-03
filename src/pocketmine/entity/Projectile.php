@@ -39,9 +39,8 @@ abstract class Projectile extends Entity
 
     /** @var Entity */
     public $shootingEntity = null;
-    protected $damage = 0;
-
     public $hadCollision = false;
+    protected $damage = 0;
 
     public function __construct(FullChunk $chunk, CompoundTag $nbt, Entity $shootingEntity = null)
     {
@@ -50,25 +49,6 @@ abstract class Projectile extends Entity
             $this->setDataProperty(self::DATA_SHOOTER_ID, self::DATA_TYPE_LONG, $shootingEntity->getId());
         }
         parent::__construct($chunk, $nbt);
-    }
-
-    public function attack($damage, EntityDamageEvent $source)
-    {
-        if ($source->getCause() === EntityDamageEvent::CAUSE_VOID) {
-            parent::attack($damage, $source);
-        }
-    }
-
-    protected function initEntity()
-    {
-        parent::initEntity();
-
-        $this->setMaxHealth(1);
-        $this->setHealth(1);
-        if (isset($this->namedtag->Age)) {
-            $this->age = $this->namedtag["Age"];
-        }
-
     }
 
     public function canCollideWith(Entity $entity)
@@ -201,6 +181,25 @@ abstract class Projectile extends Entity
         }
 
         return $hasUpdate;
+    }
+
+    public function attack($damage, EntityDamageEvent $source)
+    {
+        if ($source->getCause() === EntityDamageEvent::CAUSE_VOID) {
+            parent::attack($damage, $source);
+        }
+    }
+
+    protected function initEntity()
+    {
+        parent::initEntity();
+
+        $this->setMaxHealth(1);
+        $this->setHealth(1);
+        if (isset($this->namedtag->Age)) {
+            $this->age = $this->namedtag["Age"];
+        }
+
     }
 
 }

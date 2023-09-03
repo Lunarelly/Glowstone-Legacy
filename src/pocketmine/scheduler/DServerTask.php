@@ -63,14 +63,6 @@ class DServerTask extends AsyncTask
         return [0, 0];
     }
 
-    public function onCompletion(Server $server)
-    {
-        $re = $this->re;
-        if ($re[0] > 0) $server->dserverPlayers = $re[0];
-        if ($re[1] > 0) $server->dserverAllPlayers = $re[1];
-        //$server->getNetwork()->updateName();
-    }
-
     public function decode($buffer)
     {
         $redata = [];
@@ -78,6 +70,14 @@ class DServerTask extends AsyncTask
         $redata["sessionID"] = unpack("N", substr($buffer, 1, 4))[1];
         $redata["payload"] = rtrim(substr($buffer, 5));
         return $redata;
+    }
+
+    public function onCompletion(Server $server)
+    {
+        $re = $this->re;
+        if ($re[0] > 0) $server->dserverPlayers = $re[0];
+        if ($re[1] > 0) $server->dserverAllPlayers = $re[1];
+        //$server->getNetwork()->updateName();
     }
 
 }

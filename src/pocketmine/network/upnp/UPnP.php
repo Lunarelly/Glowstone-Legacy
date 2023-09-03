@@ -24,7 +24,9 @@
 
 namespace pocketmine\network\upnp;
 
+use COM;
 use pocketmine\utils\Utils;
+use Throwable;
 
 abstract class UPnP
 {
@@ -39,12 +41,12 @@ abstract class UPnP
         $port = (int)$port;
         $myLocalIP = gethostbyname(trim(`hostname`));
         try {
-            $com = new \COM("HNetCfg.NATUPnP");
+            $com = new COM("HNetCfg.NATUPnP");
             if ($com === false or !is_object($com->StaticPortMappingCollection)) {
                 return false;
             }
             $com->StaticPortMappingCollection->Add($port, "UDP", $port, $myLocalIP, true, "PocketMine-MP");
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             return false;
         }
 
@@ -61,12 +63,12 @@ abstract class UPnP
         }
         $port = (int)$port;
         try {
-            $com = new \COM("HNetCfg.NATUPnP") or false;
+            $com = new COM("HNetCfg.NATUPnP") or false;
             if ($com === false or !is_object($com->StaticPortMappingCollection)) {
                 return false;
             }
             $com->StaticPortMappingCollection->Remove($port, "UDP");
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             return false;
         }
 

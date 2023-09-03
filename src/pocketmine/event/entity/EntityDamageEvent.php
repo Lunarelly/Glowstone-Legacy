@@ -20,16 +20,17 @@
 
 namespace pocketmine\event\entity;
 
+use Exception;
+use InvalidArgumentException;
 use pocketmine\entity\Effect;
 use pocketmine\entity\Entity;
 use pocketmine\event\Cancellable;
 use pocketmine\item\Item;
 use pocketmine\Player;
+use UnexpectedValueException;
 
 class EntityDamageEvent extends EntityEvent implements Cancellable
 {
-    public static $handlerList = null;
-
     const MODIFIER_BASE = 0;
     const MODIFIER_RESISTANCE = 1;
     const MODIFIER_ARMOR = 2;
@@ -39,8 +40,6 @@ class EntityDamageEvent extends EntityEvent implements Cancellable
     const MODIFIER_CRITICAL = 6;
     const MODIFIER_ENCHANTMENT_PROTECTION = 7;
     const MODIFIER_ENCHANTMENT_SHARPNESS = 8;
-
-
     const CAUSE_CONTACT = 0;
     const CAUSE_ENTITY_ATTACK = 1;
     const CAUSE_PROJECTILE = 2;
@@ -57,10 +56,8 @@ class EntityDamageEvent extends EntityEvent implements Cancellable
     const CAUSE_MAGIC = 13;
     const CAUSE_CUSTOM = 14;
     const CAUSE_STARVATION = 15;
-
     const CAUSE_LIGHTNING = 16;
-
-
+    public static $handlerList = null;
     private $cause;
     /** @var array */
     private $modifiers;
@@ -73,7 +70,7 @@ class EntityDamageEvent extends EntityEvent implements Cancellable
      * @param int $cause
      * @param int|int[] $damage
      *
-     * @throws \Exception
+     * @throws Exception
      */
     public function __construct(Entity $entity, $cause, $damage)
     {
@@ -90,7 +87,7 @@ class EntityDamageEvent extends EntityEvent implements Cancellable
         $this->originals = $this->modifiers;
 
         if (!isset($this->modifiers[self::MODIFIER_BASE])) {
-            throw new \InvalidArgumentException("BASE Damage modifier missing");
+            throw new InvalidArgumentException("BASE Damage modifier missing");
         }
 
         //For DAMAGE_RESISTANCE
@@ -147,6 +144,17 @@ class EntityDamageEvent extends EntityEvent implements Cancellable
     }
 
     /**
+     * @param float $damage
+     * @param int $type
+     *
+     * @throws UnexpectedValueException
+     */
+    public function setDamage($damage, $type = self::MODIFIER_BASE)
+    {
+        $this->modifiers[$type] = $damage;
+    }
+
+    /**
      * @return int
      */
     public function getCause()
@@ -180,17 +188,6 @@ class EntityDamageEvent extends EntityEvent implements Cancellable
         }
 
         return 0;
-    }
-
-    /**
-     * @param float $damage
-     * @param int $type
-     *
-     * @throws \UnexpectedValueException
-     */
-    public function setDamage($damage, $type = self::MODIFIER_BASE)
-    {
-        $this->modifiers[$type] = $damage;
     }
 
     /**

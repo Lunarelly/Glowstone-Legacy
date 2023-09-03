@@ -32,16 +32,14 @@ use pocketmine\Player;
  */
 class PlayerInteractEvent extends PlayerEvent implements Cancellable
 {
-    public static $handlerList = null;
-
     const LEFT_CLICK_BLOCK = 0;
     const RIGHT_CLICK_BLOCK = 1;
     const LEFT_CLICK_AIR = 2;
     const RIGHT_CLICK_AIR = 3;
     const PHYSICAL = 4;
-
+    public static $handlerList = null;
     /**
-     * @var \pocketmine\block\Block;
+     * @var Block;
      */
     protected $blockTouched;
 
@@ -50,7 +48,7 @@ class PlayerInteractEvent extends PlayerEvent implements Cancellable
     /** @var int */
     protected $blockFace;
 
-    /** @var \pocketmine\item\Item */
+    /** @var Item */
     protected $item;
 
     protected $action;

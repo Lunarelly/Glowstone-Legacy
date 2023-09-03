@@ -27,10 +27,9 @@ use pocketmine\Player;
 
 class PoweredRepeater extends RedstoneSource
 {
-    protected $id = self::POWERED_REPEATER;
-
     const ACTION_ACTIVATE = "Repeater Activate";
     const ACTION_DEACTIVATE = "Repeater Deactivate";
+    protected $id = self::POWERED_REPEATER;
 
     public function __construct($meta = 0)
     {
@@ -50,6 +49,26 @@ class PoweredRepeater extends RedstoneSource
     public function getStrength()
     {
         return 15;
+    }
+
+    public function isActivated(Block $from = null)
+    {
+        if (!$from instanceof Block) {
+            return false;
+        } else {
+            if ($this->y != $from->y) {
+                return false;
+            }
+            if ($from->equals($this->getSide($this->getOppositeDirection()))) {
+                return true;
+            }
+            return false;
+        }
+    }
+
+    public function getOppositeDirection(): int
+    {
+        return $this->getOppositeSide($this->getDirection());
     }
 
     public function getDirection(): int
@@ -72,43 +91,6 @@ class PoweredRepeater extends RedstoneSource
         return $direction;
     }
 
-    public function getOppositeDirection(): int
-    {
-        return $this->getOppositeSide($this->getDirection());
-    }
-
-    public function getDelayLevel(): int
-    {
-        return round(($this->meta - ($this->meta % 4)) / 4) + 1;
-    }
-
-    public function isActivated(Block $from = null)
-    {
-        if (!$from instanceof Block) {
-            return false;
-        } else {
-            if ($this->y != $from->y) {
-                return false;
-            }
-            if ($from->equals($this->getSide($this->getOppositeDirection()))) {
-                return true;
-            }
-            return false;
-        }
-    }
-
-    public function activate(array $ignore = [])
-    {
-        if ($this->canCalc()) {
-            if ($this->id != self::POWERED_REPEATER) {
-                $this->id = self::POWERED_REPEATER;
-                $this->getLevel()->setBlock($this, $this, true, false);
-            }
-            $this->getLevel()->setBlockTempData($this, self::ACTION_ACTIVATE);
-            $this->getLevel()->scheduleUpdate($this, $this->getDelayLevel() * 2);
-        }
-    }
-
     public function deactivate(array $ignore = [])
     {
         if ($this->canCalc()) {
@@ -121,10 +103,9 @@ class PoweredRepeater extends RedstoneSource
         }
     }
 
-    public function deactivateImmediately()
+    public function getDelayLevel(): int
     {
-        $this->deactivateBlock($this->getSide($this->getOppositeDirection()));
-        $this->deactivateBlock($this->getSide(Vector3::SIDE_DOWN, 2));//TODO: improve
+        return round(($this->meta - ($this->meta % 4)) / 4) + 1;
     }
 
     public function onUpdate($type)
@@ -139,6 +120,12 @@ class PoweredRepeater extends RedstoneSource
             $this->getLevel()->setBlockTempData($this);
         }
         return $type;
+    }
+
+    public function deactivateImmediately()
+    {
+        $this->deactivateBlock($this->getSide($this->getOppositeDirection()));
+        $this->deactivateBlock($this->getSide(Vector3::SIDE_DOWN, 2));//TODO: improve
     }
 
     public function onActivate(Item $item, Player $player = null)
@@ -158,6 +145,18 @@ class PoweredRepeater extends RedstoneSource
         $this->getLevel()->setBlock($block, $this, true, false);
         if ($this->checkPower($this)) {
             $this->activate();
+        }
+    }
+
+    public function activate(array $ignore = [])
+    {
+        if ($this->canCalc()) {
+            if ($this->id != self::POWERED_REPEATER) {
+                $this->id = self::POWERED_REPEATER;
+                $this->getLevel()->setBlock($this, $this, true, false);
+            }
+            $this->getLevel()->setBlockTempData($this, self::ACTION_ACTIVATE);
+            $this->getLevel()->scheduleUpdate($this, $this->getDelayLevel() * 2);
         }
     }
 

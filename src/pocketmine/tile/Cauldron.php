@@ -46,11 +46,6 @@ class Cauldron extends Spawnable
         parent::__construct($chunk, $nbt);
     }
 
-    public function getPotionId()
-    {
-        return $this->namedtag["PotionId"];
-    }
-
     public function setPotionId($potionId)
     {
         $this->namedtag->PotionId = new ShortTag("PotionId", $potionId);
@@ -95,6 +90,11 @@ class Cauldron extends Spawnable
         return null;
     }
 
+    public function isCustomColor()
+    {
+        return isset($this->namedtag->CustomColor);
+    }
+
     public function getCustomColorRed()
     {
         return ($this->namedtag["CustomColor"] >> 16) & 0xff;
@@ -108,11 +108,6 @@ class Cauldron extends Spawnable
     public function getCustomColorBlue()
     {
         return ($this->namedtag["CustomColor"]) & 0xff;
-    }
-
-    public function isCustomColor()
-    {
-        return isset($this->namedtag->CustomColor);
     }
 
     public function setCustomColor($r, $g = 0xff, $b = 0xff)
@@ -160,5 +155,10 @@ class Cauldron extends Spawnable
             $nbt->CustomColor = $this->namedtag->CustomColor;
         }
         return $nbt;
+    }
+
+    public function getPotionId()
+    {
+        return $this->namedtag["PotionId"];
     }
 }

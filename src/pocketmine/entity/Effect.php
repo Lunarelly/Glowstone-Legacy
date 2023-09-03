@@ -24,6 +24,7 @@ use pocketmine\event\entity\EntityDamageEvent;
 use pocketmine\event\entity\EntityRegainHealthEvent;
 use pocketmine\network\protocol\MobEffectPacket;
 use pocketmine\Player;
+use SplFixedArray;
 
 
 class Effect
@@ -59,10 +60,27 @@ class Effect
 
     /** @var Effect[] */
     protected static $effects;
+    /** @var int */
+    protected $id;
+    protected $name;
+    protected $duration;
+    protected $amplifier = 0;
+    protected $color;
+    protected $show = true;
+    protected $ambient = false;
+    protected $bad;
+
+    public function __construct($id, $name, $r, $g, $b, $isBad = false)
+    {
+        $this->id = $id;
+        $this->name = $name;
+        $this->bad = (bool)$isBad;
+        $this->setColor($r, $g, $b);
+    }
 
     public static function init()
     {
-        self::$effects = new \SplFixedArray(256);
+        self::$effects = new SplFixedArray(256);
 
         self::$effects[Effect::SPEED] = new Effect(Effect::SPEED, "%potion.moveSpeed", 124, 175, 198);
         self::$effects[Effect::SLOWNESS] = new Effect(Effect::SLOWNESS, "%potion.moveSlowdown", 90, 108, 129, true);
@@ -92,6 +110,14 @@ class Effect
         self::$effects[Effect::SATURATION] = new Effect(Effect::SATURATION, "%potion.saturation", 255, 0, 255);
     }
 
+    public static function getEffectByName($name)
+    {
+        if (defined(Effect::class . "::" . strtoupper($name))) {
+            return self::getEffect(constant(Effect::class . "::" . strtoupper($name)));
+        }
+        return null;
+    }
+
     /**
      * @param int $id
      * @return $this
@@ -104,87 +130,14 @@ class Effect
         return null;
     }
 
-    public static function getEffectByName($name)
-    {
-        if (defined(Effect::class . "::" . strtoupper($name))) {
-            return self::getEffect(constant(Effect::class . "::" . strtoupper($name)));
-        }
-        return null;
-    }
-
-    /** @var int */
-    protected $id;
-
-    protected $name;
-
-    protected $duration;
-
-    protected $amplifier = 0;
-
-    protected $color;
-
-    protected $show = true;
-
-    protected $ambient = false;
-
-    protected $bad;
-
-    public function __construct($id, $name, $r, $g, $b, $isBad = false)
-    {
-        $this->id = $id;
-        $this->name = $name;
-        $this->bad = (bool)$isBad;
-        $this->setColor($r, $g, $b);
-    }
-
     public function getName(): string
     {
         return $this->name;
     }
 
-    public function getId()
-    {
-        return $this->id;
-    }
-
-    public function setDuration($ticks)
-    {
-        $this->duration = (($ticks > self::MAX_DURATION) ? self::MAX_DURATION : $ticks);
-        return $this;
-    }
-
-    public function getDuration()
-    {
-        return $this->duration;
-    }
-
-    public function isVisible()
-    {
-        return $this->show;
-    }
-
     public function setVisible($bool)
     {
         $this->show = (bool)$bool;
-        return $this;
-    }
-
-    /**
-     * @return int
-     */
-    public function getAmplifier()
-    {
-        return $this->amplifier;
-    }
-
-    /**
-     * @param int $amplifier
-     *
-     * @return $this
-     */
-    public function setAmplifier($amplifier)
-    {
-        $this->amplifier = (int)$amplifier;
         return $this;
     }
 
@@ -344,6 +297,46 @@ class Effect
             $speed *= (1 - 0.15 * $this->amplifier);
             $attr->setValue($speed);
         }
+    }
+
+    public function getId()
+    {
+        return $this->id;
+    }
+
+    /**
+     * @return int
+     */
+    public function getAmplifier()
+    {
+        return $this->amplifier;
+    }
+
+    /**
+     * @param int $amplifier
+     *
+     * @return $this
+     */
+    public function setAmplifier($amplifier)
+    {
+        $this->amplifier = (int)$amplifier;
+        return $this;
+    }
+
+    public function isVisible()
+    {
+        return $this->show;
+    }
+
+    public function getDuration()
+    {
+        return $this->duration;
+    }
+
+    public function setDuration($ticks)
+    {
+        $this->duration = (($ticks > self::MAX_DURATION) ? self::MAX_DURATION : $ticks);
+        return $this;
     }
 
     public function remove(Entity $entity)

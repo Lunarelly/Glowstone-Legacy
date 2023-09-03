@@ -52,21 +52,6 @@ class Cake extends Transparent
         return "Cake Block";
     }
 
-    protected function recalculateBoundingBox()
-    {
-
-        $f = (1 + $this->getDamage() * 2) / 16;
-
-        return new AxisAlignedBB(
-            $this->x + $f,
-            $this->y,
-            $this->z + 0.0625,
-            $this->x + 1 - 0.0625,
-            $this->y + 0.5,
-            $this->z + 1 - 0.0625
-        );
-    }
-
     public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)
     {
         $down = $this->getSide(0);
@@ -115,6 +100,21 @@ class Cake extends Transparent
         }
 
         return false;
+    }
+
+    protected function recalculateBoundingBox()
+    {
+
+        $f = (1 + $this->getDamage() * 2) / 16;
+
+        return new AxisAlignedBB(
+            $this->x + $f,
+            $this->y,
+            $this->z + 0.0625,
+            $this->x + 1 - 0.0625,
+            $this->y + 0.5,
+            $this->z + 1 - 0.0625
+        );
     }
 
 }

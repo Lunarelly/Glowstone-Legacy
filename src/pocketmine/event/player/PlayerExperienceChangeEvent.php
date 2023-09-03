@@ -51,14 +51,14 @@ class PlayerExperienceChangeEvent extends PlayerEvent implements Cancellable
         return $this->exp;
     }
 
-    public function getExpLevel()
-    {
-        return $this->expLevel;
-    }
-
     public function setExp($exp)
     {
         $this->exp = $exp;
+    }
+
+    public function getExpLevel()
+    {
+        return $this->expLevel;
     }
 
     public function setExpLevel($level)

@@ -30,14 +30,6 @@ class BrewingInventory extends ContainerInventory
         parent::__construct($tile, InventoryType::get(InventoryType::BREWING_STAND));
     }
 
-    /**
-     * @return BrewingStand
-     */
-    public function getHolder()
-    {
-        return $this->holder;
-    }
-
     public function setIngredient(Item $item)
     {
         $this->setItem(0, $item);
@@ -57,5 +49,13 @@ class BrewingInventory extends ContainerInventory
 
         $this->getHolder()->scheduleUpdate();
         $this->getHolder()->updateSurface();
+    }
+
+    /**
+     * @return BrewingStand
+     */
+    public function getHolder()
+    {
+        return $this->holder;
     }
 }

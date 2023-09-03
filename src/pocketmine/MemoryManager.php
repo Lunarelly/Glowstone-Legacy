@@ -20,10 +20,13 @@
 
 namespace pocketmine;
 
+use InvalidArgumentException;
 use pocketmine\event\server\LowMemoryEvent;
 use pocketmine\event\Timings;
 use pocketmine\scheduler\GarbageCollectionTask;
 use pocketmine\utils\Utils;
+use ReflectionObject;
+use WeakRef;
 
 
 class MemoryManager
@@ -55,7 +58,7 @@ class MemoryManager
     private $chunkCache;
     private $cacheTrigger;
 
-    /** @var \WeakRef[] */
+    /** @var WeakRef[] */
     private $leakWatch = [];
 
     private $leakInfo = [];
@@ -139,33 +142,6 @@ class MemoryManager
         return $this->lowMemory ? min($this->chunkLimit, $distance) : $distance;
     }
 
-    public function trigger($memory, $limit, $global = false, $triggerCount = 0)
-    {
-        $this->server->getLogger()->debug("[Memory Manager] " . ($global ? "Global " : "") . "Low memory triggered, limit " . round(($limit / 4096) / 4096, 2) . "MB, using " . round(($memory / 4096) / 4096, 2) . "MB");
-
-        if ($this->cacheTrigger) {
-            foreach ($this->server->getLevels() as $level) {
-                $level->clearCache(true);
-            }
-        }
-
-        if ($this->chunkTrigger and $this->chunkCollect) {
-            foreach ($this->server->getLevels() as $level) {
-                $level->doChunkGarbageCollection();
-            }
-        }
-
-        $ev = new LowMemoryEvent($memory, $limit, $global, $triggerCount);
-        $this->server->getPluginManager()->callEvent($ev);
-
-        $cycles = 0;
-        if ($this->garbageCollectionTrigger) {
-            $cycles = $this->triggerGarbageCollector();
-        }
-
-        $this->server->getLogger()->debug("[Memory Manager] Freed " . round(($ev->getMemoryFreed() / 4096) / 4096, 2) . "MB, $cycles cycles");
-    }
-
     public function check()
     {
         Timings::$memoryManagerTimer->startTiming();
@@ -204,6 +180,33 @@ class MemoryManager
         Timings::$memoryManagerTimer->stopTiming();
     }
 
+    public function trigger($memory, $limit, $global = false, $triggerCount = 0)
+    {
+        $this->server->getLogger()->debug("[Memory Manager] " . ($global ? "Global " : "") . "Low memory triggered, limit " . round(($limit / 4096) / 4096, 2) . "MB, using " . round(($memory / 4096) / 4096, 2) . "MB");
+
+        if ($this->cacheTrigger) {
+            foreach ($this->server->getLevels() as $level) {
+                $level->clearCache(true);
+            }
+        }
+
+        if ($this->chunkTrigger and $this->chunkCollect) {
+            foreach ($this->server->getLevels() as $level) {
+                $level->doChunkGarbageCollection();
+            }
+        }
+
+        $ev = new LowMemoryEvent($memory, $limit, $global, $triggerCount);
+        $this->server->getPluginManager()->callEvent($ev);
+
+        $cycles = 0;
+        if ($this->garbageCollectionTrigger) {
+            $cycles = $this->triggerGarbageCollector();
+        }
+
+        $this->server->getLogger()->debug("[Memory Manager] Freed " . round(($ev->getMemoryFreed() / 4096) / 4096, 2) . "MB, $cycles cycles");
+    }
+
     public function triggerGarbageCollector()
     {
         Timings::$garbageCollectorTimer->startTiming();
@@ -234,7 +237,7 @@ class MemoryManager
     public function addObjectWatcher($object)
     {
         if (!is_object($object)) {
-            throw new \InvalidArgumentException("Not an object!");
+            throw new InvalidArgumentException("Not an object!");
         }
 
 
@@ -251,7 +254,7 @@ class MemoryManager
         ];
         $this->leakInfo[$id] = $this->leakInfo[$identifier];
 
-        $this->leakWatch[$id] = new \WeakRef($object);
+        $this->leakWatch[$id] = new WeakRef($object);
 
         return $id;
     }
@@ -265,6 +268,15 @@ class MemoryManager
         return false;
     }
 
+    public function doObjectCleanup()
+    {
+        foreach ($this->leakWatch as $id => $w) {
+            if (!$w->valid()) {
+                $this->removeObjectWatch($id);
+            }
+        }
+    }
+
     public function removeObjectWatch($id)
     {
         if (!isset($this->leakWatch[$id])) {
@@ -273,15 +285,6 @@ class MemoryManager
         unset($this->leakInfo[$this->leakInfo[$id]["hash"]]);
         unset($this->leakInfo[$id]);
         unset($this->leakWatch[$id]);
-    }
-
-    public function doObjectCleanup()
-    {
-        foreach ($this->leakWatch as $id => $w) {
-            if (!$w->valid()) {
-                $this->removeObjectWatch($id);
-            }
-        }
     }
 
     public function getObjectInformation($id, $includeObject = false)
@@ -345,7 +348,7 @@ class MemoryManager
 
                 $objects[$hash] = true;
 
-                $reflection = new \ReflectionObject($object);
+                $reflection = new ReflectionObject($object);
 
                 $info = [
                     "information" => "$hash@$className",

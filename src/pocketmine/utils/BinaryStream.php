@@ -22,8 +22,9 @@ namespace pocketmine\utils;
 #ifndef COMPILE
 #endif
 use pocketmine\item\Item;
+use stdClass;
 
-class BinaryStream extends \stdClass
+class BinaryStream extends stdClass
 {
     public $offset;
     public $buffer;
@@ -40,12 +41,6 @@ class BinaryStream extends \stdClass
         $this->offset = 0;
     }
 
-    public function setBuffer($buffer = null, $offset = 0)
-    {
-        $this->buffer = $buffer;
-        $this->offset = (int)$offset;
-    }
-
     public function getOffset()
     {
         return $this->offset;
@@ -54,6 +49,17 @@ class BinaryStream extends \stdClass
     public function getBuffer()
     {
         return $this->buffer;
+    }
+
+    public function setBuffer($buffer = null, $offset = 0)
+    {
+        $this->buffer = $buffer;
+        $this->offset = (int)$offset;
+    }
+
+    public function getLong()
+    {
+        return Binary::readLong($this->get(8));
     }
 
     public function get($len)
@@ -65,16 +71,6 @@ class BinaryStream extends \stdClass
             return substr($this->buffer, $this->offset);
         }
         return $len === 1 ? $this->buffer[$this->offset++] : substr($this->buffer, ($this->offset += $len) - $len, $len);
-    }
-
-    public function put($str)
-    {
-        $this->buffer .= $str;
-    }
-
-    public function getLong()
-    {
-        return Binary::readLong($this->get(8));
     }
 
     public function putLong($v)
@@ -112,21 +108,6 @@ class BinaryStream extends \stdClass
         $this->buffer .= Binary::writeLInt($v);
     }
 
-    public function getSignedShort()
-    {
-        return Binary::readSignedShort($this->get(2));
-    }
-
-    public function putShort($v)
-    {
-        $this->buffer .= Binary::writeShort($v);
-    }
-
-    public function getShort()
-    {
-        return Binary::readShort($this->get(2));
-    }
-
     public function putSignedShort($v)
     {
         $this->buffer .= Binary::writeShort($v);
@@ -142,16 +123,6 @@ class BinaryStream extends \stdClass
         $this->buffer .= Binary::writeFloat($v);
     }
 
-    public function getLShort($signed = true)
-    {
-        return $signed ? Binary::readSignedLShort($this->get(2)) : Binary::readLShort($this->get(2));
-    }
-
-    public function putLShort($v)
-    {
-        $this->buffer .= Binary::writeLShort($v);
-    }
-
     public function getLFloat()
     {
         return Binary::readLFloat($this->get(4));
@@ -160,16 +131,6 @@ class BinaryStream extends \stdClass
     public function putLFloat($v)
     {
         $this->buffer .= Binary::writeLFloat($v);
-    }
-
-    public function getTriad()
-    {
-        return Binary::readTriad($this->get(3));
-    }
-
-    public function putTriad($v)
-    {
-        $this->buffer .= Binary::writeTriad($v);
     }
 
     public function getLTriad()
@@ -182,16 +143,6 @@ class BinaryStream extends \stdClass
         $this->buffer .= Binary::writeLTriad($v);
     }
 
-    public function getByte()
-    {
-        return ord($this->buffer[$this->offset++]);
-    }
-
-    public function putByte($v)
-    {
-        $this->buffer .= chr($v);
-    }
-
     public function getDataArray($len = 10)
     {
         $data = [];
@@ -201,12 +152,32 @@ class BinaryStream extends \stdClass
         return $data;
     }
 
+    public function feof()
+    {
+        return !isset($this->buffer[$this->offset]);
+    }
+
+    public function getTriad()
+    {
+        return Binary::readTriad($this->get(3));
+    }
+
     public function putDataArray(array $data = [])
     {
         foreach ($data as $v) {
             $this->putTriad(strlen($v));
             $this->put($v);
         }
+    }
+
+    public function putTriad($v)
+    {
+        $this->buffer .= Binary::writeTriad($v);
+    }
+
+    public function put($str)
+    {
+        $this->buffer .= $str;
     }
 
     public function getUUID()
@@ -246,6 +217,26 @@ class BinaryStream extends \stdClass
         );
     }
 
+    public function getSignedShort()
+    {
+        return Binary::readSignedShort($this->get(2));
+    }
+
+    public function getByte()
+    {
+        return ord($this->buffer[$this->offset++]);
+    }
+
+    public function getShort()
+    {
+        return Binary::readShort($this->get(2));
+    }
+
+    public function getLShort($signed = true)
+    {
+        return $signed ? Binary::readSignedLShort($this->get(2)) : Binary::readLShort($this->get(2));
+    }
+
     public function putSlot(Item $item)
     {
         if ($item->getId() === 0) {
@@ -261,6 +252,21 @@ class BinaryStream extends \stdClass
         $this->put($nbt);
     }
 
+    public function putShort($v)
+    {
+        $this->buffer .= Binary::writeShort($v);
+    }
+
+    public function putByte($v)
+    {
+        $this->buffer .= chr($v);
+    }
+
+    public function putLShort($v)
+    {
+        $this->buffer .= Binary::writeLShort($v);
+    }
+
     public function getString()
     {
         return $this->get($this->getShort());
@@ -270,10 +276,5 @@ class BinaryStream extends \stdClass
     {
         $this->putShort(strlen($v));
         $this->put($v);
-    }
-
-    public function feof()
-    {
-        return !isset($this->buffer[$this->offset]);
     }
 }

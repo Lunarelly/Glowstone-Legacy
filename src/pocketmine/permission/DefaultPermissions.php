@@ -26,24 +26,6 @@ abstract class DefaultPermissions
 {
     const ROOT = "pocketmine";
 
-    /**
-     * @param Permission $perm
-     * @param Permission $parent
-     *
-     * @return Permission
-     */
-    public static function registerPermission(Permission $perm, Permission $parent = null)
-    {
-        if ($parent instanceof Permission) {
-            $parent->getChildren()[$perm->getName()] = true;
-
-            return self::registerPermission($perm);
-        }
-        Server::getInstance()->getPluginManager()->addPermission($perm);
-
-        return Server::getInstance()->getPluginManager()->getPermission($perm->getName());
-    }
-
     public static function registerCorePermissions()
     {
         $parent = self::registerPermission(new Permission(self::ROOT, "Allows using all PocketMine commands and utilities"));
@@ -151,5 +133,23 @@ abstract class DefaultPermissions
         $commands->recalculatePermissibles();
 
         $parent->recalculatePermissibles();
+    }
+
+    /**
+     * @param Permission $perm
+     * @param Permission $parent
+     *
+     * @return Permission
+     */
+    public static function registerPermission(Permission $perm, Permission $parent = null)
+    {
+        if ($parent instanceof Permission) {
+            $parent->getChildren()[$perm->getName()] = true;
+
+            return self::registerPermission($perm);
+        }
+        Server::getInstance()->getPluginManager()->addPermission($perm);
+
+        return Server::getInstance()->getPluginManager()->getPermission($perm->getName());
     }
 }

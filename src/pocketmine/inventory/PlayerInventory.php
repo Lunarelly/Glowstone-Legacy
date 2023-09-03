@@ -45,9 +45,9 @@ class PlayerInventory extends BaseInventory
         parent::__construct($player, InventoryType::get(InventoryType::PLAYER));
     }
 
-    public function getSize()
+    public function getHotbarSize()
     {
-        return parent::getSize() - 4; //Remove armor slots
+        return 9;
     }
 
     public function setSize($size)
@@ -56,21 +56,54 @@ class PlayerInventory extends BaseInventory
         $this->sendContents($this->getViewers());
     }
 
-    public function getHotbarSlotIndex($index)
+    /**
+     * @param Player|Player[] $target
+     */
+    public function sendContents($target)
     {
-        return ($index >= 0 and $index < $this->getHotbarSize()) ? $this->hotbar[$index] : -1;
-    }
+        if ($target instanceof Player) {
+            $target = [$target];
+        }
 
-    public function setHotbarSlotIndex($index, $slot)
-    {
-        if ($index >= 0 and $index < $this->getHotbarSize() and $slot >= -1 and $slot < $this->getSize()) {
-            $this->hotbar[$index] = $slot;//calculate has been done by client
+        $pk = new ContainerSetContentPacket();
+        $pk->slots = [];
+        for ($i = 0; $i < $this->getSize(); ++$i) { //Do not send armor by error here
+            $pk->slots[$i] = $this->getItem($i);
+        }
+
+        foreach ($target as $player) {
+            $pk->hotbar = [];
+            if ($player === $this->getHolder()) {
+                for ($i = 0; $i < $this->getHotbarSize(); ++$i) {
+                    $index = $this->getHotbarSlotIndex($i);
+                    $pk->hotbar[] = $index <= -1 ? -1 : $index + $this->getHotbarSize();
+                }
+            }
+            if (($id = $player->getWindowId($this)) === -1 or $player->spawned !== true) {
+                $this->close($player);
+                continue;
+            }
+            $pk->windowid = $id;
+            $player->dataPacket(clone $pk);
         }
     }
 
-    public function getHeldItemIndex()
+    public function getSize()
     {
-        return $this->itemInHandIndex;
+        return parent::getSize() - 4; //Remove armor slots
+    }
+
+    /**
+     * @return Human|Player
+     */
+    public function getHolder()
+    {
+        return parent::getHolder();
+    }
+
+    public function getHotbarSlotIndex($index)
+    {
+        return ($index >= 0 and $index < $this->getHotbarSize()) ? $this->hotbar[$index] : -1;
     }
 
     public function setHeldItemIndex($index, $sendHeldItem = true)
@@ -81,50 +114,6 @@ class PlayerInventory extends BaseInventory
             if ($sendHeldItem) {
                 $this->sendHeldItem($this->getHolder()->getViewers());
             }
-        }
-    }
-
-    public function getItemInHand()
-    {
-        $item = $this->getItem($this->getHeldItemSlot());
-        if ($item instanceof Item) {
-            return $item;
-        } else {
-            return Item::get(Item::AIR, 0, 0);
-        }
-    }
-
-    /**
-     * @param Item $item
-     *
-     * @return bool
-     */
-    public function setItemInHand(Item $item)
-    {
-        return $this->setItem($this->getHeldItemSlot(), $item);
-    }
-
-    public function getHeldItemSlot()
-    {
-        return $this->getHotbarSlotIndex($this->itemInHandIndex);
-    }
-
-    public function setHeldItemSlot($slot)
-    {
-        if ($slot >= -1 and $slot < $this->getSize()) {
-            $item = $this->getItem($slot);
-
-            $itemIndex = $this->getHeldItemIndex();
-
-            if ($this->getHolder() instanceof Player) {
-                Server::getInstance()->getPluginManager()->callEvent($ev = new PlayerItemHeldEvent($this->getHolder(), $item, $slot, $itemIndex));
-                if ($ev->isCancelled()) {
-                    $this->sendContents($this->getHolder());
-                    return;
-                }
-            }
-
-            $this->setHotbarSlotIndex($itemIndex, $slot);
         }
     }
 
@@ -157,74 +146,64 @@ class PlayerInventory extends BaseInventory
         }
     }
 
-    public function onSlotChange($index, $before)
+    public function getItemInHand()
     {
-        $holder = $this->getHolder();
-        if (!$holder instanceof Player or !$holder->spawned) {
-            return;
-        }
-
-        parent::onSlotChange($index, $before);
-
-        if ($index >= $this->getSize()) {
-            $this->sendArmorSlot($index, $this->getViewers());
-            $this->sendArmorSlot($index, $this->getHolder()->getViewers());
+        $item = $this->getItem($this->getHeldItemSlot());
+        if ($item instanceof Item) {
+            return $item;
+        } else {
+            return Item::get(Item::AIR, 0, 0);
         }
     }
 
-    public function getHotbarSize()
+    public function getHeldItemSlot()
     {
-        return 9;
+        return $this->getHotbarSlotIndex($this->itemInHandIndex);
     }
 
-    public function getArmorItem($index)
+    public function getHeldItemIndex()
     {
-        return $this->getItem($this->getSize() + $index);
+        return $this->itemInHandIndex;
     }
 
-    public function setArmorItem($index, Item $item)
+    /**
+     * @param int $index
+     * @param Player|Player[] $target
+     */
+    public function sendSlot($index, $target)
     {
-        return $this->setItem($this->getSize() + $index, $item);
+        if ($target instanceof Player) {
+            $target = [$target];
+        }
+
+        $pk = new ContainerSetSlotPacket();
+        $pk->slot = $index;
+        $pk->item = clone $this->getItem($index);
+
+        foreach ($target as $player) {
+            if ($player === $this->getHolder()) {
+                /** @var Player $player */
+                $pk->windowid = 0;
+                $player->dataPacket(clone $pk);
+            } else {
+                if (($id = $player->getWindowId($this)) === -1) {
+                    $this->close($player);
+                    continue;
+                }
+                $pk->windowid = $id;
+                $player->dataPacket(clone $pk);
+            }
+        }
     }
 
-    public function getHelmet()
+    /**
+     * @param Item $item
+     *
+     * @return bool
+     */
+    public function setItemInHand(Item $item)
     {
-        return $this->getItem($this->getSize());
-    }
-
-    public function getChestplate()
-    {
-        return $this->getItem($this->getSize() + 1);
-    }
-
-    public function getLeggings()
-    {
-        return $this->getItem($this->getSize() + 2);
-    }
-
-    public function getBoots()
-    {
-        return $this->getItem($this->getSize() + 3);
-    }
-
-    public function setHelmet(Item $helmet)
-    {
-        return $this->setItem($this->getSize(), $helmet);
-    }
-
-    public function setChestplate(Item $chestplate)
-    {
-        return $this->setItem($this->getSize() + 1, $chestplate);
-    }
-
-    public function setLeggings(Item $leggings)
-    {
-        return $this->setItem($this->getSize() + 2, $leggings);
-    }
-
-    public function setBoots(Item $boots)
-    {
-        return $this->setItem($this->getSize() + 3, $boots);
+        return $this->setItem($this->getHeldItemSlot(), $item);
     }
 
     public function setItem($index, Item $item)
@@ -323,6 +302,38 @@ class PlayerInventory extends BaseInventory
     }
 
     /**
+     * @param int $index
+     * @param Player|Player[] $target
+     */
+    public function sendArmorSlot($index, $target)
+    {
+        if ($target instanceof Player) {
+            $target = [$target];
+        }
+
+        $armor = $this->getArmorContents();
+
+        $pk = new MobArmorEquipmentPacket();
+        $pk->eid = $this->getHolder()->getId();
+        $pk->slots = $armor;
+        $pk->encode();
+        $pk->isEncoded = true;
+
+        foreach ($target as $player) {
+            if ($player === $this->getHolder()) {
+                /** @var Player $player */
+                $pk2 = new ContainerSetSlotPacket();
+                $pk2->windowid = ContainerSetContentPacket::SPECIAL_ARMOR;
+                $pk2->slot = $index - $this->getSize();
+                $pk2->item = $this->getItem($index);
+                $player->dataPacket($pk2);
+            } else {
+                $player->dataPacket($pk);
+            }
+        }
+    }
+
+    /**
      * @return Item[]
      */
     public function getArmorContents()
@@ -334,6 +345,97 @@ class PlayerInventory extends BaseInventory
         }
 
         return $armor;
+    }
+
+    public function onSlotChange($index, $before)
+    {
+        $holder = $this->getHolder();
+        if (!$holder instanceof Player or !$holder->spawned) {
+            return;
+        }
+
+        parent::onSlotChange($index, $before);
+
+        if ($index >= $this->getSize()) {
+            $this->sendArmorSlot($index, $this->getViewers());
+            $this->sendArmorSlot($index, $this->getHolder()->getViewers());
+        }
+    }
+
+    public function setHotbarSlotIndex($index, $slot)
+    {
+        if ($index >= 0 and $index < $this->getHotbarSize() and $slot >= -1 and $slot < $this->getSize()) {
+            $this->hotbar[$index] = $slot;//calculate has been done by client
+        }
+    }
+
+    public function setHeldItemSlot($slot)
+    {
+        if ($slot >= -1 and $slot < $this->getSize()) {
+            $item = $this->getItem($slot);
+
+            $itemIndex = $this->getHeldItemIndex();
+
+            if ($this->getHolder() instanceof Player) {
+                Server::getInstance()->getPluginManager()->callEvent($ev = new PlayerItemHeldEvent($this->getHolder(), $item, $slot, $itemIndex));
+                if ($ev->isCancelled()) {
+                    $this->sendContents($this->getHolder());
+                    return;
+                }
+            }
+
+            $this->setHotbarSlotIndex($itemIndex, $slot);
+        }
+    }
+
+    public function getArmorItem($index)
+    {
+        return $this->getItem($this->getSize() + $index);
+    }
+
+    public function setArmorItem($index, Item $item)
+    {
+        return $this->setItem($this->getSize() + $index, $item);
+    }
+
+    public function getHelmet()
+    {
+        return $this->getItem($this->getSize());
+    }
+
+    public function getChestplate()
+    {
+        return $this->getItem($this->getSize() + 1);
+    }
+
+    public function getLeggings()
+    {
+        return $this->getItem($this->getSize() + 2);
+    }
+
+    public function getBoots()
+    {
+        return $this->getItem($this->getSize() + 3);
+    }
+
+    public function setHelmet(Item $helmet)
+    {
+        return $this->setItem($this->getSize(), $helmet);
+    }
+
+    public function setChestplate(Item $chestplate)
+    {
+        return $this->setItem($this->getSize() + 1, $chestplate);
+    }
+
+    public function setLeggings(Item $leggings)
+    {
+        return $this->setItem($this->getSize() + 2, $leggings);
+    }
+
+    public function setBoots(Item $boots)
+    {
+        return $this->setItem($this->getSize() + 3, $boots);
     }
 
     public function clearAll()
@@ -389,109 +491,6 @@ class PlayerInventory extends BaseInventory
                 $this->setItem($this->getSize() + $i, $items[$i]);
             }
         }
-    }
-
-
-    /**
-     * @param int $index
-     * @param Player|Player[] $target
-     */
-    public function sendArmorSlot($index, $target)
-    {
-        if ($target instanceof Player) {
-            $target = [$target];
-        }
-
-        $armor = $this->getArmorContents();
-
-        $pk = new MobArmorEquipmentPacket();
-        $pk->eid = $this->getHolder()->getId();
-        $pk->slots = $armor;
-        $pk->encode();
-        $pk->isEncoded = true;
-
-        foreach ($target as $player) {
-            if ($player === $this->getHolder()) {
-                /** @var Player $player */
-                $pk2 = new ContainerSetSlotPacket();
-                $pk2->windowid = ContainerSetContentPacket::SPECIAL_ARMOR;
-                $pk2->slot = $index - $this->getSize();
-                $pk2->item = $this->getItem($index);
-                $player->dataPacket($pk2);
-            } else {
-                $player->dataPacket($pk);
-            }
-        }
-    }
-
-    /**
-     * @param Player|Player[] $target
-     */
-    public function sendContents($target)
-    {
-        if ($target instanceof Player) {
-            $target = [$target];
-        }
-
-        $pk = new ContainerSetContentPacket();
-        $pk->slots = [];
-        for ($i = 0; $i < $this->getSize(); ++$i) { //Do not send armor by error here
-            $pk->slots[$i] = $this->getItem($i);
-        }
-
-        foreach ($target as $player) {
-            $pk->hotbar = [];
-            if ($player === $this->getHolder()) {
-                for ($i = 0; $i < $this->getHotbarSize(); ++$i) {
-                    $index = $this->getHotbarSlotIndex($i);
-                    $pk->hotbar[] = $index <= -1 ? -1 : $index + $this->getHotbarSize();
-                }
-            }
-            if (($id = $player->getWindowId($this)) === -1 or $player->spawned !== true) {
-                $this->close($player);
-                continue;
-            }
-            $pk->windowid = $id;
-            $player->dataPacket(clone $pk);
-        }
-    }
-
-    /**
-     * @param int $index
-     * @param Player|Player[] $target
-     */
-    public function sendSlot($index, $target)
-    {
-        if ($target instanceof Player) {
-            $target = [$target];
-        }
-
-        $pk = new ContainerSetSlotPacket();
-        $pk->slot = $index;
-        $pk->item = clone $this->getItem($index);
-
-        foreach ($target as $player) {
-            if ($player === $this->getHolder()) {
-                /** @var Player $player */
-                $pk->windowid = 0;
-                $player->dataPacket(clone $pk);
-            } else {
-                if (($id = $player->getWindowId($this)) === -1) {
-                    $this->close($player);
-                    continue;
-                }
-                $pk->windowid = $id;
-                $player->dataPacket(clone $pk);
-            }
-        }
-    }
-
-    /**
-     * @return Human|Player
-     */
-    public function getHolder()
-    {
-        return parent::getHolder();
     }
 
 }

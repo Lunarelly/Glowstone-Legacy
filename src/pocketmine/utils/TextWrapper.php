@@ -24,6 +24,8 @@ namespace pocketmine\utils;
 abstract class TextWrapper
 {
 
+    const CHAT_WINDOW_WIDTH = 240;
+    const CHAT_STRING_LENGTH = 119;
     private static $characterWidths = [
         4, 2, 5, 6, 6, 6, 6, 3, 5, 5, 5, 6, 2, 6, 2, 6,
         6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 2, 2, 5, 6, 5, 6,
@@ -32,10 +34,6 @@ abstract class TextWrapper
         6, 6, 6, 6, 6, 5, 6, 6, 2, 6, 5, 3, 6, 6, 6, 6,
         6, 6, 6, 4, 6, 6, 6, 6, 6, 6, 5, 2, 5, 7
     ];
-
-    const CHAT_WINDOW_WIDTH = 240;
-    const CHAT_STRING_LENGTH = 119;
-
     private static $allowedChars = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_abcdefghijklmnopqrstuvwxyz{|}~";
 
     private static $allowedCharsArray = [];

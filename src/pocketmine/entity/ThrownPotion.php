@@ -58,6 +58,34 @@ class ThrownPotion extends Projectile
         return (int)$this->namedtag["PotionId"];
     }
 
+    public function onUpdate($currentTick)
+    {
+        if ($this->closed) {
+            return false;
+        }
+
+        $this->timings->startTiming();
+
+        $hasUpdate = parent::onUpdate($currentTick);
+
+        $this->age++;
+
+        if ($this->age > 1200 or $this->isCollided) {
+            $this->kill();
+            $this->close();
+            $hasUpdate = true;
+        }
+
+        if ($this->onGround) {
+            $this->kill();
+            $this->close();
+        }
+
+        $this->timings->stopTiming();
+
+        return $hasUpdate;
+    }
+
     public function kill()
     {
         $color = Potion::getColor($this->getPotionId());
@@ -164,34 +192,6 @@ class ThrownPotion extends Projectile
         }
 
         parent::kill();
-    }
-
-    public function onUpdate($currentTick)
-    {
-        if ($this->closed) {
-            return false;
-        }
-
-        $this->timings->startTiming();
-
-        $hasUpdate = parent::onUpdate($currentTick);
-
-        $this->age++;
-
-        if ($this->age > 1200 or $this->isCollided) {
-            $this->kill();
-            $this->close();
-            $hasUpdate = true;
-        }
-
-        if ($this->onGround) {
-            $this->kill();
-            $this->close();
-        }
-
-        $this->timings->stopTiming();
-
-        return $hasUpdate;
     }
 
     public function spawnTo(Player $player)

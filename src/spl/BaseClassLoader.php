@@ -18,10 +18,10 @@
  *
  */
 
-class BaseClassLoader extends \Threaded implements ClassLoader
+class BaseClassLoader extends Threaded implements ClassLoader
 {
 
-    /** @var \ClassLoader */
+    /** @var ClassLoader */
     private $parent;
     /** @var string[] */
     private $lookup;
@@ -35,8 +35,8 @@ class BaseClassLoader extends \Threaded implements ClassLoader
     public function __construct(ClassLoader $parent = null)
     {
         $this->parent = $parent;
-        $this->lookup = new \Threaded;
-        $this->classes = new \Threaded;
+        $this->lookup = new Threaded();
+        $this->classes = new Threaded();
     }
 
     /**
@@ -105,16 +105,6 @@ class BaseClassLoader extends \Threaded implements ClassLoader
     }
 
     /**
-     * Returns the parent ClassLoader, if any
-     *
-     * @return ClassLoader
-     */
-    public function getParent()
-    {
-        return $this->parent;
-    }
-
-    /**
      * Attaches the ClassLoader to the PHP runtime
      *
      * @param bool $prepend
@@ -180,5 +170,15 @@ class BaseClassLoader extends \Threaded implements ClassLoader
         }
 
         return null;
+    }
+
+    /**
+     * Returns the parent ClassLoader, if any
+     *
+     * @return ClassLoader
+     */
+    public function getParent()
+    {
+        return $this->parent;
     }
 }

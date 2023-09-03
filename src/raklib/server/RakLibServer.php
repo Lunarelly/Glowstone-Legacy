@@ -20,67 +20,74 @@
 
 namespace raklib\server;
 
-class RakLibServer extends \Thread
+use ClassLoader;
+use Exception;
+use Phar;
+use ReflectionClass;
+use Thread;
+use Threaded;
+use ThreadedLogger;
+use function getcwd;
+
+class RakLibServer extends Thread
 {
+    public $loadPaths;
     protected $port;
     protected $interface;
-    /** @var \ThreadedLogger */
+    /** @var ThreadedLogger */
     protected $logger;
     protected $loader;
-
-    public $loadPaths;
-
     protected $shutdown;
 
-    /** @var \Threaded */
+    /** @var Threaded */
     protected $externalQueue;
-    /** @var \Threaded */
+    /** @var Threaded */
     protected $internalQueue;
 
     protected $mainPath;
 
     /**
-     * @param \ThreadedLogger $logger
-     * @param \ClassLoader $loader
+     * @param ThreadedLogger $logger
+     * @param ClassLoader $loader
      * @param int $port
      * @param string $interface
      *
-     * @throws \Exception
+     * @throws Exception
      */
-    public function __construct(\ThreadedLogger $logger, \ClassLoader $loader, $port, $interface = "0.0.0.0")
+    public function __construct(ThreadedLogger $logger, ClassLoader $loader, $port, $interface = "0.0.0.0")
     {
         $this->port = (int)$port;
         if ($port < 1 or $port > 65536) {
-            throw new \Exception("Invalid port range");
+            throw new Exception("Invalid port range");
         }
 
         $this->interface = $interface;
         $this->logger = $logger;
         $this->loader = $loader;
         $loadPaths = [];
-        $this->addDependency($loadPaths, new \ReflectionClass($logger));
-        $this->addDependency($loadPaths, new \ReflectionClass($loader));
+        $this->addDependency($loadPaths, new ReflectionClass($logger));
+        $this->addDependency($loadPaths, new ReflectionClass($loader));
         $this->loadPaths = array_reverse($loadPaths);
         $this->shutdown = false;
 
-        $this->externalQueue = new \Threaded;
-        $this->internalQueue = new \Threaded;
+        $this->externalQueue = new Threaded();
+        $this->internalQueue = new Threaded();
 
-        if (\Phar::running(true) !== "") {
-            $this->mainPath = \Phar::running(true);
+        if (Phar::running(true) !== "") {
+            $this->mainPath = Phar::running(true);
         } else {
-            $this->mainPath = \getcwd() . DIRECTORY_SEPARATOR;
+            $this->mainPath = getcwd() . DIRECTORY_SEPARATOR;
         }
         $this->start();
     }
 
-    protected function addDependency(array &$loadPaths, \ReflectionClass $dep)
+    protected function addDependency(array &$loadPaths, ReflectionClass $dep)
     {
         if ($dep->getFileName() !== false) {
             $loadPaths[$dep->getName()] = $dep->getFileName();
         }
 
-        if ($dep->getParentClass() instanceof \ReflectionClass) {
+        if ($dep->getParentClass() instanceof ReflectionClass) {
             $this->addDependency($loadPaths, $dep->getParentClass());
         }
 
@@ -110,15 +117,7 @@ class RakLibServer extends \Thread
     }
 
     /**
-     * @return \ThreadedLogger
-     */
-    public function getLogger()
-    {
-        return $this->logger;
-    }
-
-    /**
-     * @return \Threaded
+     * @return Threaded
      */
     public function getExternalQueue()
     {
@@ -126,7 +125,7 @@ class RakLibServer extends \Thread
     }
 
     /**
-     * @return \Threaded
+     * @return Threaded
      */
     public function getInternalQueue()
     {
@@ -158,6 +157,14 @@ class RakLibServer extends \Thread
         if ($this->shutdown !== true) {
             $this->getLogger()->emergency("RakLib crashed!");
         }
+    }
+
+    /**
+     * @return ThreadedLogger
+     */
+    public function getLogger()
+    {
+        return $this->logger;
     }
 
     public function errorHandler($errno, $errstr, $errfile, $errline, $trace = null)
@@ -198,13 +205,18 @@ class RakLibServer extends \Thread
         return true;
     }
 
+    public function cleanPath($path)
+    {
+        return rtrim(str_replace(["\\", ".php", "phar:// ", rtrim(str_replace(["\\", "phar:// "], ["/", ""], $this->mainPath), "/")], ["/", "", "", ""], $path), "/");
+    }
+
     public function getTrace($start = 1, $trace = null)
     {
         if ($trace === null) {
             if (function_exists("xdebug_get_function_stack") && ini_get("xdebug.mode") === "develop") {
                 $trace = array_reverse(xdebug_get_function_stack());
             } else {
-                $e = new \Exception();
+                $e = new Exception();
                 $trace = $e->getTrace();
             }
         }
@@ -227,11 +239,6 @@ class RakLibServer extends \Thread
         }
 
         return $messages;
-    }
-
-    public function cleanPath($path)
-    {
-        return rtrim(str_replace(["\\", ".php", "phar:// ", rtrim(str_replace(["\\", "phar:// "], ["/", ""], $this->mainPath), "/")], ["/", "", "", ""], $path), "/");
     }
 
     public function run()

@@ -60,28 +60,6 @@ class ActiveRedstoneLamp extends Solid implements ElectricalAppliance
         ];
     }
 
-    public function isLightedByAround()
-    {
-        return ($this->meta == 1);
-    }
-
-    protected function checkPower(array $ignore = [])
-    {
-        if ($this->isLightedByAround()) {
-            $sides = [Vector3::SIDE_EAST, Vector3::SIDE_WEST, Vector3::SIDE_SOUTH, Vector3::SIDE_NORTH, Vector3::SIDE_UP, Vector3::SIDE_DOWN];
-            foreach ($sides as $side) {
-                if (!in_array($side, $ignore)) {
-                    /** @var ActiveRedstoneLamp $block */
-                    $block = $this->getSide($side);
-                    if ($block->getId() == $this->id) {
-                        if (!$block->isLightedByAround()) return true;
-                    }
-                }
-            }
-        }
-        return false;
-    }
-
     public function lightAround()
     {
         $sides = [Vector3::SIDE_EAST, Vector3::SIDE_WEST, Vector3::SIDE_SOUTH, Vector3::SIDE_NORTH, Vector3::SIDE_UP, Vector3::SIDE_DOWN];
@@ -92,6 +70,18 @@ class ActiveRedstoneLamp extends Solid implements ElectricalAppliance
                 $block->turnOn();
             }
         }
+    }
+
+    public function turnOn()
+    {
+        /*if($this->isLightedByAround()){
+            $this->meta = 0;
+            $this->getLevel()->setBlock($this, $this, true, false);
+            $this->lightAround();
+        }*/
+        $this->meta = 0;
+        $this->getLevel()->setBlock($this, $this, true, false);
+        return true;
     }
 
     protected function turnAroundOff(array $ignore = [])
@@ -113,16 +103,26 @@ class ActiveRedstoneLamp extends Solid implements ElectricalAppliance
         }
     }
 
-    public function turnOn()
+    public function isLightedByAround()
     {
-        /*if($this->isLightedByAround()){
-            $this->meta = 0;
-            $this->getLevel()->setBlock($this, $this, true, false);
-            $this->lightAround();
-        }*/
-        $this->meta = 0;
-        $this->getLevel()->setBlock($this, $this, true, false);
-        return true;
+        return ($this->meta == 1);
+    }
+
+    protected function checkPower(array $ignore = [])
+    {
+        if ($this->isLightedByAround()) {
+            $sides = [Vector3::SIDE_EAST, Vector3::SIDE_WEST, Vector3::SIDE_SOUTH, Vector3::SIDE_NORTH, Vector3::SIDE_UP, Vector3::SIDE_DOWN];
+            foreach ($sides as $side) {
+                if (!in_array($side, $ignore)) {
+                    /** @var ActiveRedstoneLamp $block */
+                    $block = $this->getSide($side);
+                    if ($block->getId() == $this->id) {
+                        if (!$block->isLightedByAround()) return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     public function turnOff()

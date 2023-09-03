@@ -36,6 +36,8 @@ abstract class Generator
 {
     private static $list = [];
 
+    abstract public function __construct(array $settings = []);
+
     public static function addGenerator($object, $name)
     {
         if (is_subclass_of($object, Generator::class) and !isset(Generator::$list[$name = strtolower($name)])) {
@@ -255,8 +257,6 @@ abstract class Generator
     {
         return 0;
     }
-
-    abstract public function __construct(array $settings = []);
 
     abstract public function init(ChunkManager $level, Random $random);
 

@@ -68,19 +68,19 @@ class PlayerTransferEvent extends PlayerEvent implements Cancellable
     }
 
     /**
-     * @return string
-     */
-    public function getAddress(): string
-    {
-        return $this->address;
-    }
-
-    /**
      * @param int $port
      */
     public function setPort(int $port)
     {
         $this->port = $port;
+    }
+
+    /**
+     * @return string
+     */
+    public function getAddress(): string
+    {
+        return $this->address;
     }
 
     /**

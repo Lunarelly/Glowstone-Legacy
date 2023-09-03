@@ -26,6 +26,8 @@ use pocketmine\plugin\PluginLoadOrder;
 use pocketmine\utils\Utils;
 use pocketmine\utils\VersionString;
 use raklib\RakLib;
+use ReflectionClass;
+use RuntimeException;
 
 class CrashDump
 {
@@ -45,7 +47,7 @@ class CrashDump
         $this->path = $this->server->getCrashPath() . "CrashDump_" . date("D_M_j-H.i.s-T_Y", $this->time) . ".log";
         $this->fp = @fopen($this->path, "wb");
         if (!is_resource($this->fp)) {
-            throw new \RuntimeException("Could not create Crash Dump");
+            throw new RuntimeException("Could not create Crash Dump");
         }
         $this->data["time"] = $this->time;
         $this->addLine($this->server->getName() . " Crash Dump " . date("D M j H:i:s T Y", $this->time));
@@ -59,32 +61,117 @@ class CrashDump
         //$this->encodeData();
     }
 
-    public function getPath()
+    public function addLine($line = "")
     {
-        return $this->path;
+        fwrite($this->fp, $line . PHP_EOL);
     }
 
-    public function getEncodedData()
+    private function baseCrash()
     {
-        return $this->encodedData;
-    }
+        global $lastExceptionError, $lastError;
 
-    public function getData()
-    {
-        return $this->data;
-    }
+        if (isset($lastExceptionError)) {
+            $error = $lastExceptionError;
+        } else {
+            $error = (array)error_get_last();
+            $error["trace"] = @getTrace(3);
+            $errorConversion = [
+                E_ERROR => "E_ERROR",
+                E_WARNING => "E_WARNING",
+                E_PARSE => "E_PARSE",
+                E_NOTICE => "E_NOTICE",
+                E_CORE_ERROR => "E_CORE_ERROR",
+                E_CORE_WARNING => "E_CORE_WARNING",
+                E_COMPILE_ERROR => "E_COMPILE_ERROR",
+                E_COMPILE_WARNING => "E_COMPILE_WARNING",
+                E_USER_ERROR => "E_USER_ERROR",
+                E_USER_WARNING => "E_USER_WARNING",
+                E_USER_NOTICE => "E_USER_NOTICE",
+                E_STRICT => "E_STRICT",
+                E_RECOVERABLE_ERROR => "E_RECOVERABLE_ERROR",
+                E_DEPRECATED => "E_DEPRECATED",
+                E_USER_DEPRECATED => "E_USER_DEPRECATED",
+            ];
+            $error["fullFile"] = $error["file"];
+            $error["file"] = cleanPath($error["file"]);
+            $error["type"] = isset($errorConversion[$error["type"]]) ? $errorConversion[$error["type"]] : $error["type"];
+            if (($pos = strpos($error["message"], "\n")) !== false) {
+                $error["message"] = substr($error["message"], 0, $pos);
+            }
+        }
 
-    private function encodeData()
-    {
+        if (isset($lastError)) {
+            $this->data["lastError"] = $lastError;
+        }
+
+        $this->data["error"] = $error;
+        unset($this->data["error"]["fullFile"]);
+        unset($this->data["error"]["trace"]);
+        $this->addLine("Error: " . $error["message"]);
+        $this->addLine("File: " . $error["file"]);
+        $this->addLine("Line: " . $error["line"]);
+        $this->addLine("Type: " . $error["type"]);
+
+        if (strpos($error["file"], "src/pocketmine/") === false and strpos($error["file"], "src/raklib/") === false and file_exists($error["fullFile"])) {
+            $this->addLine();
+            $this->addLine("Crash by plugin:");
+            $this->data["plugin"] = true;
+
+            $reflection = new ReflectionClass(PluginBase::class);
+            $file = $reflection->getProperty("file");
+            $file->setAccessible(true);
+            foreach ($this->server->getPluginManager()->getPlugins() as $plugin) {
+                $filePath = cleanPath($file->getValue($plugin));
+                if (strpos($error["file"], $filePath) === 0) {
+                    $this->data["plugin"] = $plugin->getName();
+                    $this->addLine("Plugin: " . $plugin->getDescription()->getFullName());
+                    break;
+                }
+            }
+        } else {
+            $this->data["plugin"] = false;
+        }
+
         $this->addLine();
-        $this->addLine("----------------------REPORT THE DATA BELOW THIS LINE-----------------------");
+        $this->addLine("Code:");
+        $this->data["code"] = [];
+
+        if ($this->server->getProperty("auto-report.send-code", true) !== false) {
+            $file = @file($error["fullFile"], FILE_IGNORE_NEW_LINES);
+            for ($l = max(0, $error["line"] - 10); $l < $error["line"] + 10; ++$l) {
+                $this->addLine("[" . ($l + 1) . "] " . @$file[$l]);
+                $this->data["code"][$l + 1] = @$file[$l];
+            }
+        }
+
         $this->addLine();
-        $this->addLine("===BEGIN CRASH DUMP===");
-        $this->encodedData = zlib_encode(json_encode($this->data, JSON_UNESCAPED_SLASHES), ZLIB_ENCODING_DEFLATE, 9);
-        foreach (str_split(base64_encode($this->encodedData), 76) as $line) {
+        $this->addLine("Backtrace:");
+        foreach (($this->data["trace"] = $error["trace"]) as $line) {
             $this->addLine($line);
         }
-        $this->addLine("===END CRASH DUMP===");
+        $this->addLine();
+    }
+
+    private function generalData()
+    {
+        $version = new VersionString();
+        $this->data["general"] = [];
+        $this->data["general"]["version"] = $version->get(false);
+        $this->data["general"]["build"] = $version->getBuild();
+        $this->data["general"]["protocol"] = Info::CURRENT_PROTOCOL;
+        $this->data["general"]["api"] = API_VERSION;
+        $this->data["general"]["git"] = GIT_COMMIT;
+        $this->data["general"]["raklib"] = RakLib::VERSION;
+        $this->data["general"]["uname"] = php_uname("a");
+        $this->data["general"]["php"] = phpversion();
+        $this->data["general"]["zend"] = zend_version();
+        $this->data["general"]["php_os"] = PHP_OS;
+        $this->data["general"]["os"] = Utils::getOS();
+        $this->addLine("Glowstone version: " . $version->get(false) . " #" . $version->getBuild() . " [Protocol " . Info::CURRENT_PROTOCOL . "; API " . API_VERSION . "]");
+        $this->addLine("uname -a: " . php_uname("a"));
+        $this->addLine("PHP version: " . phpversion());
+        $this->addLine("Zend version: " . zend_version());
+        $this->addLine("OS: " . PHP_OS . ", " . Utils::getOS());
     }
 
     private function pluginsData()
@@ -139,122 +226,37 @@ class CrashDump
         }
     }
 
-    private function baseCrash()
+    public function getPath()
     {
-        global $lastExceptionError, $lastError;
-
-        if (isset($lastExceptionError)) {
-            $error = $lastExceptionError;
-        } else {
-            $error = (array)error_get_last();
-            $error["trace"] = @getTrace(3);
-            $errorConversion = [
-                E_ERROR => "E_ERROR",
-                E_WARNING => "E_WARNING",
-                E_PARSE => "E_PARSE",
-                E_NOTICE => "E_NOTICE",
-                E_CORE_ERROR => "E_CORE_ERROR",
-                E_CORE_WARNING => "E_CORE_WARNING",
-                E_COMPILE_ERROR => "E_COMPILE_ERROR",
-                E_COMPILE_WARNING => "E_COMPILE_WARNING",
-                E_USER_ERROR => "E_USER_ERROR",
-                E_USER_WARNING => "E_USER_WARNING",
-                E_USER_NOTICE => "E_USER_NOTICE",
-                E_STRICT => "E_STRICT",
-                E_RECOVERABLE_ERROR => "E_RECOVERABLE_ERROR",
-                E_DEPRECATED => "E_DEPRECATED",
-                E_USER_DEPRECATED => "E_USER_DEPRECATED",
-            ];
-            $error["fullFile"] = $error["file"];
-            $error["file"] = cleanPath($error["file"]);
-            $error["type"] = isset($errorConversion[$error["type"]]) ? $errorConversion[$error["type"]] : $error["type"];
-            if (($pos = strpos($error["message"], "\n")) !== false) {
-                $error["message"] = substr($error["message"], 0, $pos);
-            }
-        }
-
-        if (isset($lastError)) {
-            $this->data["lastError"] = $lastError;
-        }
-
-        $this->data["error"] = $error;
-        unset($this->data["error"]["fullFile"]);
-        unset($this->data["error"]["trace"]);
-        $this->addLine("Error: " . $error["message"]);
-        $this->addLine("File: " . $error["file"]);
-        $this->addLine("Line: " . $error["line"]);
-        $this->addLine("Type: " . $error["type"]);
-
-        if (strpos($error["file"], "src/pocketmine/") === false and strpos($error["file"], "src/raklib/") === false and file_exists($error["fullFile"])) {
-            $this->addLine();
-            $this->addLine("Crash by plugin:");
-            $this->data["plugin"] = true;
-
-            $reflection = new \ReflectionClass(PluginBase::class);
-            $file = $reflection->getProperty("file");
-            $file->setAccessible(true);
-            foreach ($this->server->getPluginManager()->getPlugins() as $plugin) {
-                $filePath = \pocketmine\cleanPath($file->getValue($plugin));
-                if (strpos($error["file"], $filePath) === 0) {
-                    $this->data["plugin"] = $plugin->getName();
-                    $this->addLine("Plugin: " . $plugin->getDescription()->getFullName());
-                    break;
-                }
-            }
-        } else {
-            $this->data["plugin"] = false;
-        }
-
-        $this->addLine();
-        $this->addLine("Code:");
-        $this->data["code"] = [];
-
-        if ($this->server->getProperty("auto-report.send-code", true) !== false) {
-            $file = @file($error["fullFile"], FILE_IGNORE_NEW_LINES);
-            for ($l = max(0, $error["line"] - 10); $l < $error["line"] + 10; ++$l) {
-                $this->addLine("[" . ($l + 1) . "] " . @$file[$l]);
-                $this->data["code"][$l + 1] = @$file[$l];
-            }
-        }
-
-        $this->addLine();
-        $this->addLine("Backtrace:");
-        foreach (($this->data["trace"] = $error["trace"]) as $line) {
-            $this->addLine($line);
-        }
-        $this->addLine();
+        return $this->path;
     }
 
-    private function generalData()
+    public function getEncodedData()
     {
-        $version = new VersionString();
-        $this->data["general"] = [];
-        $this->data["general"]["version"] = $version->get(false);
-        $this->data["general"]["build"] = $version->getBuild();
-        $this->data["general"]["protocol"] = Info::CURRENT_PROTOCOL;
-        $this->data["general"]["api"] = \pocketmine\API_VERSION;
-        $this->data["general"]["git"] = \pocketmine\GIT_COMMIT;
-        $this->data["general"]["raklib"] = RakLib::VERSION;
-        $this->data["general"]["uname"] = php_uname("a");
-        $this->data["general"]["php"] = phpversion();
-        $this->data["general"]["zend"] = zend_version();
-        $this->data["general"]["php_os"] = PHP_OS;
-        $this->data["general"]["os"] = Utils::getOS();
-        $this->addLine("Glowstone version: " . $version->get(false) . " #" . $version->getBuild() . " [Protocol " . Info::CURRENT_PROTOCOL . "; API " . API_VERSION . "]");
-        $this->addLine("uname -a: " . php_uname("a"));
-        $this->addLine("PHP version: " . phpversion());
-        $this->addLine("Zend version: " . zend_version());
-        $this->addLine("OS: " . PHP_OS . ", " . Utils::getOS());
+        return $this->encodedData;
     }
 
-    public function addLine($line = "")
+    public function getData()
     {
-        fwrite($this->fp, $line . PHP_EOL);
+        return $this->data;
     }
 
     public function add($str)
     {
         fwrite($this->fp, $str);
+    }
+
+    private function encodeData()
+    {
+        $this->addLine();
+        $this->addLine("----------------------REPORT THE DATA BELOW THIS LINE-----------------------");
+        $this->addLine();
+        $this->addLine("===BEGIN CRASH DUMP===");
+        $this->encodedData = zlib_encode(json_encode($this->data, JSON_UNESCAPED_SLASHES), ZLIB_ENCODING_DEFLATE, 9);
+        foreach (str_split(base64_encode($this->encodedData), 76) as $line) {
+            $this->addLine($line);
+        }
+        $this->addLine("===END CRASH DUMP===");
     }
 
 }

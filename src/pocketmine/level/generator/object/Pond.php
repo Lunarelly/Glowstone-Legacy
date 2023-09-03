@@ -27,8 +27,8 @@ use pocketmine\utils\Random;
 
 class Pond
 {
-    private $random;
     public $type;
+    private $random;
 
     public function __construct(Random $random, Block $type)
     {

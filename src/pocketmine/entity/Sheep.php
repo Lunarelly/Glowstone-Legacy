@@ -38,11 +38,6 @@ class Sheep extends Animal implements Colorable
     public $length = 1.4375;
     public $height = 1.8;
 
-    public function getName(): string
-    {
-        return "Sheep";
-    }
-
     public function __construct(FullChunk $chunk, CompoundTag $nbt)
     {
         if (!isset($nbt->Color)) {
@@ -77,6 +72,11 @@ class Sheep extends Animal implements Colorable
     public function getColor(): int
     {
         return (int)$this->namedtag["Color"];
+    }
+
+    public function getName(): string
+    {
+        return "Sheep";
     }
 
     public function setColor(int $color)

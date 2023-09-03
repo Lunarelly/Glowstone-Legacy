@@ -25,14 +25,12 @@ use pocketmine\event\Cancellable;
 
 class EntityRegainHealthEvent extends EntityEvent implements Cancellable
 {
-    public static $handlerList = null;
-
     const CAUSE_REGEN = 0;
     const CAUSE_EATING = 1;
     const CAUSE_MAGIC = 2;
     const CAUSE_CUSTOM = 3;
     const CAUSE_SATURATION = 4;
-
+    public static $handlerList = null;
     private $amount;
     private $reason;
 

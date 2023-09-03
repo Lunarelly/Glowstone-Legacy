@@ -41,31 +41,6 @@ class DoubleChestInventory extends ChestInventory implements InventoryHolder
         BaseInventory::__construct($this, InventoryType::get(InventoryType::DOUBLE_CHEST), $items);
     }
 
-    public function getInventory()
-    {
-        return $this;
-    }
-
-    public function getHolder()
-    {
-        return $this->left->getHolder();
-    }
-
-    public function getItem($index)
-    {
-        return $index < $this->left->getSize() ? $this->left->getItem($index) : $this->right->getItem($index - $this->right->getSize());
-    }
-
-    public function setItem($index, Item $item)
-    {
-        return $index < $this->left->getSize() ? $this->left->setItem($index, $item) : $this->right->setItem($index - $this->right->getSize(), $item);
-    }
-
-    public function clear($index)
-    {
-        return $index < $this->left->getSize() ? $this->left->clear($index) : $this->right->clear($index - $this->right->getSize());
-    }
-
     public function getContents()
     {
         $contents = [];
@@ -74,6 +49,16 @@ class DoubleChestInventory extends ChestInventory implements InventoryHolder
         }
 
         return $contents;
+    }
+
+    public function getItem($index)
+    {
+        return $index < $this->left->getSize() ? $this->left->getItem($index) : $this->right->getItem($index - $this->right->getSize());
+    }
+
+    public function getInventory()
+    {
+        return $this;
     }
 
     /**
@@ -101,6 +86,16 @@ class DoubleChestInventory extends ChestInventory implements InventoryHolder
         }
     }
 
+    public function clear($index)
+    {
+        return $index < $this->left->getSize() ? $this->left->clear($index) : $this->right->clear($index - $this->right->getSize());
+    }
+
+    public function setItem($index, Item $item)
+    {
+        return $index < $this->left->getSize() ? $this->left->setItem($index, $item) : $this->right->setItem($index - $this->right->getSize(), $item);
+    }
+
     public function onOpen(Player $who)
     {
         parent::onOpen($who);
@@ -116,6 +111,11 @@ class DoubleChestInventory extends ChestInventory implements InventoryHolder
                 $level->addChunkPacket($this->right->getHolder()->getX() >> 4, $this->right->getHolder()->getZ() >> 4, $pk);
             }
         }
+    }
+
+    public function getHolder()
+    {
+        return $this->left->getHolder();
     }
 
     public function onClose(Player $who)

@@ -20,6 +20,7 @@
 
 namespace pocketmine\entity;
 
+use InvalidArgumentException;
 use pocketmine\Server;
 
 class Attribute
@@ -37,8 +38,8 @@ class Attribute
     const ATTACK_DAMAGE = 8;
     const EXPERIENCE_LEVEL = 9;
     const EXPERIENCE = 10;
-
-    private $id;
+    /** @var Attribute[] */
+    protected static $attributes = [];
     protected $minValue;
     protected $maxValue;
     protected $defaultValue;
@@ -47,9 +48,19 @@ class Attribute
     protected $shouldSend;
 
     protected $desynchronized = true;
+    private $id;
 
-    /** @var Attribute[] */
-    protected static $attributes = [];
+    private function __construct($id, $name, $minValue, $maxValue, $defaultValue, $shouldSend = true)
+    {
+        $this->id = (int)$id;
+        $this->name = (string)$name;
+        $this->minValue = (float)$minValue;
+        $this->maxValue = (float)$maxValue;
+        $this->defaultValue = (float)$defaultValue;
+        $this->shouldSend = (bool)$shouldSend;
+
+        $this->currentValue = $this->defaultValue;
+    }
 
     public static function init()
     {
@@ -79,7 +90,7 @@ class Attribute
     public static function addAttribute($id, $name, $minValue, $maxValue, $defaultValue, $shouldSend = true)
     {
         if ($minValue > $maxValue or $defaultValue > $maxValue or $defaultValue < $minValue) {
-            throw new \InvalidArgumentException("Invalid ranges: min value: $minValue, max value: $maxValue, $defaultValue: $defaultValue");
+            throw new InvalidArgumentException("Invalid ranges: min value: $minValue, max value: $maxValue, $defaultValue: $defaultValue");
         }
 
         return self::$attributes[(int)$id] = new Attribute($id, $name, $minValue, $maxValue, $defaultValue, $shouldSend);
@@ -111,16 +122,27 @@ class Attribute
         return null;
     }
 
-    private function __construct($id, $name, $minValue, $maxValue, $defaultValue, $shouldSend = true)
+    public function getName()
     {
-        $this->id = (int)$id;
-        $this->name = (string)$name;
-        $this->minValue = (float)$minValue;
-        $this->maxValue = (float)$maxValue;
-        $this->defaultValue = (float)$defaultValue;
-        $this->shouldSend = (bool)$shouldSend;
+        return $this->name;
+    }
 
-        $this->currentValue = $this->defaultValue;
+    public function getDefaultValue()
+    {
+        return $this->defaultValue;
+    }
+
+    public function setDefaultValue($defaultValue)
+    {
+        if ($defaultValue > $this->getMaxValue() or $defaultValue < $this->getMinValue()) {
+            throw new InvalidArgumentException("Value $defaultValue exceeds the range!");
+        }
+
+        if ($this->defaultValue !== $defaultValue) {
+            $this->desynchronized = true;
+            $this->defaultValue = $defaultValue;
+        }
+        return $this;
     }
 
     public function getMinValue()
@@ -131,7 +153,7 @@ class Attribute
     public function setMinValue($minValue)
     {
         if ($minValue > $this->getMaxValue()) {
-            throw new \InvalidArgumentException("Value $minValue is bigger than the maxValue!");
+            throw new InvalidArgumentException("Value $minValue is bigger than the maxValue!");
         }
 
         if ($this->minValue != $minValue) {
@@ -149,30 +171,12 @@ class Attribute
     public function setMaxValue($maxValue)
     {
         if ($maxValue < $this->getMinValue()) {
-            throw new \InvalidArgumentException("Value $maxValue is bigger than the minValue!");
+            throw new InvalidArgumentException("Value $maxValue is bigger than the minValue!");
         }
 
         if ($this->maxValue != $maxValue) {
             $this->desynchronized = true;
             $this->maxValue = $maxValue;
-        }
-        return $this;
-    }
-
-    public function getDefaultValue()
-    {
-        return $this->defaultValue;
-    }
-
-    public function setDefaultValue($defaultValue)
-    {
-        if ($defaultValue > $this->getMaxValue() or $defaultValue < $this->getMinValue()) {
-            throw new \InvalidArgumentException("Value $defaultValue exceeds the range!");
-        }
-
-        if ($this->defaultValue !== $defaultValue) {
-            $this->desynchronized = true;
-            $this->defaultValue = $defaultValue;
         }
         return $this;
     }
@@ -196,11 +200,6 @@ class Attribute
             $this->currentValue = $value;
         }
         return $this;
-    }
-
-    public function getName()
-    {
-        return $this->name;
     }
 
     public function getId()

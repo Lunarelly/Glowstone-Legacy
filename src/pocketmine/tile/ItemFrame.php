@@ -55,38 +55,10 @@ class ItemFrame extends Spawnable
         return "Item Frame";
     }
 
-    public function getItemRotation()
-    {
-        return $this->namedtag["ItemRotation"];
-    }
-
     public function setItemRotation(int $itemRotation)
     {
         $this->namedtag->ItemRotation = new ByteTag("ItemRotation", $itemRotation);
         $this->setChanged();
-    }
-
-    public function getItem()
-    {
-        return NBT::getItemHelper($this->namedtag->Item);
-    }
-
-    public function setItem(Item $item, bool $setChanged = true)
-    {
-        $nbtItem = NBT::putItemHelper($item);
-        $nbtItem->setName("Item");
-        $this->namedtag->Item = $nbtItem;
-        if ($setChanged) $this->setChanged();
-    }
-
-    public function getItemDropChance()
-    {
-        return $this->namedtag["ItemDropChance"];
-    }
-
-    public function setItemDropChance($chance = 1.0)
-    {
-        $this->namedtag->ItemDropChance = new FloatTag("ItemDropChance", $chance);
     }
 
     private function setChanged()
@@ -96,6 +68,16 @@ class ItemFrame extends Spawnable
             $this->chunk->setChanged();
             $this->level->clearChunkCache($this->chunk->getX(), $this->chunk->getZ());
         }
+    }
+
+    public function getItem()
+    {
+        return NBT::getItemHelper($this->namedtag->Item);
+    }
+
+    public function setItemDropChance($chance = 1.0)
+    {
+        $this->namedtag->ItemDropChance = new FloatTag("ItemDropChance", $chance);
     }
 
     public function getSpawnCompound()
@@ -124,5 +106,23 @@ class ItemFrame extends Spawnable
                 new FloatTag("ItemDropChance", (float)$this->getItemDropChance())
             ]);
         }
+    }
+
+    public function setItem(Item $item, bool $setChanged = true)
+    {
+        $nbtItem = NBT::putItemHelper($item);
+        $nbtItem->setName("Item");
+        $this->namedtag->Item = $nbtItem;
+        if ($setChanged) $this->setChanged();
+    }
+
+    public function getItemDropChance()
+    {
+        return $this->namedtag["ItemDropChance"];
+    }
+
+    public function getItemRotation()
+    {
+        return $this->namedtag["ItemRotation"];
     }
 }

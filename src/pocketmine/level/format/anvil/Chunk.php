@@ -34,6 +34,7 @@ use pocketmine\nbt\tag\LongTag;
 use pocketmine\Player;
 use pocketmine\utils\Binary;
 use pocketmine\utils\BinaryStream;
+use Throwable;
 
 class Chunk extends BaseChunk
 {
@@ -117,6 +118,87 @@ class Chunk extends BaseChunk
         unset($this->nbt->Sections, $this->nbt->ExtraData);
     }
 
+    /**
+     * @param string $data
+     * @param LevelProvider $provider
+     *
+     * @return Chunk
+     */
+    public static function fromBinary($data, LevelProvider $provider = null)
+    {
+        $nbt = new NBT(NBT::BIG_ENDIAN);
+
+        try {
+            $nbt->readCompressed($data, ZLIB_ENCODING_DEFLATE);
+            $chunk = $nbt->getData();
+
+            if (!isset($chunk->Level) or !($chunk->Level instanceof CompoundTag)) {
+                return null;
+            }
+
+            return new Chunk($provider instanceof LevelProvider ? $provider : Anvil::class, $chunk->Level);
+        } catch (Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
+     * @param string $data
+     * @param LevelProvider $provider
+     *
+     * @return Chunk
+     */
+    public static function fromFastBinary($data, LevelProvider $provider = null)
+    {
+        $nbt = new NBT(NBT::BIG_ENDIAN);
+
+        try {
+            $nbt->read($data);
+            $chunk = $nbt->getData();
+
+            if (!isset($chunk->Level) or !($chunk->Level instanceof CompoundTag)) {
+                return null;
+            }
+
+            return new Chunk($provider instanceof LevelProvider ? $provider : Anvil::class, $chunk->Level);
+        } catch (Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
+     * @param int $chunkX
+     * @param int $chunkZ
+     * @param LevelProvider $provider
+     *
+     * @return Chunk
+     */
+    public static function getEmptyChunk($chunkX, $chunkZ, LevelProvider $provider = null)
+    {
+        try {
+            $chunk = new Chunk($provider instanceof LevelProvider ? $provider : Anvil::class, null);
+            $chunk->x = $chunkX;
+            $chunk->z = $chunkZ;
+
+            for ($y = 0; $y < 8; ++$y) {
+                $chunk->sections[$y] = new EmptyChunkSection($y);
+            }
+
+            $chunk->heightMap = array_fill(0, 256, 0);
+            $chunk->biomeColors = array_fill(0, 256, 0);
+
+            $chunk->nbt->V = new ByteTag("V", 1);
+            $chunk->nbt->InhabitedTime = new LongTag("InhabitedTime", 0);
+            $chunk->nbt->TerrainGenerated = new ByteTag("TerrainGenerated", 0);
+            $chunk->nbt->TerrainPopulated = new ByteTag("TerrainPopulated", 0);
+            $chunk->nbt->LightPopulated = new ByteTag("LightPopulated", 0);
+
+            return $chunk;
+        } catch (Throwable $e) {
+            return null;
+        }
+    }
+
     public function isLightPopulated()
     {
         return $this->nbt["LightPopulated"] > 0;
@@ -160,62 +242,6 @@ class Chunk extends BaseChunk
     {
         $this->nbt->TerrainGenerated = new ByteTag("TerrainGenerated", $value);
         $this->hasChanged = true;
-    }
-
-    /**
-     * @return CompoundTag
-     */
-    public function getNBT()
-    {
-        return $this->nbt;
-    }
-
-    /**
-     * @param string $data
-     * @param LevelProvider $provider
-     *
-     * @return Chunk
-     */
-    public static function fromBinary($data, LevelProvider $provider = null)
-    {
-        $nbt = new NBT(NBT::BIG_ENDIAN);
-
-        try {
-            $nbt->readCompressed($data, ZLIB_ENCODING_DEFLATE);
-            $chunk = $nbt->getData();
-
-            if (!isset($chunk->Level) or !($chunk->Level instanceof CompoundTag)) {
-                return null;
-            }
-
-            return new Chunk($provider instanceof LevelProvider ? $provider : Anvil::class, $chunk->Level);
-        } catch (\Throwable $e) {
-            return null;
-        }
-    }
-
-    /**
-     * @param string $data
-     * @param LevelProvider $provider
-     *
-     * @return Chunk
-     */
-    public static function fromFastBinary($data, LevelProvider $provider = null)
-    {
-        $nbt = new NBT(NBT::BIG_ENDIAN);
-
-        try {
-            $nbt->read($data);
-            $chunk = $nbt->getData();
-
-            if (!isset($chunk->Level) or !($chunk->Level instanceof CompoundTag)) {
-                return null;
-            }
-
-            return new Chunk($provider instanceof LevelProvider ? $provider : Anvil::class, $chunk->Level);
-        } catch (\Throwable $e) {
-            return null;
-        }
     }
 
     public function toFastBinary()
@@ -282,6 +308,14 @@ class Chunk extends BaseChunk
         return $writer->write();
     }
 
+    /**
+     * @return CompoundTag
+     */
+    public function getNBT()
+    {
+        return $this->nbt;
+    }
+
     public function toBinary()
     {
         $nbt = clone $this->getNBT();
@@ -344,38 +378,5 @@ class Chunk extends BaseChunk
         $writer->setData(new CompoundTag("", ["Level" => $nbt]));
 
         return $writer->writeCompressed(ZLIB_ENCODING_DEFLATE, RegionLoader::$COMPRESSION_LEVEL);
-    }
-
-    /**
-     * @param int $chunkX
-     * @param int $chunkZ
-     * @param LevelProvider $provider
-     *
-     * @return Chunk
-     */
-    public static function getEmptyChunk($chunkX, $chunkZ, LevelProvider $provider = null)
-    {
-        try {
-            $chunk = new Chunk($provider instanceof LevelProvider ? $provider : Anvil::class, null);
-            $chunk->x = $chunkX;
-            $chunk->z = $chunkZ;
-
-            for ($y = 0; $y < 8; ++$y) {
-                $chunk->sections[$y] = new EmptyChunkSection($y);
-            }
-
-            $chunk->heightMap = array_fill(0, 256, 0);
-            $chunk->biomeColors = array_fill(0, 256, 0);
-
-            $chunk->nbt->V = new ByteTag("V", 1);
-            $chunk->nbt->InhabitedTime = new LongTag("InhabitedTime", 0);
-            $chunk->nbt->TerrainGenerated = new ByteTag("TerrainGenerated", 0);
-            $chunk->nbt->TerrainPopulated = new ByteTag("TerrainPopulated", 0);
-            $chunk->nbt->LightPopulated = new ByteTag("LightPopulated", 0);
-
-            return $chunk;
-        } catch (\Throwable $e) {
-            return null;
-        }
     }
 }

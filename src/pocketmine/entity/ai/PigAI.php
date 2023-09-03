@@ -11,9 +11,8 @@ use pocketmine\scheduler\CallbackTask;
 class PigAI
 {
 
-    private $AIHolder;
-
     public $width = 0.3;
+    private $AIHolder;
     private $dif = 0;
 
 
@@ -201,7 +200,7 @@ class PigAI
                         }
 
                         //echo ".";
-                        $pk3 = new SetEntityMotionPacket;
+                        $pk3 = new SetEntityMotionPacket();
                         $pk3->entities = [
                             [$zo->getID(), $zom['xxx'], $zom['jump'] - $downly ? 0.04 : 0, $zom['zzz']]
                         ];

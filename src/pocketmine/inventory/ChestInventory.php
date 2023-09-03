@@ -33,14 +33,6 @@ class ChestInventory extends ContainerInventory
         parent::__construct($tile, InventoryType::get(InventoryType::CHEST));
     }
 
-    /**
-     * @return Chest
-     */
-    public function getHolder()
-    {
-        return $this->holder;
-    }
-
     public function onOpen(Player $who)
     {
         parent::onOpen($who);
@@ -66,6 +58,14 @@ class ChestInventory extends ContainerInventory
                 }
             }
         }
+    }
+
+    /**
+     * @return Chest
+     */
+    public function getHolder()
+    {
+        return $this->holder;
     }
 
     public function onClose(Player $who)

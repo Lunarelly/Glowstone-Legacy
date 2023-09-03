@@ -61,68 +61,12 @@ class Dispenser extends Spawnable implements InventoryHolder, Container, Nameabl
         $this->scheduleUpdate();
     }
 
-    public function close()
-    {
-        if ($this->closed === false) {
-            foreach ($this->getInventory()->getViewers() as $player) {
-                $player->removeWindow($this->getInventory());
-            }
-
-            foreach ($this->getInventory()->getViewers() as $player) {
-                $player->removeWindow($this->getInventory());
-            }
-            parent::close();
-        }
-    }
-
-    public function saveNBT()
-    {
-        $this->namedtag->Items = new ListTag("Items", []);
-        $this->namedtag->Items->setTagType(NBT::TAG_Compound);
-        for ($index = 0; $index < $this->getSize(); ++$index) {
-            $this->setItem($index, $this->inventory->getItem($index));
-        }
-    }
-
     /**
      * @return int
      */
     public function getSize()
     {
         return 9;
-    }
-
-    /**
-     * @param $index
-     *
-     * @return int
-     */
-    protected function getSlotIndex($index)
-    {
-        foreach ($this->namedtag->Items as $i => $slot) {
-            if ((int)$slot["Slot"] === (int)$index) {
-                return (int)$i;
-            }
-        }
-
-        return -1;
-    }
-
-    /**
-     * This method should not be used by plugins, use the Inventory
-     *
-     * @param int $index
-     *
-     * @return Item
-     */
-    public function getItem($index)
-    {
-        $i = $this->getSlotIndex($index);
-        if ($i < 0) {
-            return Item::get(Item::AIR, 0, 0);
-        } else {
-            return NBT::getItemHelper($this->namedtag->Items[$i]);
-        }
     }
 
     /**
@@ -158,6 +102,53 @@ class Dispenser extends Spawnable implements InventoryHolder, Container, Nameabl
     }
 
     /**
+     * @param $index
+     *
+     * @return int
+     */
+    protected function getSlotIndex($index)
+    {
+        foreach ($this->namedtag->Items as $i => $slot) {
+            if ((int)$slot["Slot"] === (int)$index) {
+                return (int)$i;
+            }
+        }
+
+        return -1;
+    }
+
+    /**
+     * This method should not be used by plugins, use the Inventory
+     *
+     * @param int $index
+     *
+     * @return Item
+     */
+    public function getItem($index)
+    {
+        $i = $this->getSlotIndex($index);
+        if ($i < 0) {
+            return Item::get(Item::AIR, 0, 0);
+        } else {
+            return NBT::getItemHelper($this->namedtag->Items[$i]);
+        }
+    }
+
+    public function close()
+    {
+        if ($this->closed === false) {
+            foreach ($this->getInventory()->getViewers() as $player) {
+                $player->removeWindow($this->getInventory());
+            }
+
+            foreach ($this->getInventory()->getViewers() as $player) {
+                $player->removeWindow($this->getInventory());
+            }
+            parent::close();
+        }
+    }
+
+    /**
      * @return DispenserInventory
      */
     public function getInventory()
@@ -165,45 +156,18 @@ class Dispenser extends Spawnable implements InventoryHolder, Container, Nameabl
         return $this->inventory;
     }
 
+    public function saveNBT()
+    {
+        $this->namedtag->Items = new ListTag("Items", []);
+        $this->namedtag->Items->setTagType(NBT::TAG_Compound);
+        for ($index = 0; $index < $this->getSize(); ++$index) {
+            $this->setItem($index, $this->inventory->getItem($index));
+        }
+    }
+
     public function getName(): string
     {
         return isset($this->namedtag->CustomName) ? $this->namedtag->CustomName->getValue() : "Dispenser";
-    }
-
-    public function hasName()
-    {
-        return isset($this->namedtag->CustomName);
-    }
-
-    public function setName($str)
-    {
-        if ($str === "") {
-            unset($this->namedtag->CustomName);
-            return;
-        }
-
-        $this->namedtag->CustomName = new StringTag("CustomName", $str);
-    }
-
-    public function getMotion()
-    {
-        $meta = $this->getBlock()->getDamage();
-        switch ($meta) {
-            case Vector3::SIDE_DOWN:
-                return [0, -1, 0];
-            case Vector3::SIDE_UP:
-                return [0, 1, 0];
-            case Vector3::SIDE_NORTH:
-                return [0, 0, -1];
-            case Vector3::SIDE_SOUTH:
-                return [0, 0, 1];
-            case Vector3::SIDE_WEST:
-                return [-1, 0, 0];
-            case Vector3::SIDE_EAST:
-                return [1, 0, 0];
-            default:
-                return [0, 0, 0];
-        }
     }
 
     public function activate()
@@ -388,6 +352,37 @@ class Dispenser extends Spawnable implements InventoryHolder, Container, Nameabl
         }
     }
 
+    public function getMotion()
+    {
+        $meta = $this->getBlock()->getDamage();
+        switch ($meta) {
+            case Vector3::SIDE_DOWN:
+                return [0, -1, 0];
+            case Vector3::SIDE_UP:
+                return [0, 1, 0];
+            case Vector3::SIDE_NORTH:
+                return [0, 0, -1];
+            case Vector3::SIDE_SOUTH:
+                return [0, 0, 1];
+            case Vector3::SIDE_WEST:
+                return [-1, 0, 0];
+            case Vector3::SIDE_EAST:
+                return [1, 0, 0];
+            default:
+                return [0, 0, 0];
+        }
+    }
+
+    public function setName($str)
+    {
+        if ($str === "") {
+            unset($this->namedtag->CustomName);
+            return;
+        }
+
+        $this->namedtag->CustomName = new StringTag("CustomName", $str);
+    }
+
     public function getSpawnCompound()
     {
         $c = new CompoundTag("", [
@@ -402,5 +397,10 @@ class Dispenser extends Spawnable implements InventoryHolder, Container, Nameabl
         }
 
         return $c;
+    }
+
+    public function hasName()
+    {
+        return isset($this->namedtag->CustomName);
     }
 }

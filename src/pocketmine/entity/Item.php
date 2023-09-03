@@ -34,52 +34,17 @@ use pocketmine\Player;
 class Item extends Entity
 {
     const NETWORK_ID = 64;
-
+    public $width = 0.25;
+    public $length = 0.25;
+    public $height = 0.25;
+    public $canCollide = false;
     protected $owner = null;
     protected $thrower = null;
     protected $pickupDelay = 0;
     /** @var ItemItem */
     protected $item;
-
-    public $width = 0.25;
-    public $length = 0.25;
-    public $height = 0.25;
     protected $gravity = 0.04;
     protected $drag = 0.02;
-
-    public $canCollide = false;
-
-    protected function initEntity()
-    {
-        parent::initEntity();
-
-        $this->setMaxHealth(5);
-        $this->setHealth($this->namedtag["Health"]);
-        if (isset($this->namedtag->Age)) {
-            $this->age = $this->namedtag["Age"];
-        }
-        if (isset($this->namedtag->PickupDelay)) {
-            $this->pickupDelay = $this->namedtag["PickupDelay"];
-        }
-        if (isset($this->namedtag->Owner)) {
-            $this->owner = $this->namedtag["Owner"];
-        }
-        if (isset($this->namedtag->Thrower)) {
-            $this->thrower = $this->namedtag["Thrower"];
-        }
-        if (!isset($this->namedtag->Item)) {
-            $this->close();
-            return;
-        }
-        $this->item = NBT::getItemHelper($this->namedtag->Item);
-        if ($this->item->getId() <= 0) {
-            $this->close();
-            return;
-        }
-
-
-        $this->server->getPluginManager()->callEvent(new ItemSpawnEvent($this));
-    }
 
     public function attack($damage, EntityDamageEvent $source)
     {
@@ -178,14 +143,6 @@ class Item extends Entity
         }
     }
 
-    /**
-     * @return ItemItem
-     */
-    public function getItem()
-    {
-        return $this->item;
-    }
-
     public function canCollideWith(Entity $entity)
     {
         return false;
@@ -255,5 +212,45 @@ class Item extends Entity
         $this->sendData($player);
 
         parent::spawnTo($player);
+    }
+
+    /**
+     * @return ItemItem
+     */
+    public function getItem()
+    {
+        return $this->item;
+    }
+
+    protected function initEntity()
+    {
+        parent::initEntity();
+
+        $this->setMaxHealth(5);
+        $this->setHealth($this->namedtag["Health"]);
+        if (isset($this->namedtag->Age)) {
+            $this->age = $this->namedtag["Age"];
+        }
+        if (isset($this->namedtag->PickupDelay)) {
+            $this->pickupDelay = $this->namedtag["PickupDelay"];
+        }
+        if (isset($this->namedtag->Owner)) {
+            $this->owner = $this->namedtag["Owner"];
+        }
+        if (isset($this->namedtag->Thrower)) {
+            $this->thrower = $this->namedtag["Thrower"];
+        }
+        if (!isset($this->namedtag->Item)) {
+            $this->close();
+            return;
+        }
+        $this->item = NBT::getItemHelper($this->namedtag->Item);
+        if ($this->item->getId() <= 0) {
+            $this->close();
+            return;
+        }
+
+
+        $this->server->getPluginManager()->callEvent(new ItemSpawnEvent($this));
     }
 }

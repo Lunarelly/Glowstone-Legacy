@@ -20,13 +20,16 @@
 
 namespace raklib\server;
 
+use Logger;
+use ThreadedLogger;
+
 class UDPServerSocket
 {
-    /** @var \Logger */
+    /** @var Logger */
     protected $logger;
     protected $socket;
 
-    public function __construct(\ThreadedLogger $logger, $port = 19132, $interface = "0.0.0.0")
+    public function __construct(ThreadedLogger $logger, $port = 19132, $interface = "0.0.0.0")
     {
         $this->socket = socket_create(AF_INET, SOCK_DGRAM, SOL_UDP);
         // socket_set_option($this->socket, SOL_SOCKET, SO_BROADCAST, 1); // Allow sending broadcast messages
@@ -39,6 +42,30 @@ class UDPServerSocket
             exit(1);
         }
         socket_set_nonblock($this->socket);
+    }
+
+    /**
+     * @param int $size
+     *
+     * @return $this
+     */
+    public function setRecvBuffer($size)
+    {
+        @socket_set_option($this->socket, SOL_SOCKET, SO_RCVBUF, $size);
+
+        return $this;
+    }
+
+    /**
+     * @param int $size
+     *
+     * @return $this
+     */
+    public function setSendBuffer($size)
+    {
+        @socket_set_option($this->socket, SOL_SOCKET, SO_SNDBUF, $size);
+
+        return $this;
     }
 
     public function getSocket()
@@ -73,29 +100,5 @@ class UDPServerSocket
     public function writePacket($buffer, $dest, $port)
     {
         return socket_sendto($this->socket, $buffer, strlen($buffer), 0, $dest, $port);
-    }
-
-    /**
-     * @param int $size
-     *
-     * @return $this
-     */
-    public function setSendBuffer($size)
-    {
-        @socket_set_option($this->socket, SOL_SOCKET, SO_SNDBUF, $size);
-
-        return $this;
-    }
-
-    /**
-     * @param int $size
-     *
-     * @return $this
-     */
-    public function setRecvBuffer($size)
-    {
-        @socket_set_option($this->socket, SOL_SOCKET, SO_RCVBUF, $size);
-
-        return $this;
     }
 }

@@ -81,16 +81,6 @@ class FolderPluginLoader implements PluginLoader
     }
 
     /**
-     * Returns the filename patterns that this loader accepts
-     *
-     * @return array
-     */
-    public function getPluginFilters()
-    {
-        return "/[^\\.]/";
-    }
-
-    /**
      * @param PluginBase $plugin
      * @param PluginDescription $description
      * @param string $dataFolder
@@ -100,6 +90,16 @@ class FolderPluginLoader implements PluginLoader
     {
         $plugin->init($this, $this->server, $description, $dataFolder, $file);
         $plugin->onLoad();
+    }
+
+    /**
+     * Returns the filename patterns that this loader accepts
+     *
+     * @return array
+     */
+    public function getPluginFilters()
+    {
+        return "/[^\\.]/";
     }
 
     /**

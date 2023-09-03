@@ -66,16 +66,6 @@ class BiomeSelector
         $this->biomes[$biome->getId()] = $biome;
     }
 
-    public function getTemperature($x, $z)
-    {
-        return ($this->temperature->noise2D($x, $z, true) + 1) / 2;
-    }
-
-    public function getRainfall($x, $z)
-    {
-        return ($this->rainfall->noise2D($x, $z, true) + 1) / 2;
-    }
-
     /**
      * @param $x
      * @param $z
@@ -89,5 +79,15 @@ class BiomeSelector
 
         $biomeId = $this->map[$temperature + ($rainfall << 6)];
         return isset($this->biomes[$biomeId]) ? $this->biomes[$biomeId] : $this->fallback;
+    }
+
+    public function getTemperature($x, $z)
+    {
+        return ($this->temperature->noise2D($x, $z, true) + 1) / 2;
+    }
+
+    public function getRainfall($x, $z)
+    {
+        return ($this->rainfall->noise2D($x, $z, true) + 1) / 2;
     }
 }

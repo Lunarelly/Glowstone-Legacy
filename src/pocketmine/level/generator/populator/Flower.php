@@ -44,11 +44,6 @@ class Flower extends Populator
         $this->baseAmount = $amount;
     }
 
-    public function addType($type)
-    {
-        $this->flowerTypes[] = $type;
-    }
-
     public function getTypes()
     {
         return $this->flowerTypes;
@@ -78,10 +73,9 @@ class Flower extends Populator
         }
     }
 
-    private function canFlowerStay($x, $y, $z)
+    public function addType($type)
     {
-        $b = $this->level->getBlockIdAt($x, $y, $z);
-        return ($b === Block::AIR or $b === Block::SNOW_LAYER) and $this->level->getBlockIdAt($x, $y - 1, $z) === Block::GRASS;
+        $this->flowerTypes[] = $type;
     }
 
     private function getHighestWorkableBlock($x, $z)
@@ -93,5 +87,11 @@ class Flower extends Populator
             }
         }
         return $y === 0 ? -1 : ++$y;
+    }
+
+    private function canFlowerStay($x, $y, $z)
+    {
+        $b = $this->level->getBlockIdAt($x, $y, $z);
+        return ($b === Block::AIR or $b === Block::SNOW_LAYER) and $this->level->getBlockIdAt($x, $y - 1, $z) === Block::GRASS;
     }
 }

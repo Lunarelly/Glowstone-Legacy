@@ -24,12 +24,16 @@
 
 namespace pocketmine\metadata;
 
+use Exception;
+use InvalidArgumentException;
 use pocketmine\plugin\Plugin;
 use pocketmine\utils\PluginException;
+use SplObjectStorage;
+use WeakMap;
 
 abstract class MetadataStore
 {
-    /** @var \WeakMap[] */
+    /** @var WeakMap[] */
     private $metadataMap;
 
     /**
@@ -39,7 +43,7 @@ abstract class MetadataStore
      * @param string $metadataKey
      * @param MetadataValue $newMetadataValue
      *
-     * @throws \Exception
+     * @throws Exception
      */
     public function setMetadata($subject, $metadataKey, MetadataValue $newMetadataValue)
     {
@@ -51,12 +55,25 @@ abstract class MetadataStore
         $key = $this->disambiguate($subject, $metadataKey);
         if (!isset($this->metadataMap[$key])) {
             //$entry = new \WeakMap();
-            $this->metadataMap[$key] = new \SplObjectStorage();//$entry;
+            $this->metadataMap[$key] = new SplObjectStorage();//$entry;
         } else {
             $entry = $this->metadataMap[$key];
         }
         $entry[$owningPlugin] = $newMetadataValue;
     }
+
+    /**
+     * Creates a unique name for the object receiving metadata by combining
+     * unique data from the subject with a metadataKey.
+     *
+     * @param Metadatable $subject
+     * @param string $metadataKey
+     *
+     * @return string
+     *
+     * @throws InvalidArgumentException
+     */
+    abstract public function disambiguate(Metadatable $subject, $metadataKey);
 
     /**
      * Returns all metadata values attached to an object. If multiple
@@ -67,7 +84,7 @@ abstract class MetadataStore
      *
      * @return MetadataValue[]
      *
-     * @throws \Exception
+     * @throws Exception
      */
     public function getMetadata($subject, $metadataKey)
     {
@@ -87,7 +104,7 @@ abstract class MetadataStore
      *
      * @return bool
      *
-     * @throws \Exception
+     * @throws Exception
      */
     public function hasMetadata($subject, $metadataKey)
     {
@@ -101,7 +118,7 @@ abstract class MetadataStore
      * @param string $metadataKey
      * @param Plugin $owningPlugin
      *
-     * @throws \Exception
+     * @throws Exception
      */
     public function removeMetadata($subject, $metadataKey, Plugin $owningPlugin)
     {
@@ -130,17 +147,4 @@ abstract class MetadataStore
             }
         }
     }
-
-    /**
-     * Creates a unique name for the object receiving metadata by combining
-     * unique data from the subject with a metadataKey.
-     *
-     * @param Metadatable $subject
-     * @param string $metadataKey
-     *
-     * @return string
-     *
-     * @throws \InvalidArgumentException
-     */
-    public abstract function disambiguate(Metadatable $subject, $metadataKey);
 }

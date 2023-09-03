@@ -40,14 +40,14 @@ class PlayerQuitEvent extends PlayerEvent
         $this->autoSave = $autoSave;
     }
 
-    public function setQuitMessage($quitMessage)
-    {
-        $this->quitMessage = $quitMessage;
-    }
-
     public function getQuitMessage()
     {
         return $this->quitMessage;
+    }
+
+    public function setQuitMessage($quitMessage)
+    {
+        $this->quitMessage = $quitMessage;
     }
 
     public function getAutoSave()

@@ -29,6 +29,7 @@ use pocketmine\Server;
 use pocketmine\utils\MainLogger;
 use pocketmine\utils\PluginException;
 use pocketmine\utils\ReversePriorityQueue;
+use Throwable;
 
 class ServerScheduler
 {
@@ -45,12 +46,10 @@ class ServerScheduler
 
     /** @var AsyncPool */
     protected $asyncPool;
-
-    /** @var int */
-    private $ids = 1;
-
     /** @var int */
     protected $currentTick = 0;
+    /** @var int */
+    private $ids = 1;
 
     public function __construct()
     {
@@ -66,6 +65,73 @@ class ServerScheduler
     public function scheduleTask(Task $task)
     {
         return $this->addTask($task, -1, -1);
+    }
+
+    /**
+     * @param Task $task
+     * @param      $delay
+     * @param      $period
+     *
+     * @return null|TaskHandler
+     *
+     * @throws PluginException
+     */
+    private function addTask(Task $task, $delay, $period)
+    {
+        if ($task instanceof PluginTask) {
+            if (!($task->getOwner() instanceof Plugin)) {
+                throw new PluginException("Invalid owner of PluginTask " . get_class($task));
+            } elseif (!$task->getOwner()->isEnabled()) {
+                throw new PluginException("Plugin '" . $task->getOwner()->getName() . "' attempted to register a task while disabled");
+            }
+        } elseif ($task instanceof CallbackTask and Server::getInstance()->getProperty("settings.deprecated-verbose", true)) {
+            $callable = $task->getCallable();
+            if (is_array($callable)) {
+                if (is_object($callable[0])) {
+                    $taskName = "Callback#" . get_class($callable[0]) . "::" . $callable[1];
+                } else {
+                    $taskName = "Callback#" . $callable[0] . "::" . $callable[1];
+                }
+            } else {
+                $taskName = "Callback#" . $callable;
+            }
+            //Server::getInstance()->getLogger()->warning("A plugin attempted to register a deprecated CallbackTask ($taskName)");
+        }
+
+        if ($delay <= 0) {
+            $delay = -1;
+        }
+
+        if ($period <= -1) {
+            $period = -1;
+        } elseif ($period < 1) {
+            $period = 1;
+        }
+
+        return $this->handle(new TaskHandler(get_class($task), $task, $this->nextId(), $delay, $period));
+    }
+
+    private function handle(TaskHandler $handler)
+    {
+        if ($handler->isDelayed()) {
+            $nextRun = $this->currentTick + $handler->getDelay();
+        } else {
+            $nextRun = $this->currentTick;
+        }
+
+        $handler->setNextRun($nextRun);
+        $this->tasks[$handler->getTaskId()] = $handler;
+        $this->queue->insert($handler, $nextRun);
+
+        return $handler;
+    }
+
+    /**
+     * @return int
+     */
+    private function nextId()
+    {
+        return $this->ids++;
     }
 
     /**
@@ -190,65 +256,6 @@ class ServerScheduler
     }
 
     /**
-     * @param Task $task
-     * @param      $delay
-     * @param      $period
-     *
-     * @return null|TaskHandler
-     *
-     * @throws PluginException
-     */
-    private function addTask(Task $task, $delay, $period)
-    {
-        if ($task instanceof PluginTask) {
-            if (!($task->getOwner() instanceof Plugin)) {
-                throw new PluginException("Invalid owner of PluginTask " . get_class($task));
-            } elseif (!$task->getOwner()->isEnabled()) {
-                throw new PluginException("Plugin '" . $task->getOwner()->getName() . "' attempted to register a task while disabled");
-            }
-        } elseif ($task instanceof CallbackTask and Server::getInstance()->getProperty("settings.deprecated-verbose", true)) {
-            $callable = $task->getCallable();
-            if (is_array($callable)) {
-                if (is_object($callable[0])) {
-                    $taskName = "Callback#" . get_class($callable[0]) . "::" . $callable[1];
-                } else {
-                    $taskName = "Callback#" . $callable[0] . "::" . $callable[1];
-                }
-            } else {
-                $taskName = "Callback#" . $callable;
-            }
-            //Server::getInstance()->getLogger()->warning("A plugin attempted to register a deprecated CallbackTask ($taskName)");
-        }
-
-        if ($delay <= 0) {
-            $delay = -1;
-        }
-
-        if ($period <= -1) {
-            $period = -1;
-        } elseif ($period < 1) {
-            $period = 1;
-        }
-
-        return $this->handle(new TaskHandler(get_class($task), $task, $this->nextId(), $delay, $period));
-    }
-
-    private function handle(TaskHandler $handler)
-    {
-        if ($handler->isDelayed()) {
-            $nextRun = $this->currentTick + $handler->getDelay();
-        } else {
-            $nextRun = $this->currentTick;
-        }
-
-        $handler->setNextRun($nextRun);
-        $this->tasks[$handler->getTaskId()] = $handler;
-        $this->queue->insert($handler, $nextRun);
-
-        return $handler;
-    }
-
-    /**
      * @param int $currentTick
      */
     public function mainThreadHeartbeat($currentTick)
@@ -264,7 +271,7 @@ class ServerScheduler
                 $task->timings->startTiming();
                 try {
                     $task->run($this->currentTick);
-                } catch (\Throwable $e) {
+                } catch (Throwable $e) {
                     Server::getInstance()->getLogger()->critical("Could not execute task " . $task->getTaskName() . ": " . $e->getMessage());
                     $logger = Server::getInstance()->getLogger();
                     if ($logger instanceof MainLogger) {
@@ -288,14 +295,6 @@ class ServerScheduler
     private function isReady($currentTicks)
     {
         return count($this->tasks) > 0 and $this->queue->current()->getNextRun() <= $currentTicks;
-    }
-
-    /**
-     * @return int
-     */
-    private function nextId()
-    {
-        return $this->ids++;
     }
 
 }

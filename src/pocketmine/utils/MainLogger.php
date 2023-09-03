@@ -20,28 +20,60 @@
 
 namespace pocketmine\utils;
 
+use AttachableThreadedLogger;
 use LogLevel;
 use pocketmine\Thread;
 use pocketmine\Worker;
+use ReflectionClass;
+use RuntimeException;
+use Threaded;
+use ThreadedLoggerAttachment;
+use Throwable;
+use function pocketmine\cleanPath;
+use function pocketmine\getTrace;
 
-class MainLogger extends \AttachableThreadedLogger
+class MainLogger extends AttachableThreadedLogger
 {
+    /** @var MainLogger */
+    public static $logger = null;
+    public $shouldSendMsg = "";
+    public $shouldRecordMsg = false;
     protected $logFile;
     protected $logStream;
     protected $shutdown;
     protected $logDebug;
-    private $logResource;
-    /** @var MainLogger */
-    public static $logger = null;
-
-    private $consoleCallback;
-
     /** Extra Settings */
     protected $write = true;
-
-    public $shouldSendMsg = "";
-    public $shouldRecordMsg = false;
+    private $logResource;
+    private $consoleCallback;
     private $lastGet = 0;
+
+    /**
+     * @param string $logFile
+     * @param bool $logDebug
+     *
+     * @throws RuntimeException
+     */
+    public function __construct($logFile, $logDebug = false)
+    {
+        if (static::$logger instanceof MainLogger) {
+            throw new RuntimeException("MainLogger has been already created");
+        }
+        static::$logger = $this;
+        touch($logFile);
+        $this->logFile = $logFile;
+        $this->logDebug = (bool)$logDebug;
+        $this->logStream = new Threaded();
+        $this->start();
+    }
+
+    /**
+     * @return MainLogger
+     */
+    public static function getLogger()
+    {
+        return static::$logger;
+    }
 
     public function setSendMsg($b)
     {
@@ -58,76 +90,6 @@ class MainLogger extends \AttachableThreadedLogger
     }
 
     /**
-     * @param string $logFile
-     * @param bool $logDebug
-     *
-     * @throws \RuntimeException
-     */
-    public function __construct($logFile, $logDebug = false)
-    {
-        if (static::$logger instanceof MainLogger) {
-            throw new \RuntimeException("MainLogger has been already created");
-        }
-        static::$logger = $this;
-        touch($logFile);
-        $this->logFile = $logFile;
-        $this->logDebug = (bool)$logDebug;
-        $this->logStream = new \Threaded;
-        $this->start();
-    }
-
-    /**
-     * @return MainLogger
-     */
-    public static function getLogger()
-    {
-        return static::$logger;
-    }
-
-    public function emergency($message, $name = "Emeregency")
-    {
-        $this->send($message, \LogLevel::EMERGENCY, $name, TextFormat::RED);
-    }
-
-    public function alert($message, $name = "Alert")
-    {
-        $this->send($message, \LogLevel::ALERT, $name, TextFormat::RED);
-    }
-
-    public function critical($message, $name = "Critical")
-    {
-        $this->send($message, \LogLevel::CRITICAL, $name, TextFormat::RED);
-    }
-
-    public function error($message, $name = "Error")
-    {
-        $this->send($message, \LogLevel::ERROR, $name, TextFormat::DARK_RED);
-    }
-
-    public function warning($message, $name = "Warning")
-    {
-        $this->send($message, \LogLevel::WARNING, $name, TextFormat::YELLOW);
-    }
-
-    public function notice($message, $name = "Notice")
-    {
-        $this->send($message, \LogLevel::NOTICE, $name, TextFormat::AQUA);
-    }
-
-    public function info($message, $name = "Info")
-    {
-        $this->send($message, \LogLevel::INFO, $name, TextFormat::WHITE);
-    }
-
-    public function debug($message, $name = "Debug")
-    {
-        if ($this->logDebug === false) {
-            return;
-        }
-        $this->send($message, \LogLevel::DEBUG, $name, TextFormat::GRAY);
-    }
-
-    /**
      * @param bool $logDebug
      */
     public function setLogDebug($logDebug)
@@ -135,7 +97,7 @@ class MainLogger extends \AttachableThreadedLogger
         $this->logDebug = (bool)$logDebug;
     }
 
-    public function logException(\Throwable $e, $trace = null)
+    public function logException(Throwable $e, $trace = null)
     {
         if ($trace === null) {
             $trace = $e->getTrace();
@@ -172,9 +134,9 @@ class MainLogger extends \AttachableThreadedLogger
         if (($pos = strpos($errstr, "\n")) !== false) {
             $errstr = substr($errstr, 0, $pos);
         }
-        $errfile = \pocketmine\cleanPath($errfile);
+        $errfile = cleanPath($errfile);
         $this->log($type, get_class($e) . ": \"$errstr\" ($errno) in \"$errfile\" at line $errline");
-        foreach (@\pocketmine\getTrace(1, $trace) as $i => $line) {
+        foreach (@getTrace(1, $trace) as $i => $line) {
             $this->debug($line);
         }
     }
@@ -209,9 +171,9 @@ class MainLogger extends \AttachableThreadedLogger
         }
     }
 
-    public function shutdown()
+    public function emergency($message, $name = "Emeregency")
     {
-        $this->shutdown = true;
+        $this->send($message, LogLevel::EMERGENCY, $name, TextFormat::RED);
     }
 
     protected function send($message, $level, $prefix, $color)
@@ -224,7 +186,7 @@ class MainLogger extends \AttachableThreadedLogger
         } elseif ($thread instanceof Thread or $thread instanceof Worker) {
             $threadName = $thread->getThreadName() . " thread";
         } else {
-            $threadName = (new \ReflectionClass($thread))->getShortName() . " thread";
+            $threadName = (new ReflectionClass($thread))->getShortName() . " thread";
         }
 
         if ($this->shouldRecordMsg) {
@@ -249,7 +211,7 @@ class MainLogger extends \AttachableThreadedLogger
             call_user_func($this->consoleCallback);
         }
 
-        if ($this->attachment instanceof \ThreadedLoggerAttachment) {
+        if ($this->attachment instanceof ThreadedLoggerAttachment) {
             $this->attachment->call($level, $message);
         }
 
@@ -259,6 +221,49 @@ class MainLogger extends \AttachableThreadedLogger
                 $this->notify();
             });
         }
+    }
+
+    public function alert($message, $name = "Alert")
+    {
+        $this->send($message, LogLevel::ALERT, $name, TextFormat::RED);
+    }
+
+    public function critical($message, $name = "Critical")
+    {
+        $this->send($message, LogLevel::CRITICAL, $name, TextFormat::RED);
+    }
+
+    public function error($message, $name = "Error")
+    {
+        $this->send($message, LogLevel::ERROR, $name, TextFormat::DARK_RED);
+    }
+
+    public function warning($message, $name = "Warning")
+    {
+        $this->send($message, LogLevel::WARNING, $name, TextFormat::YELLOW);
+    }
+
+    public function notice($message, $name = "Notice")
+    {
+        $this->send($message, LogLevel::NOTICE, $name, TextFormat::AQUA);
+    }
+
+    public function info($message, $name = "Info")
+    {
+        $this->send($message, LogLevel::INFO, $name, TextFormat::WHITE);
+    }
+
+    public function debug($message, $name = "Debug")
+    {
+        if ($this->logDebug === false) {
+            return;
+        }
+        $this->send($message, LogLevel::DEBUG, $name, TextFormat::GRAY);
+    }
+
+    public function shutdown()
+    {
+        $this->shutdown = true;
     }
 
     /*public function run(){

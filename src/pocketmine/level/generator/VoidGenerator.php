@@ -37,6 +37,11 @@ class VoidGenerator extends Generator
     private $random;
     private $options;
 
+    public function __construct(array $settings = [])
+    {
+        $this->options = $settings;
+    }
+
     public function getSettings()
     {
         return [];
@@ -45,11 +50,6 @@ class VoidGenerator extends Generator
     public function getName()
     {
         return "Void";
-    }
-
-    public function __construct(array $settings = [])
-    {
-        $this->options = $settings;
     }
 
     public function init(ChunkManager $level, Random $random)

@@ -46,6 +46,18 @@ class InventoryType
     private $typeId;
 
     /**
+     * @param int $defaultSize
+     * @param string $defaultTitle
+     * @param int $typeId
+     */
+    private function __construct($defaultSize, $defaultTitle, $typeId = 0)
+    {
+        $this->size = $defaultSize;
+        $this->title = $defaultTitle;
+        $this->typeId = $typeId;
+    }
+
+    /**
      * @param $index
      *
      * @return InventoryType
@@ -74,18 +86,6 @@ class InventoryType
         static::$default[static::DISPENSER] = new InventoryType(9, "Dispenser", 6); //9 CONTAINER
         static::$default[static::DROPPER] = new InventoryType(9, "Dropper", 7); //9 CONTAINER
         static::$default[static::HOPPER] = new InventoryType(5, "Hopper", 8); //5 CONTAINER
-    }
-
-    /**
-     * @param int $defaultSize
-     * @param string $defaultTitle
-     * @param int $typeId
-     */
-    private function __construct($defaultSize, $defaultTitle, $typeId = 0)
-    {
-        $this->size = $defaultSize;
-        $this->title = $defaultTitle;
-        $this->typeId = $typeId;
     }
 
     /**

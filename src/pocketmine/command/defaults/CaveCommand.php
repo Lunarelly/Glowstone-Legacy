@@ -88,23 +88,6 @@ class CaveCommand extends VanillaCommand
         return true;
     }
 
-    public function chu($v1, $v2)
-    {
-        if ($v2 == 0) return 0;
-        return $v1 / $v2;
-    }
-
-    public function getDirectionVector($yaw, $pitch)
-    {
-        $y = -sin(deg2rad($pitch));
-        $xz = cos(deg2rad($pitch));
-        $x = -$xz * sin(deg2rad($yaw));
-        $z = $xz * cos(deg2rad($yaw));
-
-        $temporalVector = new Vector3($x, $y, $z);
-        return $temporalVector->normalize();
-    }
-
     public function caves(Position $pos, $cave, $tt = false)
     {
         $x = $pos->x;
@@ -216,6 +199,55 @@ class CaveCommand extends VanillaCommand
 
     }
 
+    public function getDirectionVector($yaw, $pitch)
+    {
+        $y = -sin(deg2rad($pitch));
+        $xz = cos(deg2rad($pitch));
+        $x = -$xz * sin(deg2rad($yaw));
+        $z = $xz * cos(deg2rad($yaw));
+
+        $temporalVector = new Vector3($x, $y, $z);
+        return $temporalVector->normalize();
+    }
+
+    public function fdx($x, $y, $z, Level $level, $liu = false)
+    {
+        //$this->getLogger()->info(TextFormat::GREEN."fdx!");
+        for ($i = 1; $i < mt_rand(2, 4); $i++) {
+            $level->setBlockIdAt($x + $i - 2, $y - 1, $z + 1, 0);
+            $level->setBlockIdAt($x + $i - 2, $y - 1, $z, 0);
+            $level->setBlockIdAt($x + $i - 2, $y - 1, $z - 1, 0);
+            $level->setBlockIdAt($x + $i - 2, $y - 1, $z - 1, 0);
+            $level->setBlockIdAt($x + $i - 2, $y - 1, $z + 1, 0);
+            $level->setBlockIdAt($x + $i - 2, $y + 2, $z + 1, 0);
+            $level->setBlockIdAt($x + $i - 2, $y + 2, $z, 0);
+            $level->setBlockIdAt($x + $i - 2, $y + 2, $z - 1, 0);
+        }
+        for ($i = 1; $i < mt_rand(3, 6); $i++) {
+            $level->setBlockIdAt($x + $i - 3, $y + 1, $z + 2, 0);
+            $level->setBlockIdAt($x + $i - 3, $y + 1, $z + 1, 0);
+            $level->setBlockIdAt($x + $i - 3, $y + 1, $z, 0);
+            $level->setBlockIdAt($x + $i - 3, $y + 1, $z - 1, 0);
+            $level->setBlockIdAt($x + $i - 3, $y + 1, $z - 2, 0);
+            $level->setBlockIdAt($x + $i - 3, $y, $z + 2, 0);
+            $level->setBlockIdAt($x + $i - 3, $y, $z + 1, 0);
+            $level->setBlockIdAt($x + $i - 3, $y, $z, 0);
+            $level->setBlockIdAt($x + $i - 3, $y, $z - 1, 0);
+            $level->setBlockIdAt($x + $i - 3, $y, $z - 2, 0);
+        }
+        if ($liu) {
+            $l = (mt_rand(0, 1) == 0) ? new Water() : new Lava();
+            $i = mt_rand(3, 6);
+            $level->setBlock(new Vector3($x + $i - 3, $y + 1, $z + 3), $l);
+        }
+    }
+
+    public function chu($v1, $v2)
+    {
+        if ($v2 == 0) return 0;
+        return $v1 / $v2;
+    }
+
     public function lavaSpawn(Level $level, $x, $y, $z)
     {
         $level->getServer()->getLogger()->info("生成岩浆中 " . "floor($x)" . ", " . "floor($y)" . ", " . floor($z));
@@ -285,59 +317,6 @@ class CaveCommand extends VanillaCommand
         }
     }
 
-    public function fdx($x, $y, $z, Level $level, $liu = false)
-    {
-        //$this->getLogger()->info(TextFormat::GREEN."fdx!");
-        for ($i = 1; $i < mt_rand(2, 4); $i++) {
-            $level->setBlockIdAt($x + $i - 2, $y - 1, $z + 1, 0);
-            $level->setBlockIdAt($x + $i - 2, $y - 1, $z, 0);
-            $level->setBlockIdAt($x + $i - 2, $y - 1, $z - 1, 0);
-            $level->setBlockIdAt($x + $i - 2, $y - 1, $z - 1, 0);
-            $level->setBlockIdAt($x + $i - 2, $y - 1, $z + 1, 0);
-            $level->setBlockIdAt($x + $i - 2, $y + 2, $z + 1, 0);
-            $level->setBlockIdAt($x + $i - 2, $y + 2, $z, 0);
-            $level->setBlockIdAt($x + $i - 2, $y + 2, $z - 1, 0);
-        }
-        for ($i = 1; $i < mt_rand(3, 6); $i++) {
-            $level->setBlockIdAt($x + $i - 3, $y + 1, $z + 2, 0);
-            $level->setBlockIdAt($x + $i - 3, $y + 1, $z + 1, 0);
-            $level->setBlockIdAt($x + $i - 3, $y + 1, $z, 0);
-            $level->setBlockIdAt($x + $i - 3, $y + 1, $z - 1, 0);
-            $level->setBlockIdAt($x + $i - 3, $y + 1, $z - 2, 0);
-            $level->setBlockIdAt($x + $i - 3, $y, $z + 2, 0);
-            $level->setBlockIdAt($x + $i - 3, $y, $z + 1, 0);
-            $level->setBlockIdAt($x + $i - 3, $y, $z, 0);
-            $level->setBlockIdAt($x + $i - 3, $y, $z - 1, 0);
-            $level->setBlockIdAt($x + $i - 3, $y, $z - 2, 0);
-        }
-        if ($liu) {
-            $l = (mt_rand(0, 1) == 0) ? new Water() : new Lava();
-            $i = mt_rand(3, 6);
-            $level->setBlock(new Vector3($x + $i - 3, $y + 1, $z + 3), $l);
-        }
-    }
-
-    public function ranz($a)
-    {
-        $n = [];
-        $j = 0;
-        for ($m = 0; $m < $a; $m++) {
-            $n[] = mt_rand(0, 999) / 1000 - 1;
-        }
-
-        for ($m = 0; $m < $a; $m++) {
-            foreach ($n as $q) {
-                $min = min($n);
-                if ($n[$q] == $min) {
-                    $n[$q] = $j;
-                    $j++;
-                    break;
-                }
-            }
-        }
-        return $n;
-    }
-
     public function tiankengy(Level $level, $x, $y, $z, $l, $id, $bd)
     {
         if ($level->getBlock(new Vector3($x, $y, $z))->getId() == 0) $level->setBlock(new Vector3($x, $y, $z), Item::get($id, $bd)->getBlock());
@@ -361,6 +340,27 @@ class CaveCommand extends VanillaCommand
                 }
             }
         }
+    }
+
+    public function ranz($a)
+    {
+        $n = [];
+        $j = 0;
+        for ($m = 0; $m < $a; $m++) {
+            $n[] = mt_rand(0, 999) / 1000 - 1;
+        }
+
+        for ($m = 0; $m < $a; $m++) {
+            foreach ($n as $q) {
+                $min = min($n);
+                if ($n[$q] == $min) {
+                    $n[$q] = $j;
+                    $j++;
+                    break;
+                }
+            }
+        }
+        return $n;
     }
 
 }

@@ -29,6 +29,25 @@ use pocketmine\Player;
 abstract class Spawnable extends Tile
 {
 
+    public function __construct(FullChunk $chunk, CompoundTag $nbt)
+    {
+        parent::__construct($chunk, $nbt);
+        $this->spawnToAll();
+    }
+
+    public function spawnToAll()
+    {
+        if ($this->closed) {
+            return;
+        }
+
+        foreach ($this->getLevel()->getChunkPlayers($this->chunk->getX(), $this->chunk->getZ()) as $player) {
+            if ($player->spawned === true) {
+                $this->spawnTo($player);
+            }
+        }
+    }
+
     public function spawnTo(Player $player)
     {
         if ($this->closed) {
@@ -50,24 +69,5 @@ abstract class Spawnable extends Tile
     /**
      * @return CompoundTag
      */
-    public abstract function getSpawnCompound();
-
-    public function __construct(FullChunk $chunk, CompoundTag $nbt)
-    {
-        parent::__construct($chunk, $nbt);
-        $this->spawnToAll();
-    }
-
-    public function spawnToAll()
-    {
-        if ($this->closed) {
-            return;
-        }
-
-        foreach ($this->getLevel()->getChunkPlayers($this->chunk->getX(), $this->chunk->getZ()) as $player) {
-            if ($player->spawned === true) {
-                $this->spawnTo($player);
-            }
-        }
-    }
+    abstract public function getSpawnCompound();
 }

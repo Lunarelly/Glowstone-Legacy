@@ -43,11 +43,6 @@ class Villager extends Creature implements NPC, Ageable
     public $length = 0.6;
     public $height = 1.8;
 
-    public function getName(): string
-    {
-        return "Villager";
-    }
-
     public function __construct(FullChunk $chunk, CompoundTag $nbt)
     {
         if (!isset($nbt->Profession)) {
@@ -59,12 +54,15 @@ class Villager extends Creature implements NPC, Ageable
         $this->setDataProperty(self::DATA_PROFESSION_ID, self::DATA_TYPE_BYTE, $this->getProfession());
     }
 
-    protected function initEntity()
+    public function getProfession(): int
     {
-        parent::initEntity();
-        if (!isset($this->namedtag->Profession)) {
-            $this->setProfession(self::PROFESSION_FARMER);
-        }
+        $pro = (int)$this->namedtag["Profession"];
+        return min(4, max(0, $pro));
+    }
+
+    public function getName(): string
+    {
+        return "Villager";
     }
 
     public function spawnTo(Player $player)
@@ -86,6 +84,19 @@ class Villager extends Creature implements NPC, Ageable
         parent::spawnTo($player);
     }
 
+    public function isBaby()
+    {
+        return $this->getDataFlag(self::DATA_AGEABLE_FLAGS, self::DATA_FLAG_BABY);
+    }
+
+    protected function initEntity()
+    {
+        parent::initEntity();
+        if (!isset($this->namedtag->Profession)) {
+            $this->setProfession(self::PROFESSION_FARMER);
+        }
+    }
+
     /**
      * Sets the villager profession
      *
@@ -94,16 +105,5 @@ class Villager extends Creature implements NPC, Ageable
     public function setProfession(int $profession)
     {
         $this->namedtag->Profession = new ByteTag("Profession", $profession);
-    }
-
-    public function getProfession(): int
-    {
-        $pro = (int)$this->namedtag["Profession"];
-        return min(4, max(0, $pro));
-    }
-
-    public function isBaby()
-    {
-        return $this->getDataFlag(self::DATA_AGEABLE_FLAGS, self::DATA_FLAG_BABY);
     }
 }

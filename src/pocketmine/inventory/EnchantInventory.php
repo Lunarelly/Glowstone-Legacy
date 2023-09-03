@@ -46,14 +46,6 @@ class EnchantInventory extends ContainerInventory
         parent::__construct($tile, InventoryType::get(InventoryType::ENCHANT_TABLE));
     }
 
-    /**
-     * @return EnchantTable
-     */
-    public function getHolder()
-    {
-        return $this->holder;
-    }
-
     public function onOpen(Player $who)
     {
         parent::onOpen($who);
@@ -77,9 +69,10 @@ class EnchantInventory extends ContainerInventory
         }
     }
 
-    private function randomFloat($min = 0, $max = 1)
+    public function countBookshelf()
     {
-        return $min + mt_rand() / mt_getrandmax() * ($max - $min);
+        return 15;
+        //TODO: calculate bookshelf around
     }
 
     public function onSlotChange($index, $before)
@@ -177,91 +170,9 @@ class EnchantInventory extends ContainerInventory
         }
     }
 
-    public function onClose(Player $who)
+    private function randomFloat($min = 0, $max = 1)
     {
-        parent::onClose($who);
-
-        $level = $this->getHolder()->getLevel();
-        for ($i = 0; $i < 2; ++$i) {
-            if ($level instanceof Level) $level->dropItem($this->getHolder()->add(0.5, 0.5, 0.5), $this->getItem($i));
-            $this->clear($i);
-        }
-
-        if (count($this->getViewers()) == 0) {
-            $this->levels = null;
-            $this->entries = null;
-            $this->bookshelfAmount = 0;
-        }
-    }
-
-    /**
-     * @param Enchantment[] $ent1
-     * @param Enchantment[] $ent2
-     *
-     * @return bool
-     */
-    public function checkEnts(array $ent1, array $ent2)
-    {
-        foreach ($ent1 as $enchantment) {
-            $hasResult = false;
-            foreach ($ent2 as $enchantment1) {
-                if ($enchantment->equals($enchantment1)) {
-                    $hasResult = true;
-                    continue;
-                }
-            }
-            if (!$hasResult) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    public function onEnchant(Player $who, Item $before, Item $after)
-    {
-        $result = ($before->getId() == Item::BOOK) ? new EnchantedBook() : $before;
-        if (!$before->hasEnchantments() and $after->hasEnchantments() and $after->getId() == $result->getId() and
-            $this->levels != null and $this->entries != null
-        ) {
-            $enchantments = $after->getEnchantments();
-            for ($i = 0; $i < 3; $i++) {
-                if ($this->checkEnts($enchantments, $this->entries[$i]->getEnchantments())) {
-                    $lapis = $this->getItem(1);
-                    $level = $who->getExpLevel();
-                    $cost = $this->entries[$i]->getCost();
-                    if ($lapis->getId() == Item::DYE and $lapis->getDamage() == Dye::BLUE and $lapis->getCount() > $i and $level >= $cost) {
-                        foreach ($enchantments as $enchantment) {
-                            $result->addEnchantment($enchantment);
-                        }
-                        $this->setItem(0, $result);
-                        $lapis->setCount($lapis->getCount() - $i - 1);
-                        $this->setItem(1, $lapis);
-                        $who->setExpLevel($level - $i - 1);
-                        break;
-                    }
-                }
-            }
-        }
-    }
-
-    public function countBookshelf()
-    {
-        return 15;
-        //TODO: calculate bookshelf around
-    }
-
-    public function sendEnchantmentList()
-    {
-        $pk = new CraftingDataPacket();
-        if ($this->entries != null and $this->levels != null) {
-            $list = new EnchantmentList(count($this->entries));
-            for ($i = 0; $i < count($this->entries); $i++) {
-                $list->setSlot($i, $this->entries[$i]);
-            }
-            $pk->addEnchantList($list);
-        }
-
-        Server::getInstance()->broadcastPacket($this->getViewers(), $pk);
+        return $min + mt_rand() / mt_getrandmax() * ($max - $min);
     }
 
     /**
@@ -305,5 +216,94 @@ class EnchantInventory extends ContainerInventory
             }
         }
         return $result;
+    }
+
+    public function sendEnchantmentList()
+    {
+        $pk = new CraftingDataPacket();
+        if ($this->entries != null and $this->levels != null) {
+            $list = new EnchantmentList(count($this->entries));
+            for ($i = 0; $i < count($this->entries); $i++) {
+                $list->setSlot($i, $this->entries[$i]);
+            }
+            $pk->addEnchantList($list);
+        }
+
+        Server::getInstance()->broadcastPacket($this->getViewers(), $pk);
+    }
+
+    public function onClose(Player $who)
+    {
+        parent::onClose($who);
+
+        $level = $this->getHolder()->getLevel();
+        for ($i = 0; $i < 2; ++$i) {
+            if ($level instanceof Level) $level->dropItem($this->getHolder()->add(0.5, 0.5, 0.5), $this->getItem($i));
+            $this->clear($i);
+        }
+
+        if (count($this->getViewers()) == 0) {
+            $this->levels = null;
+            $this->entries = null;
+            $this->bookshelfAmount = 0;
+        }
+    }
+
+    /**
+     * @return EnchantTable
+     */
+    public function getHolder()
+    {
+        return $this->holder;
+    }
+
+    public function onEnchant(Player $who, Item $before, Item $after)
+    {
+        $result = ($before->getId() == Item::BOOK) ? new EnchantedBook() : $before;
+        if (!$before->hasEnchantments() and $after->hasEnchantments() and $after->getId() == $result->getId() and
+            $this->levels != null and $this->entries != null
+        ) {
+            $enchantments = $after->getEnchantments();
+            for ($i = 0; $i < 3; $i++) {
+                if ($this->checkEnts($enchantments, $this->entries[$i]->getEnchantments())) {
+                    $lapis = $this->getItem(1);
+                    $level = $who->getExpLevel();
+                    $cost = $this->entries[$i]->getCost();
+                    if ($lapis->getId() == Item::DYE and $lapis->getDamage() == Dye::BLUE and $lapis->getCount() > $i and $level >= $cost) {
+                        foreach ($enchantments as $enchantment) {
+                            $result->addEnchantment($enchantment);
+                        }
+                        $this->setItem(0, $result);
+                        $lapis->setCount($lapis->getCount() - $i - 1);
+                        $this->setItem(1, $lapis);
+                        $who->setExpLevel($level - $i - 1);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * @param Enchantment[] $ent1
+     * @param Enchantment[] $ent2
+     *
+     * @return bool
+     */
+    public function checkEnts(array $ent1, array $ent2)
+    {
+        foreach ($ent1 as $enchantment) {
+            $hasResult = false;
+            foreach ($ent2 as $enchantment1) {
+                if ($enchantment->equals($enchantment1)) {
+                    $hasResult = true;
+                    continue;
+                }
+            }
+            if (!$hasResult) {
+                return false;
+            }
+        }
+        return true;
     }
 }

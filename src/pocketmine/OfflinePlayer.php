@@ -47,24 +47,24 @@ class OfflinePlayer implements IPlayer
         }
     }
 
-    public function isOnline()
-    {
-        return $this->getPlayer() !== null;
-    }
-
     public function getName(): string
     {
         return $this->name;
     }
 
+    public function isOnline()
+    {
+        return $this->getPlayer() !== null;
+    }
+
+    public function getPlayer()
+    {
+        return $this->server->getPlayerExact($this->getName());
+    }
+
     public function getServer()
     {
         return $this->server;
-    }
-
-    public function isOp()
-    {
-        return $this->server->isOp(strtolower($this->getName()));
     }
 
     public function setOp($value)
@@ -78,6 +78,11 @@ class OfflinePlayer implements IPlayer
         } else {
             $this->server->removeOp(strtolower($this->getName()));
         }
+    }
+
+    public function isOp()
+    {
+        return $this->server->isOp(strtolower($this->getName()));
     }
 
     public function isBanned()
@@ -106,11 +111,6 @@ class OfflinePlayer implements IPlayer
         } else {
             $this->server->removeWhitelist(strtolower($this->getName()));
         }
-    }
-
-    public function getPlayer()
-    {
-        return $this->server->getPlayerExact($this->getName());
     }
 
     public function getFirstPlayed()

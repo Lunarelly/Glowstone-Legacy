@@ -46,6 +46,34 @@ class Leaves2 extends Leaves
         return $names[$this->meta & 0x01];
     }
 
+    public function onUpdate($type)
+    {
+        if ($type === Level::BLOCK_UPDATE_NORMAL) {
+            if (($this->meta & 0b00001100) === 0) {
+                $this->meta |= 0x08;
+                $this->getLevel()->setBlock($this, $this, false, false, true);
+            }
+        } elseif ($type === Level::BLOCK_UPDATE_RANDOM) {
+            if (($this->meta & 0b00001100) === 0x08) {
+                $this->meta &= 0x03;
+                $visited = [];
+                $check = 0;
+
+                Server::getInstance()->getPluginManager()->callEvent($ev = new LeavesDecayEvent($this));
+
+                if ($ev->isCancelled() or $this->findLog($this, $visited, 0, $check) === true) {
+                    $this->getLevel()->setBlock($this, $this, false, false);
+                } else {
+                    $this->getLevel()->useBreakOn($this);
+
+                    return Level::BLOCK_UPDATE_NORMAL;
+                }
+            }
+        }
+
+        return false;
+    }
+
     private function findLog(Block $pos, array $visited, $distance, &$check, $fromSide = null)
     {
         ++$check;
@@ -105,34 +133,6 @@ class Leaves2 extends Leaves
                             return true;
                         }
                         break;
-                }
-            }
-        }
-
-        return false;
-    }
-
-    public function onUpdate($type)
-    {
-        if ($type === Level::BLOCK_UPDATE_NORMAL) {
-            if (($this->meta & 0b00001100) === 0) {
-                $this->meta |= 0x08;
-                $this->getLevel()->setBlock($this, $this, false, false, true);
-            }
-        } elseif ($type === Level::BLOCK_UPDATE_RANDOM) {
-            if (($this->meta & 0b00001100) === 0x08) {
-                $this->meta &= 0x03;
-                $visited = [];
-                $check = 0;
-
-                Server::getInstance()->getPluginManager()->callEvent($ev = new LeavesDecayEvent($this));
-
-                if ($ev->isCancelled() or $this->findLog($this, $visited, 0, $check) === true) {
-                    $this->getLevel()->setBlock($this, $this, false, false);
-                } else {
-                    $this->getLevel()->useBreakOn($this);
-
-                    return Level::BLOCK_UPDATE_NORMAL;
                 }
             }
         }

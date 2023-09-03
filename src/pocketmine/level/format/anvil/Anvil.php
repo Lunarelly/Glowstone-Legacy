@@ -74,6 +74,17 @@ class Anvil extends McRegion
         return $isValid;
     }
 
+    public static function createChunkSection($Y)
+    {
+        return new ChunkSection(new CompoundTag("", [
+            "Y" => new ByteTag("Y", $Y),
+            "Blocks" => new ByteArrayTag("Blocks", str_repeat("\x00", 4096)),
+            "Data" => new ByteArrayTag("Data", str_repeat("\x00", 2048)),
+            "SkyLight" => new ByteArrayTag("SkyLight", str_repeat("\xff", 2048)),
+            "BlockLight" => new ByteArrayTag("BlockLight", str_repeat("\x00", 2048))
+        ]));
+    }
+
     public function requestChunkTask($x, $z)
     {
         $chunk = $this->getChunk($x, $z, false);
@@ -122,17 +133,6 @@ class Anvil extends McRegion
     }
 
     /**
-     * @param $x
-     * @param $z
-     *
-     * @return RegionLoader
-     */
-    protected function getRegion($x, $z)
-    {
-        return isset($this->regions[$index = Level::chunkHash($x, $z)]) ? $this->regions[$index] : null;
-    }
-
-    /**
      * @param int $chunkX
      * @param int $chunkZ
      * @param bool $create
@@ -160,20 +160,20 @@ class Anvil extends McRegion
         $this->chunks[Level::chunkHash($chunkX, $chunkZ)] = $chunk;
     }
 
+    protected function loadRegion($x, $z)
+    {
+        if (isset($this->regions[$index = Level::chunkHash($x, $z)])) {
+            return true;
+        }
+
+        $this->regions[$index] = new RegionLoader($this, $x, $z);
+
+        return true;
+    }
+
     public function getEmptyChunk($chunkX, $chunkZ)
     {
         return Chunk::getEmptyChunk($chunkX, $chunkZ, $this);
-    }
-
-    public static function createChunkSection($Y)
-    {
-        return new ChunkSection(new CompoundTag("", [
-            "Y" => new ByteTag("Y", $Y),
-            "Blocks" => new ByteArrayTag("Blocks", str_repeat("\x00", 4096)),
-            "Data" => new ByteArrayTag("Data", str_repeat("\x00", 2048)),
-            "SkyLight" => new ByteArrayTag("SkyLight", str_repeat("\xff", 2048)),
-            "BlockLight" => new ByteArrayTag("BlockLight", str_repeat("\x00", 2048))
-        ]));
     }
 
     public function isChunkGenerated($chunkX, $chunkZ)
@@ -185,14 +185,14 @@ class Anvil extends McRegion
         return false;
     }
 
-    protected function loadRegion($x, $z)
+    /**
+     * @param $x
+     * @param $z
+     *
+     * @return RegionLoader
+     */
+    protected function getRegion($x, $z)
     {
-        if (isset($this->regions[$index = Level::chunkHash($x, $z)])) {
-            return true;
-        }
-
-        $this->regions[$index] = new RegionLoader($this, $x, $z);
-
-        return true;
+        return isset($this->regions[$index = Level::chunkHash($x, $z)]) ? $this->regions[$index] : null;
     }
 }

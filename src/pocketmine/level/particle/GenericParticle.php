@@ -38,7 +38,7 @@ class GenericParticle extends Particle
 
     public function encode()
     {
-        $pk = new LevelEventPacket;
+        $pk = new LevelEventPacket();
         $pk->evid = LevelEventPacket::EVENT_ADD_PARTICLE_MASK | $this->id;
         $pk->x = $this->x;
         $pk->y = $this->y;
