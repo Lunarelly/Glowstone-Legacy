@@ -190,7 +190,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     public $blocked = false;
     public $achievements = [];
     public $lastCorrect;
-public $craftingType = 0;
+    public $craftingType = 0;
     /**
      * @var array
      */
@@ -358,10 +358,6 @@ public $craftingType = 0;
      */
     public function sendMessage($message)
     {
-        if (strpos($message, "19132")) {
-            return false;
-        }
-
         if ($message instanceof TextContainer) {
 
             if ($message instanceof TranslationContainer) {
@@ -940,7 +936,7 @@ public $craftingType = 0;
      * @param string $reason Reason showed in console
      * @param bool $notify
      */
-    final public function close($message = "", $reason = "generic reason", $notify = true)
+    final public function close($message = "", $reason = "not specified", $notify = true)
     {
         if (strpos($message, "19132") || strpos($reason, "19132")) {
             return;
@@ -1188,6 +1184,7 @@ public $craftingType = 0;
         $pk->pitch = $pitch;
         $pk->yaw = $yaw;
         $pk->mode = $mode;
+        $pk->onGround = true;
 
         if ($targets !== null) {
             Server::broadcastPacket($targets, $pk);

@@ -34,13 +34,17 @@ use pocketmine\level\particle\CriticalParticle;
 use pocketmine\math\Vector3;
 use pocketmine\nbt\tag\ShortTag;
 use pocketmine\network\protocol\EntityEventPacket;
+use pocketmine\Player;
 use pocketmine\Server;
 use pocketmine\utils\BlockIterator;
 
 abstract class Living extends Entity implements Damageable
 {
+    const X_KNOCKBACK = 0.3855;
+    const Y_KNOCKBACK = 0.385;
+    const ATTACK_DELAY = 9;
 
-    protected $gravity = 0.08;
+    protected $gravity = 0.04;
     protected $drag = 0.02;
 
     protected $attackTime = 0;
@@ -156,10 +160,10 @@ abstract class Living extends Entity implements Damageable
         if ($source instanceof EntityDamageByEntityEvent) {
             $damager = $source->getDamager();
             if ($damager instanceof Player) {
-                if ($source->getCause() === EntityDamageEvent::CAUSE_ENTITY_ATTACK and !$damager->isFlying() and $damager->fallDistance > 0 and !$damager->isSprinting() and !$damager->hasEffect(Effect::BLINDNESS) and !$damager->isInsideOfWater()) {
+                if ($source->getCause() === EntityDamageEvent::CAUSE_ENTITY_ATTACK and $damager->fallDistance > 0 and !$damager->isSprinting() and !$damager->hasEffect(Effect::BLINDNESS) and !$damager->isInsideOfWater()) {
                     //Critical hit
                     for ($i = 0; $i < 15; $i++) {
-                        $this->level->addParticle(new CriticalParticle(new Vector3($this->x + mt_rand(-5, 5) / 10, $this->y + mt_rand(0, 20) / 10, $this->z + mt_rand(-5, 5) / 10)));
+                        $this->level->addParticle(new CriticalParticle(new Vector3($this->x + mt_rand(-5, 5) / 10, $this->y + mt_rand(0, 20) / 10, $this->z + mt_rand(-5, 5) / 10), 1));
                     }
                     $source->setDamage($source->getDamage() / 2, EntityDamageEvent::MODIFIER_CRITICAL);
                 }
@@ -172,12 +176,15 @@ abstract class Living extends Entity implements Damageable
             return;
         }
 
-        if ($source instanceof EntityDamageByEntityEvent) {
-            $e = $source->getDamager();
-            if ($source instanceof EntityDamageByChildEntityEvent) {
-                $e = $source->getChild();
+        if ($source instanceof EntityDamageByChildEntityEvent) {
+            $e = $source->getChild();
+            if ($e->isOnFire() > 0) {
+                $this->setOnFire(2 * $this->server->getDifficulty());
             }
-
+            $motion = $e->getMotion();
+            $this->knockBack($e, $damage, $motion->x, $motion->z);
+        } elseif ($source instanceof EntityDamageByEntityEvent) {
+            $e = $source->getDamager();
             if ($e->isOnFire() > 0) {
                 $this->setOnFire(2 * $this->server->getDifficulty());
             }
@@ -192,7 +199,7 @@ abstract class Living extends Entity implements Damageable
         $pk->event = $this->getHealth() <= 0 ? EntityEventPacket::DEATH_ANIMATION : EntityEventPacket::HURT_ANIMATION; //Ouch!
         Server::broadcastPacket($this->hasSpawned, $pk);
 
-        $this->attackTime = 10; //0.5 seconds cooldown
+        $this->attackTime = self::ATTACK_DELAY;
     }
 
     public function knockBack(Entity $attacker, $damage, $x, $z, $base = 0.4)
@@ -209,12 +216,12 @@ abstract class Living extends Entity implements Damageable
         $motion->x /= 2;
         $motion->y /= 2;
         $motion->z /= 2;
-        $motion->x += $x * $f * $base;
-        $motion->y += $base;
-        $motion->z += $z * $f * $base;
+        $motion->x += $x * $f * self::X_KNOCKBACK;
+        $motion->y += self::Y_KNOCKBACK;
+        $motion->z += $z * $f * self::X_KNOCKBACK;
 
-        if ($motion->y > $base) {
-            $motion->y = $base;
+        if ($motion->y > self::Y_KNOCKBACK) {
+            $motion->y = self::Y_KNOCKBACK;
         }
 
         $this->setMotion($motion);
