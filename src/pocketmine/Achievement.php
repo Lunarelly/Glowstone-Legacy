@@ -33,71 +33,71 @@ abstract class Achievement
      */
     public static $list = [
         "openInventory" => [
-            "name" => "Проверить карманы",
+            "name" => "",
             "requires" => [],
         ],
         "mineWood" => [
-            "name" => "Нарубить дров",
+            "name" => "Chop some wood",
             "requires" => [
                 "openInventory",
             ],
         ],
         "buildWorkBench" => [
-            "name" => "Рабочий стол",
+            "name" => "Workbench",
             "requires" => [
                 "mineWood",
             ],
         ],
         "buildPickaxe" => [
-            "name" => "Пора в шахту",
+            "name" => "Time to mine",
             "requires" => [
                 "buildWorkBench",
             ],
         ],
         "buildFurnace" => [
-            "name" => "Горячая штучка",
+            "name" => "Hot thing",
             "requires" => [
                 "buildPickaxe",
             ],
         ],
         "acquireIron" => [
-            "name" => "Куй железо",
+            "name" => "Acquire iron",
             "requires" => [
                 "buildFurnace",
             ],
         ],
         "buildHoe" => [
-            "name" => "Время для фермы",
+            "name" => "Build hoe",
             "requires" => [
                 "buildWorkBench",
             ],
         ],
         "makeBread" => [
-            "name" => "Хлеб насущный",
+            "name" => "Bread",
             "requires" => [
                 "buildHoe",
             ],
         ],
         "bakeCake" => [
-            "name" => "Это ложь",
+            "name" => "It's a lie",
             "requires" => [
                 "buildHoe",
             ],
         ],
         "buildBetterPickaxe" => [
-            "name" => "Обновка",
+            "name" => "Upgrade",
             "requires" => [
                 "buildPickaxe",
             ],
         ],
         "buildSword" => [
-            "name" => "К бою готов",
+            "name" => "Ready to fight",
             "requires" => [
                 "buildWorkBench",
             ],
         ],
         "diamonds" => [
-            "name" => "Алмазы",
+            "name" => "Diamonds!",
             "requires" => [
                 "acquireIron",
             ],

@@ -254,6 +254,4 @@ LICENSE;
     {
         return $this->defaultLang;
     }
-
-
 }

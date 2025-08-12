@@ -25,6 +25,7 @@
 namespace pocketmine\event;
 
 use BadMethodCallException;
+use pocketmine\Server;
 
 abstract class Event
 {
@@ -45,7 +46,7 @@ abstract class Event
     /**
      * @return string
      */
-    final public function getEventName()
+    final public function getEventName(): ?string
     {
         return $this->eventName === null ? get_class($this) : $this->eventName;
     }
@@ -55,7 +56,7 @@ abstract class Event
      *
      * @throws BadMethodCallException
      */
-    public function isCancelled()
+    public function isCancelled(): bool
     {
         if (!($this instanceof Cancellable)) {
             throw new BadMethodCallException("Event is not Cancellable");
@@ -94,4 +95,8 @@ abstract class Event
         return static::$handlerList;
     }
 
+    public function call(): void
+    {
+        Server::getInstance()->getPluginManager()->callEvent($this);
+    }
 }

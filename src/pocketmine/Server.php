@@ -453,7 +453,7 @@ class Server
                 "level-name" => "world",
                 "level-seed" => "",
                 "level-type" => "DEFAULT",
-                "enable-query" => false,
+                "enable-query" => true,
                 "enable-rcon" => false,
                 "rcon.password" => substr(base64_encode(@Utils::getRandomBytes(20, false)), 3, 10),
                 "auto-save" => true,
@@ -654,7 +654,6 @@ class Server
 
             if ($this->netherEnabled) {
                 if (!$this->loadLevel($this->netherName)) {
-                    //$this->logger->info("正在生成地狱 ".$this->netherName);
                     $this->generateLevel($this->netherName, time(), Generator::getGenerator("nether"));
                 }
                 $this->netherLevel = $this->getLevelByName($this->netherName);
@@ -705,29 +704,22 @@ class Server
             case "win":
                 $os = "Windows";
                 break;
-
             case "linux":
                 $os = "Linux";
                 break;
-
             case "mac":
                 $os = "macOS";
                 break;
-
             case "android":
                 $os = "Android";
                 break;
-
             case "ios":
                 $os = "iOS";
                 break;
-
             case "bsd":
                 $os = "BSD";
                 break;
-
             default:
-            case "other":
                 $os = "Other";
                 break;
         }

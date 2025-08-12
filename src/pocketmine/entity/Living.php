@@ -42,7 +42,7 @@ abstract class Living extends Entity implements Damageable
 {
     const X_KNOCKBACK = 0.3855;
     const Y_KNOCKBACK = 0.385;
-    const ATTACK_DELAY = 9;
+    const ATTACK_DELAY = 7;
 
     protected $gravity = 0.04;
     protected $drag = 0.02;

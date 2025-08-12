@@ -311,9 +311,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     public function setPing(int $ping)
     {
         $this->ping = $ping;
-
-        $event = new PlayerUpdatePingEvent($this);
-        $this->getServer()->getPluginManager()->callEvent($event);
+        (new PlayerUpdatePingEvent($this))->call();
     }
 
     /**
@@ -335,7 +333,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     public function transfer(string $address, int $port = 19132, string $message = "Transferring..."): bool
     {
         $event = new PlayerTransferEvent($this, $address, $port, $message);
-        $this->getServer()->getPluginManager()->callEvent($event);
+        $event->call();
 
         if ($event->isCancelled()) {
             return false;

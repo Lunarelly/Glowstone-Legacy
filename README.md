@@ -6,15 +6,11 @@
 - Run via: ./start.sh (Linux)
 - Run via: open start.cmd (Windows)
 
-## Donate
-### Lunarelly
-- QIWI: https://qiwi.com/n/MARIJUANNA
-- BTC: bc1qjcxpmy45kfgak6qncwzwrqpad0gvwv5eq4act6
-
 ## Information
 - Minecraft PE version: 0.14.x
 - Supported protocols: 41, 42, 43, 44, 45, 46, 60, 70
 - API: 2.0.0
+- Min PHP version: 7.3 (Up to 8.0)
 
 ## Features
 - Method "getPing()" returns player's ping
@@ -31,15 +27,6 @@ $player->getPing();
 - Fixed inventory hotbar
 - RCON log (rcon.log)
 - Removed login delay
-
-## Contacts
-### Lunarelly
-- VK: https://vk.com/lunarelly
-- Telegram: https://t.me/lunarelly
-- Discord: lunarelly
-
-### Glowstone
-- VK Group: https://vk.com/glowstonepe
 
 ## TODO
 - 0.15 Support (Under beta test!)
