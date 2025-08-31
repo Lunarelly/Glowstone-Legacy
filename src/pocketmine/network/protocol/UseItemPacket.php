@@ -20,9 +20,6 @@
 
 namespace pocketmine\network\protocol;
 
-#include <rules/DataPacket.h>
-
-
 class UseItemPacket extends DataPacket
 {
     const NETWORK_ID = Info::USE_ITEM_PACKET;
@@ -59,7 +56,7 @@ class UseItemPacket extends DataPacket
     {
     }
 
-    public function decodeAdditional($protocol)
+    public function decodeAdditional(int $protocol)
     {
         $this->slot = -1;
         if ($protocol >= Info::CURRENT_PROTOCOL) {

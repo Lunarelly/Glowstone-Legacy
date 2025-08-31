@@ -73,7 +73,6 @@ class TallGrass extends Flowable
         return false;
     }
 
-
     public function onUpdate($type)
     {
         if ($type === Level::BLOCK_UPDATE_NORMAL) {

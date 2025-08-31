@@ -70,11 +70,7 @@ use ReflectionClass;
 
 abstract class Entity extends Location implements Metadatable
 {
-
-
     const NETWORK_ID = -1;
-
-
     const DATA_TYPE_BYTE = 0;
     const DATA_TYPE_SHORT = 1;
     const DATA_TYPE_INT = 2;
@@ -93,16 +89,12 @@ abstract class Entity extends Location implements Metadatable
     const DATA_POTION_COLOR = 7;
     const DATA_POTION_AMBIENT = 8;
     const DATA_NO_AI = 15;
-
-
     const DATA_FLAG_ONFIRE = 0;
     const DATA_FLAG_SNEAKING = 1;
     const DATA_FLAG_RIDING = 2;
     const DATA_FLAG_SPRINTING = 3;
     const DATA_FLAG_ACTION = 4;
     const DATA_FLAG_INVISIBLE = 5;
-
-
     public static $entityCount = 1;
     /** @var Entity[] */
     private static $knownEntities = [];
@@ -1443,8 +1435,6 @@ abstract class Entity extends Location implements Metadatable
         }
         $this->isCollided = $this->onGround;
         $this->updateFallState($dy, $this->onGround);
-
-
         Timings::$entityMoveTimer->stopTiming();
 
         return true;
@@ -1587,8 +1577,6 @@ abstract class Entity extends Location implements Metadatable
             }
 
             $this->boundingBox->offset(0, 0, $dz);
-
-
             if ($this->stepHeight > 0 and $fallingFlag and $this->ySize < 0.05 and ($movX != $dx or $movZ != $dz)) {
                 $cx = $dx;
                 $cy = $dy;
@@ -1651,10 +1639,7 @@ abstract class Entity extends Location implements Metadatable
 
             if ($movZ != $dz) {
                 $this->motionZ = 0;
-            }
-
-
-            //TODO: vehicle collision events (first we need to spawn them!)
+            }            //TODO: vehicle collision events (first we need to spawn them!)
 
             Timings::$entityMoveTimer->stopTiming();
 

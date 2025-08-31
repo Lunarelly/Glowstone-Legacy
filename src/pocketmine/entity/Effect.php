@@ -26,7 +26,6 @@ use pocketmine\network\protocol\MobEffectPacket;
 use pocketmine\Player;
 use SplFixedArray;
 
-
 class Effect
 {
     const SPEED = 1;

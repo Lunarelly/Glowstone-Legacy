@@ -26,7 +26,6 @@ use pocketmine\event\TranslationContainer;
 use pocketmine\network\protocol\SetDifficultyPacket;
 use pocketmine\Server;
 
-
 class DifficultyCommand extends VanillaCommand
 {
 

@@ -145,24 +145,6 @@ class Attribute
         return $this;
     }
 
-    public function getMinValue()
-    {
-        return $this->minValue;
-    }
-
-    public function setMinValue($minValue)
-    {
-        if ($minValue > $this->getMaxValue()) {
-            throw new InvalidArgumentException("Value $minValue is bigger than the maxValue!");
-        }
-
-        if ($this->minValue != $minValue) {
-            $this->desynchronized = true;
-            $this->minValue = $minValue;
-        }
-        return $this;
-    }
-
     public function getMaxValue()
     {
         return $this->maxValue;
@@ -177,6 +159,24 @@ class Attribute
         if ($this->maxValue != $maxValue) {
             $this->desynchronized = true;
             $this->maxValue = $maxValue;
+        }
+        return $this;
+    }
+
+    public function getMinValue()
+    {
+        return $this->minValue;
+    }
+
+    public function setMinValue($minValue)
+    {
+        if ($minValue > $this->getMaxValue()) {
+            throw new InvalidArgumentException("Value $minValue is bigger than the maxValue!");
+        }
+
+        if ($this->minValue != $minValue) {
+            $this->desynchronized = true;
+            $this->minValue = $minValue;
         }
         return $this;
     }

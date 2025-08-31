@@ -19,8 +19,6 @@
  */
 
 namespace pocketmine\item;
-
-
 class LeatherCap extends Armor
 {
     public function __construct($meta = 0, $count = 1)

@@ -179,8 +179,6 @@ class Session
                 }
             }
         }
-
-
         foreach ($this->recoveryQueue as $seq => $pk) {
             if ($pk->sendTime < (time() - 8)) {
                 $this->packetToSend[] = $pk;
@@ -361,103 +359,6 @@ class Session
         }
     }
 
-    public function getID()
-    {
-        return $this->id;
-    }
-
-    public function getPing()
-    {
-        return round((array_sum($this->pingAverage) / count($this->pingAverage)) * 1000);
-    }
-
-    public function close()
-    {
-        $data = "\x00\x00\x08\x15";
-        $this->addEncapsulatedToQueue(EncapsulatedPacket::fromBinary($data), RakLib::PRIORITY_IMMEDIATE); // CLIENT_DISCONNECT packet 0x15
-        $this->sessionManager = null;
-    }
-
-    /**
-     * @param EncapsulatedPacket $packet
-     * @param int $flags
-     */
-    public function addEncapsulatedToQueue(EncapsulatedPacket $packet, $flags = RakLib::PRIORITY_NORMAL)
-    {
-        if (($packet->needACK = ($flags & RakLib::FLAG_NEED_ACK) > 0) === true) {
-            $this->needACK[$packet->identifierACK] = [];
-        }
-
-        if (
-            $packet->reliability === 2 or
-            $packet->reliability === 3 or
-            $packet->reliability === 4 or
-            $packet->reliability === 6 or
-            $packet->reliability === 7
-        ) {
-            $packet->messageIndex = $this->messageIndex++;
-
-            if ($packet->reliability === 3) {
-                $packet->orderIndex = $this->channelIndex[$packet->orderChannel]++;
-            }
-        }
-
-        if ($packet->getTotalLength() + 4 > $this->mtuSize) {
-            $buffers = str_split($packet->buffer, $this->mtuSize - 34);
-            $splitID = ++$this->splitID % 65536;
-            foreach ($buffers as $count => $buffer) {
-                $pk = new EncapsulatedPacket();
-                $pk->splitID = $splitID;
-                $pk->hasSplit = true;
-                $pk->splitCount = count($buffers);
-                $pk->reliability = $packet->reliability;
-                $pk->splitIndex = $count;
-                $pk->buffer = $buffer;
-                if ($count > 0) {
-                    $pk->messageIndex = $this->messageIndex++;
-                } else {
-                    $pk->messageIndex = $packet->messageIndex;
-                }
-                if ($pk->reliability === 3) {
-                    $pk->orderChannel = $packet->orderChannel;
-                    $pk->orderIndex = $packet->orderIndex;
-                }
-                $this->addToQueue($pk, $flags | RakLib::PRIORITY_IMMEDIATE);
-            }
-        } else {
-            $this->addToQueue($packet, $flags);
-        }
-    }
-
-    private function handleSplit(EncapsulatedPacket $packet)
-    {
-        if ($packet->splitCount >= self::MAX_SPLIT_SIZE or $packet->splitIndex >= self::MAX_SPLIT_SIZE or $packet->splitIndex < 0) {
-            return;
-        }
-
-        if (!isset($this->splitPackets[$packet->splitID])) {
-            if (count($this->splitPackets) >= self::MAX_SPLIT_COUNT) {
-                return;
-            }
-            $this->splitPackets[$packet->splitID] = [$packet->splitIndex => $packet];
-        } else {
-            $this->splitPackets[$packet->splitID][$packet->splitIndex] = $packet;
-        }
-
-        if (count($this->splitPackets[$packet->splitID]) === $packet->splitCount) {
-            $pk = new EncapsulatedPacket();
-            $pk->buffer = "";
-            for ($i = 0; $i < $packet->splitCount; ++$i) {
-                $pk->buffer .= $this->splitPackets[$packet->splitID][$i]->buffer;
-            }
-
-            $pk->length = strlen($pk->buffer);
-            unset($this->splitPackets[$packet->splitID]);
-
-            $this->handleEncapsulatedPacketRoute($pk);
-        }
-    }
-
     private function handleEncapsulatedPacketRoute(EncapsulatedPacket $packet)
     {
         if ($this->sessionManager === null) {
@@ -526,6 +427,35 @@ class Session
         }
     }
 
+    private function handleSplit(EncapsulatedPacket $packet)
+    {
+        if ($packet->splitCount >= self::MAX_SPLIT_SIZE or $packet->splitIndex >= self::MAX_SPLIT_SIZE or $packet->splitIndex < 0) {
+            return;
+        }
+
+        if (!isset($this->splitPackets[$packet->splitID])) {
+            if (count($this->splitPackets) >= self::MAX_SPLIT_COUNT) {
+                return;
+            }
+            $this->splitPackets[$packet->splitID] = [$packet->splitIndex => $packet];
+        } else {
+            $this->splitPackets[$packet->splitID][$packet->splitIndex] = $packet;
+        }
+
+        if (count($this->splitPackets[$packet->splitID]) === $packet->splitCount) {
+            $pk = new EncapsulatedPacket();
+            $pk->buffer = "";
+            for ($i = 0; $i < $packet->splitCount; ++$i) {
+                $pk->buffer .= $this->splitPackets[$packet->splitID][$i]->buffer;
+            }
+
+            $pk->length = strlen($pk->buffer);
+            unset($this->splitPackets[$packet->splitID]);
+
+            $this->handleEncapsulatedPacketRoute($pk);
+        }
+    }
+
     /**
      * @param EncapsulatedPacket $pk
      * @param int $flags
@@ -569,5 +499,73 @@ class Session
     public function getPort()
     {
         return $this->port;
+    }
+
+    public function getID()
+    {
+        return $this->id;
+    }
+
+    public function getPing()
+    {
+        return round((array_sum($this->pingAverage) / count($this->pingAverage)) * 1000);
+    }
+
+    public function close()
+    {
+        $data = "\x00\x00\x08\x15";
+        $this->addEncapsulatedToQueue(EncapsulatedPacket::fromBinary($data), RakLib::PRIORITY_IMMEDIATE); // CLIENT_DISCONNECT packet 0x15
+        $this->sessionManager = null;
+    }
+
+    /**
+     * @param EncapsulatedPacket $packet
+     * @param int $flags
+     */
+    public function addEncapsulatedToQueue(EncapsulatedPacket $packet, $flags = RakLib::PRIORITY_NORMAL)
+    {
+        if (($packet->needACK = ($flags & RakLib::FLAG_NEED_ACK) > 0) === true) {
+            $this->needACK[$packet->identifierACK] = [];
+        }
+
+        if (
+            $packet->reliability === 2 or
+            $packet->reliability === 3 or
+            $packet->reliability === 4 or
+            $packet->reliability === 6 or
+            $packet->reliability === 7
+        ) {
+            $packet->messageIndex = $this->messageIndex++;
+
+            if ($packet->reliability === 3) {
+                $packet->orderIndex = $this->channelIndex[$packet->orderChannel]++;
+            }
+        }
+
+        if ($packet->getTotalLength() + 4 > $this->mtuSize) {
+            $buffers = str_split($packet->buffer, $this->mtuSize - 34);
+            $splitID = ++$this->splitID % 65536;
+            foreach ($buffers as $count => $buffer) {
+                $pk = new EncapsulatedPacket();
+                $pk->splitID = $splitID;
+                $pk->hasSplit = true;
+                $pk->splitCount = count($buffers);
+                $pk->reliability = $packet->reliability;
+                $pk->splitIndex = $count;
+                $pk->buffer = $buffer;
+                if ($count > 0) {
+                    $pk->messageIndex = $this->messageIndex++;
+                } else {
+                    $pk->messageIndex = $packet->messageIndex;
+                }
+                if ($pk->reliability === 3) {
+                    $pk->orderChannel = $packet->orderChannel;
+                    $pk->orderIndex = $packet->orderIndex;
+                }
+                $this->addToQueue($pk, $flags | RakLib::PRIORITY_IMMEDIATE);
+            }
+        } else {
+            $this->addToQueue($packet, $flags);
+        }
     }
 }

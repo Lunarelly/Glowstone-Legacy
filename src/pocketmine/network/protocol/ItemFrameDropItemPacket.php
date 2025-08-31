@@ -22,7 +22,6 @@ namespace pocketmine\network\protocol;
 
 class ItemFrameDropItemPacket extends DataPacket
 {
-
     const NETWORK_ID = Info::ITEM_FRAME_DROP_ITEM_PACKET;
 
     public $x;

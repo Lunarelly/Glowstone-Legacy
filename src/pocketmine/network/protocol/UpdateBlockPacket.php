@@ -20,8 +20,6 @@
 
 namespace pocketmine\network\protocol;
 
-#include <rules/DataPacket.h>
-
 class UpdateBlockPacket extends DataPacket
 {
     const NETWORK_ID = Info::UPDATE_BLOCK_PACKET;

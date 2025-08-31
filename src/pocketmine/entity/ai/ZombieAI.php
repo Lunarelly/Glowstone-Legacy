@@ -16,11 +16,11 @@ use pocketmine\scheduler\CallbackTask;
 class ZombieAI
 {
 
-public $width = 0.4;
-public $hatred_r = 16;  //僵尸宽度
-public $zo_hate_v = 1.4;
+    public $width = 0.4;
+    public $hatred_r = 16;  //僵尸宽度
+    public $zo_hate_v = 1.4;
     private $AIHolder;  //仇恨半径
-        private $dif = 0; //僵尸仇恨模式下的行走速度
+    private $dif = 0; //僵尸仇恨模式下的行走速度
 
     public function __construct(AIHolder $AIHolder)
     {
@@ -309,8 +309,6 @@ public $zo_hate_v = 1.4;
                                     //根据wiki：僵尸掉血后走路更快
 
                                     $zzz = sqrt(($this->zo_hate_v / 2.5) / ($bi * $bi + 1));
-
-
                                     if ($zz < 0) $zzz = -$zzz;
                                     $xxx = $zzz * $bi;
 
@@ -411,10 +409,7 @@ public $zo_hate_v = 1.4;
                         //真正的自由落体 by boybook
                         $drop = $zom['drop'];
 
-                        if ($zom['drop'] !== false) {
-
-
-                            //$zo->motionY=	$zom['drop'] = $zo->onGround?-0.04,-(abs(1+$zo->motionY)*1.5-1);
+                        if ($zom['drop'] !== false) {                            //$zo->motionY=	$zom['drop'] = $zo->onGround?-0.04,-(abs(1+$zo->motionY)*1.5-1);
                             $zom['drop'] += 0.01;
                             //	print($zom['drop']);
                         } else {
@@ -446,8 +441,6 @@ public $zo_hate_v = 1.4;
                                         $zom['jump'] = 0;
                                     }
                                 }
-
-
                                 $pk3 = new SetEntityMotionPacket();
                                 $pk3->entities = [
                                     [$zo->getID(), $zom['xxx'] / 10, $zom['jump'] - $zo->onGround ? 0.04 : 0, $zom['zzz'] / 10]

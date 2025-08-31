@@ -19,8 +19,6 @@
  */
 
 namespace pocketmine\entity;
-
-
 interface Ageable
 {
     const DATA_AGEABLE_FLAGS = 14;

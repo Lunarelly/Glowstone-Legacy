@@ -22,7 +22,6 @@ namespace pocketmine\network\protocol;
 
 class ClientboundMapItemDataPacket extends DataPacket
 {
-
     const NETWORK_ID = Info::CLIENTBOUND_MAP_ITEM_DATA_PACKET;
 
     const BITFLAG_TEXTURE_UPDATE = 0x02;

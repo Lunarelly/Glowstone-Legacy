@@ -19,8 +19,6 @@
  */
 
 namespace pocketmine\item;
-
-
 class LeatherTunic extends Armor
 {
     public function __construct($meta = 0, $count = 1)

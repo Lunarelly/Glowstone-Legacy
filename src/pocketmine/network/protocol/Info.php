@@ -21,7 +21,6 @@
 /**
  * Minecraft: PE multiplayer protocol implementation
  */
-
 namespace pocketmine\network\protocol;
 
 interface Info

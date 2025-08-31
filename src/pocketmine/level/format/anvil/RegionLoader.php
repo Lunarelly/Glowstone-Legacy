@@ -22,7 +22,6 @@ namespace pocketmine\level\format\anvil;
 
 use pocketmine\level\format\LevelProvider;
 
-
 class RegionLoader extends \pocketmine\level\format\mcregion\RegionLoader
 {
 

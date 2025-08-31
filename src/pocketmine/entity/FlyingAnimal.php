@@ -99,8 +99,6 @@ abstract class FlyingAnimal extends Creature implements Ageable
                 if ($this->onGround and $this->flyDirection instanceof Vector3) {
                     $this->flyDirection->y *= -1;
                 }
-
-
             }
         }
         parent::onUpdate($currentTick);

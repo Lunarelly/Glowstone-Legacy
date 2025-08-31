@@ -39,7 +39,7 @@ class AddressCounter
     public static function removeAddress(string $address)
     {
         if (isset(self::$addressesCount[$address])) {
-            if (self::$addressesCount[$address] < 2) {
+            if (self::$addressesCount[$address] <= 1) {
                 unset(self::$addressesCount[$address]);
             } else {
                 self::$addressesCount[$address]--;
@@ -49,9 +49,7 @@ class AddressCounter
 
     public static function removeAllAddresses(string $address)
     {
-        if (isset(self::$addressesCount[$address])) {
-            unset(self::$addressesCount[$address]);
-        }
+        unset(self::$addressesCount[$address]);
     }
 
     public static function getAddressesCount(string $address): int

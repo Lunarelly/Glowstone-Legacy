@@ -20,7 +20,6 @@
 
 namespace pocketmine\math;
 
-
 use ArrayAccess;
 
 class Matrix implements ArrayAccess
@@ -198,10 +197,7 @@ class Matrix implements ArrayAccess
         }
 
         return false;
-    }
-
-
-    //Computation of the determinant of 2x2 and 3x3 matrices
+    }    //Computation of the determinant of 2x2 and 3x3 matrices
 
     public function isSquare()
     {

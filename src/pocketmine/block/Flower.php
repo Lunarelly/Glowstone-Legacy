@@ -67,7 +67,6 @@ class Flower extends Flowable
         return $names[$this->meta];
     }
 
-
     public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)
     {
         $down = $this->getSide(0);

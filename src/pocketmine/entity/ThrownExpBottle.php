@@ -20,7 +20,6 @@
 
 namespace pocketmine\entity;
 
-
 use pocketmine\level\format\FullChunk;
 use pocketmine\level\particle\SpellParticle;
 use pocketmine\nbt\tag\CompoundTag;

@@ -123,8 +123,6 @@ namespace pocketmine {
     const MINECRAFT_VERSION = GlowstoneInfo::MINECRAFT_VERSION;
     const MINECRAFT_VERSION_NETWORK = GlowstoneInfo::MINECRAFT_VERSION_NETWORK;
     const GLOWSTONE_API_VERSION = GlowstoneInfo::GLOWSTONE_API;
-
-
     set_time_limit(0);
 
     gc_enable();

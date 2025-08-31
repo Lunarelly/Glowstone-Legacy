@@ -127,11 +127,8 @@ class Boat extends Vehicle
         } else $this->age = 0;
 
         $this->timings->stopTiming();
-
-
         return $hasUpdate or !$this->onGround or abs($this->motionX) > 0.00001 or abs($this->motionY) > 0.00001 or abs($this->motionZ) > 0.00001;
     }
-
 
     public function getDrops()
     {

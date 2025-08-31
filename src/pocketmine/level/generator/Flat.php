@@ -141,8 +141,6 @@ class Flat extends Generator
         for (; $y < 0xFF; ++$y) {
             $this->structure[$y] = [0, 0];
         }
-
-
         $this->chunk = clone $this->level->getChunk($chunkX, $chunkZ);
         $this->chunk->setGenerated();
         $c = Biome::getBiome($biome)->getColor();
@@ -159,8 +157,6 @@ class Flat extends Generator
                 }
             }
         }
-
-
         preg_match_all('#(([0-9a-z_]{1,})\(?([0-9a-z_ =:]{0,})\)?),?#', $options, $matches);
         foreach ($matches[2] as $i => $option) {
             $params = true;

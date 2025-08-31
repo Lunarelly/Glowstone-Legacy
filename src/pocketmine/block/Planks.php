@@ -20,7 +20,6 @@
 
 namespace pocketmine\block;
 
-
 use pocketmine\item\Tool;
 
 class Planks extends Solid

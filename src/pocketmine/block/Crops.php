@@ -46,7 +46,6 @@ abstract class Crops extends Flowable
         return false;
     }
 
-
     public function onActivate(Item $item, Player $player = null)
     {
         if ($item->getId() === Item::DYE and $item->getDamage() === 0x0F) { //Bonemeal

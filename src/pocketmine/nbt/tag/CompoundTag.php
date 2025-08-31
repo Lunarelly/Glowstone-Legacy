@@ -23,8 +23,6 @@ namespace pocketmine\nbt\tag;
 use ArrayAccess;
 use pocketmine\nbt\NBT;
 
-#include <rules/NBT.h>
-
 class CompoundTag extends NamedTag implements ArrayAccess
 {
 

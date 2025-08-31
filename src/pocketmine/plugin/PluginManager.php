@@ -252,8 +252,6 @@ class PluginManager
                     }
                 }
             }
-
-
             while (count($plugins) > 0) {
                 $missingDependency = true;
                 foreach ($plugins as $name => $file) {

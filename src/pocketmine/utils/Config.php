@@ -25,7 +25,6 @@ use pocketmine\Server;
 use Throwable;
 use const pocketmine\DEBUG;
 
-
 /**
  * Class Config
  *

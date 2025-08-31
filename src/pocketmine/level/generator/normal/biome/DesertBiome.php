@@ -19,8 +19,6 @@
  */
 
 namespace pocketmine\level\generator\normal\biome;
-
-
 class DesertBiome extends SandyBiome
 {
 

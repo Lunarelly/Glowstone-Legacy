@@ -22,11 +22,8 @@ namespace pocketmine\nbt\tag;
 
 use pocketmine\nbt\NBT;
 
-#include <rules/NBT.h>
-
 class ByteArrayTag extends NamedTag
 {
-
     public function getType()
     {
         return NBT::TAG_ByteArray;

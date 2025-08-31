@@ -32,7 +32,6 @@ use pocketmine\tile\Spawnable;
 use pocketmine\utils\BinaryStream;
 use pocketmine\utils\ChunkException;
 
-
 class Anvil extends McRegion
 {
 

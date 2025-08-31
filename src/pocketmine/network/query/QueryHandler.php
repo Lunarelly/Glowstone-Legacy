@@ -34,6 +34,7 @@ class QueryHandler
     const MAGIC = "\xfe\xfd";
     const HANDSHAKE = 9;
     const STATISTICS = 0;
+
     private $server, $lastToken, $token, $longData, $shortData, $timeout;
 
     /**

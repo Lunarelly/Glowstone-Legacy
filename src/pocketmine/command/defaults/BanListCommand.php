@@ -27,7 +27,6 @@ use function count;
 use function strtolower;
 use function substr;
 
-
 class BanListCommand extends VanillaCommand
 {
 

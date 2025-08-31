@@ -21,11 +21,11 @@ use function sin;
 class SkeletonAI
 {
 
-public $width = 0.4;
-public $hatred_r = 16;  //僵尸宽度
-public $zo_hate_v = 1.4;
+    public $width = 0.4;
+    public $hatred_r = 16;  //僵尸宽度
+    public $zo_hate_v = 1.4;
     private $AIHolder;  //仇恨半径
-        private $dif = 0; //僵尸仇恨模式下的行走速度
+    private $dif = 0; //僵尸仇恨模式下的行走速度
 
     public function __construct(AIHolder $AIHolder)
     {
@@ -446,8 +446,6 @@ public $zo_hate_v = 1.4;
                                         $zom['jump'] = 0.01;
                                     }
                                 }
-
-
                                 $pk3 = new SetEntityMotionPacket();
                                 $pk3->entities = [
                                     [$zo->getID(), $zom['xxx'] / 10, -$zom['swim'] / 100 + $zom['jump'] - $drop, $zom['zzz'] / 10]
@@ -485,10 +483,7 @@ public $zo_hate_v = 1.4;
                                                 new FloatTag("", $pitch)
                                             ]),
                                         ]);
-                                        $f = 1.5;
-
-
-                                        //$ev = new EntityShootBowEvent($this, $bow, Entity::createEntity("Arrow", $this->chunk, $nbt, $this), $f);
+                                        $f = 1.5;                                        //$ev = new EntityShootBowEvent($this, $bow, Entity::createEntity("Arrow", $this->chunk, $nbt, $this), $f);
                                         $ev = new EntityShootBowEvent($zo, new ITEM(262, 0), Entity::createEntity("Arrow", $chunk, $nbt2, $zo), $f);
 
                                     }

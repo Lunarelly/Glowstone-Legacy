@@ -117,6 +117,4 @@ class Rabbit extends Animal
 
         return $drops;
     }
-
-
 }

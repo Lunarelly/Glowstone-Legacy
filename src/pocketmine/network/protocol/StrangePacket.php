@@ -22,7 +22,6 @@ namespace pocketmine\network\protocol;
 
 class StrangePacket extends DataPacket
 {
-
     // TransferPacket
     const NETWORK_ID = Info::STRANGE_PACKET;
 

@@ -91,10 +91,8 @@ redstone:
   #Choose if allow frequancy pulse
   frequency-pulse: false
   #Set the frequency of pulse, Default: 1s
-  pulse-frequency: 1
-
-
-dserver:
+  pulse-frequency:
+    1dserver:
   #The count of all multi-server unified
   enable: false
   #Query update automatically

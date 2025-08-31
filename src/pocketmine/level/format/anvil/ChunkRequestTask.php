@@ -28,7 +28,6 @@ use pocketmine\Server;
 use pocketmine\tile\Spawnable;
 use pocketmine\utils\BinaryStream;
 
-
 class ChunkRequestTask extends AsyncTask
 {
 

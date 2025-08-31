@@ -26,7 +26,6 @@ use pocketmine\level\Level;
 use pocketmine\math\AxisAlignedBB;
 use pocketmine\Player;
 
-
 class Cake extends Transparent
 {
 

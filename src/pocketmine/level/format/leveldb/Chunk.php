@@ -356,8 +356,6 @@ class Chunk extends BaseFullChunk
             } else {
                 $provider->getDatabase()->delete($chunkIndex . LevelDB::ENTRY_ENTITIES);
             }
-
-
             $tiles = [];
 
             foreach ($this->getTiles() as $tile) {

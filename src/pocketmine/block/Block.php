@@ -39,7 +39,6 @@ use pocketmine\plugin\Plugin;
 use RuntimeException;
 use SplFixedArray;
 
-
 class Block extends Position implements Metadatable
 {
     const AIR = 0;

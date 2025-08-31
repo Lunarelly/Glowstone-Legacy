@@ -18,7 +18,6 @@
  *
  */
 
-
 namespace pocketmine\item;
 
 use pocketmine\item\enchantment\enchantment;

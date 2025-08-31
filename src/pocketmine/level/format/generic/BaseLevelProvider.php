@@ -139,6 +139,4 @@ abstract class BaseLevelProvider implements LevelProvider
         $buffer = $nbt->writeCompressed();
         file_put_contents($this->getPath() . "level.dat", $buffer);
     }
-
-
 }

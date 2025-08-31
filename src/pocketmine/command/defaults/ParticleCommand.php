@@ -105,8 +105,6 @@ class ParticleCommand extends VanillaCommand
             $sender->sendMessage(new TranslationContainer(TextFormat::RED . "%commands.particle.notFound", [$name]));
             return true;
         }
-
-
         $sender->sendMessage(new TranslationContainer("commands.particle.success", [$name, $count]));
 
         $random = new Random((int)(microtime(true) * 1000) + mt_rand());

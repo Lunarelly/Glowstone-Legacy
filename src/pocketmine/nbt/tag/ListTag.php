@@ -25,8 +25,6 @@ use Countable;
 use pocketmine\nbt\NBT;
 use pocketmine\nbt\tag\ListTag as TagEnum;
 
-#include <rules/NBT.h>
-
 class ListTag extends NamedTag implements ArrayAccess, Countable
 {
 

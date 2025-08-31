@@ -18,11 +18,9 @@
  *
  */
 
-
 namespace pocketmine\event\plugin;
 
 use pocketmine\plugin\Plugin;
-
 
 class PluginDisableEvent extends PluginEvent
 {

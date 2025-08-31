@@ -20,7 +20,6 @@
 
 namespace pocketmine\entity;
 
-
 use pocketmine\event\entity\EntityCombustByEntityEvent;
 use pocketmine\event\entity\EntityDamageByChildEntityEvent;
 use pocketmine\event\entity\EntityDamageByEntityEvent;
@@ -67,8 +66,6 @@ abstract class Projectile extends Entity
         if ($this->closed) {
             return false;
         }
-
-
         $tickDiff = $currentTick - $this->lastUpdate;
         if ($tickDiff <= 0 and !$this->justCreated) {
             return true;

@@ -48,15 +48,15 @@ class Human extends Creature implements ProjectileSource, InventoryHolder
 
     const DATA_PLAYER_FLAGS = 16;
     const DATA_PLAYER_BED_POSITION = 17;
-public $width = 0.6;
-public $length = 0.6;
-public $height = 1.8;
-public $eyeHeight = 1.62; // 0.6
-        /** @var PlayerInventory */
+    public $width = 0.6;
+    public $length = 0.6;
+    public $height = 1.8;
+    public $eyeHeight = 1.62; // 0.6
+    /** @var PlayerInventory */
     protected $inventory; // 0.6
-        /** @var UUID */
+    /** @var UUID */
     protected $uuid; // 1.8
-        protected $rawUUID; // 1.62
+    protected $rawUUID; // 1.62
     protected $skinName;
     protected $skin;
 
@@ -334,6 +334,11 @@ public $eyeHeight = 1.62; // 0.6
         }
     }
 
+    public function getSkinData()
+    {
+        return $this->skin;
+    }
+
     public function getSkinName()
     {
         return $this->skinName;
@@ -510,11 +515,6 @@ public $eyeHeight = 1.62; // 0.6
     {
         $this->skin = $str;
         $this->skinName = $skinName;
-    }
-
-    public function getSkinData()
-    {
-        return $this->skin;
     }
 
     public function setXpLevel(int $level)

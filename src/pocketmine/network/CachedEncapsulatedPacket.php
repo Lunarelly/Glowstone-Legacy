@@ -24,7 +24,6 @@ use raklib\protocol\EncapsulatedPacket;
 
 class CachedEncapsulatedPacket extends EncapsulatedPacket
 {
-
     private $internalData = null;
 
     public function toBinary($internal = false)

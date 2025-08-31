@@ -84,6 +84,11 @@ class Vine extends Transparent
         return false;
     }
 
+    public function isSolid()
+    {
+        return false;
+    }
+
     public function onUpdate($type)
     {
         if ($type === Level::BLOCK_UPDATE_NORMAL) {
@@ -172,10 +177,5 @@ class Vine extends Transparent
             $this->y + $f5,
             $this->z + $f6
         );
-    }
-
-    public function isSolid()
-    {
-        return false;
     }
 }

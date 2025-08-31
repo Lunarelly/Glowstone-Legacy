@@ -20,7 +20,6 @@
 
 namespace pocketmine\block;
 
-
 use pocketmine\item\Tool;
 
 class CobblestoneStairs extends Stair

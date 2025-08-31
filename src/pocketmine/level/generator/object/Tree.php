@@ -73,7 +73,6 @@ abstract class Tree
         }
     }
 
-
     public function canPlaceObject(ChunkManager $level, $x, $y, $z, Random $random)
     {
         $radiusToCheck = 0;

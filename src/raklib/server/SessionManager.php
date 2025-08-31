@@ -62,7 +62,7 @@ class SessionManager
     /** @var Session[] */
     protected $sessions = [];
     protected $name = ""; // limit will fix some one-thread flooders
-protected $packetLimit = 150;
+    protected $packetLimit = 150;
     protected $shutdown = false;
     protected $ticks = 0;
     protected $lastMeasure;
@@ -398,8 +398,6 @@ protected $packetLimit = 150;
             }
         }
         $this->ipSec = [];
-
-
         if (($this->ticks & 0b1111) === 0) {
             $diff = max(0.005, $time - $this->lastMeasure);
             $this->streamOption("bandwidth", serialize([

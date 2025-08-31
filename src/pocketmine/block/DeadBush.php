@@ -63,7 +63,6 @@ class DeadBush extends Flowable
         return false;
     }
 
-
     public function getDrops(Item $item): array
     {
         if ($item->isShears()) {

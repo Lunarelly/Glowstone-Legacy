@@ -27,7 +27,6 @@ use pocketmine\utils\ChunkException;
 use pocketmine\utils\MainLogger;
 use Throwable;
 
-
 class RegionLoader
 {
     const VERSION = 1;

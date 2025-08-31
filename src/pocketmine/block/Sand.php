@@ -20,7 +20,6 @@
 
 namespace pocketmine\block;
 
-
 use pocketmine\item\Tool;
 
 class Sand extends Fallable

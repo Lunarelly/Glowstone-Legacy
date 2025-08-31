@@ -27,7 +27,6 @@ use pocketmine\math\AxisAlignedBB;
 use pocketmine\math\Vector3;
 use pocketmine\Player;
 
-
 abstract class Door extends Transparent implements ElectricalAppliance
 {
 
@@ -114,6 +113,24 @@ abstract class Door extends Transparent implements ElectricalAppliance
     public function isOpened()
     {
         return (($this->getFullDamage() & 0x04) > 0);
+    }
+
+    private function getFullDamage()
+    {
+        $damage = $this->getDamage();
+        $isUp = ($damage & 0x08) > 0;
+
+        if ($isUp) {
+            $down = $this->getSide(Vector3::SIDE_DOWN)->getDamage();
+            $up = $damage;
+        } else {
+            $down = $damage;
+            $up = $this->getSide(Vector3::SIDE_UP)->getDamage();
+        }
+
+        $isRight = ($up & 0x01) > 0;
+
+        return $down & 0x07 | ($isUp ? 8 : 0) | ($isRight ? 0x10 : 0);
     }
 
     public function onActivate(Item $item, Player $player = null)
@@ -292,23 +309,5 @@ abstract class Door extends Transparent implements ElectricalAppliance
         }
 
         return $bb;
-    }
-
-    private function getFullDamage()
-    {
-        $damage = $this->getDamage();
-        $isUp = ($damage & 0x08) > 0;
-
-        if ($isUp) {
-            $down = $this->getSide(Vector3::SIDE_DOWN)->getDamage();
-            $up = $damage;
-        } else {
-            $down = $damage;
-            $up = $this->getSide(Vector3::SIDE_UP)->getDamage();
-        }
-
-        $isRight = ($up & 0x01) > 0;
-
-        return $down & 0x07 | ($isUp ? 8 : 0) | ($isRight ? 0x10 : 0);
     }
 }

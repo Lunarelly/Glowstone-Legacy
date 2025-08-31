@@ -20,13 +20,11 @@
 
 namespace pocketmine\block;
 
-
 use pocketmine\item\enchantment\enchantment;
 use pocketmine\item\Item;
 use pocketmine\item\Tool;
 use pocketmine\level\Level;
 use pocketmine\math\AxisAlignedBB;
-
 
 class GrassPath extends Transparent
 {

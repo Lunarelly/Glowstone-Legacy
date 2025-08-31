@@ -28,7 +28,6 @@ use pocketmine\utils\Utils;
 use ReflectionObject;
 use WeakRef;
 
-
 class MemoryManager
 {
 
@@ -239,8 +238,6 @@ class MemoryManager
         if (!is_object($object)) {
             throw new InvalidArgumentException("Not an object!");
         }
-
-
         $identifier = spl_object_hash($object) . ":" . get_class($object);
 
         if (isset($this->leakInfo[$identifier])) {

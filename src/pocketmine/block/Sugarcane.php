@@ -42,7 +42,6 @@ class Sugarcane extends Flowable
         return "Sugarcane";
     }
 
-
     public function getDrops(Item $item): array
     {
         return [

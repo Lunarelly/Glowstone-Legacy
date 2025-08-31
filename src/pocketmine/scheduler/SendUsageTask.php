@@ -98,10 +98,7 @@ class SendUsageTask extends AsyncTask
                     "ticksPerSecond" => $server->getTicksPerSecondAverage(),
                     "tickUsage" => $server->getTickUsageAverage(),
                     "ticks" => $server->getTick()
-                ];
-
-
-                //This anonymizes the user ids so they cannot be reversed to the original
+                ];                //This anonymizes the user ids so they cannot be reversed to the original
                 foreach ($playerList as $k => $v) {
                     $playerList[$k] = md5($v);
                 }

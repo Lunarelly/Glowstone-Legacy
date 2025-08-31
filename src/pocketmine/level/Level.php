@@ -122,8 +122,6 @@ use SplPriorityQueue;
 use SplQueue;
 use Throwable;
 
-#include <rules/Level.h>
-
 class Level implements ChunkManager, Metadatable
 {
 
@@ -366,6 +364,19 @@ class Level implements ChunkManager, Metadatable
     public function setDimension(int $dimension)
     {
         $this->dimension = $dimension;
+    }
+
+    /**
+     * WARNING: Do not use this, it's only for internal use.
+     * Changes to this function won't be recorded on the version.
+     */
+    public function sendTime()
+    {
+        $pk = new SetTimePacket();
+        $pk->time = (int)$this->time;
+        $pk->started = $this->stopTime == false;
+
+        Server::broadcastPacket($this->players, $pk);
     }
 
     public static function chunkBlockHash($x, $y, $z)
@@ -1014,12 +1025,6 @@ class Level implements ChunkManager, Metadatable
         return Position::fromObject($this->provider->getSpawn(), $this);
     }
 
-    private function queueUnloadChunk($x, $z)
-    {
-        $this->unloadQueue[$index = Level::chunkHash($x, $z)] = microtime(true);
-        unset($this->chunkTickList[$index]);
-    }
-
     /*
 	public function rayTraceBlocks(Vector3 $pos1, Vector3 $pos2, $flag = false, $flag1 = false, $flag2 = false){
 		if(!is_nan($pos1->x) and !is_nan($pos1->y) and !is_nan($pos1->z)){
@@ -1091,6 +1096,12 @@ class Level implements ChunkManager, Metadatable
 		}
 	}
 	*/
+
+    private function queueUnloadChunk($x, $z)
+    {
+        $this->unloadQueue[$index = Level::chunkHash($x, $z)] = microtime(true);
+        unset($this->chunkTickList[$index]);
+    }
 
     /**
      * @param Entity $entity
@@ -1459,19 +1470,6 @@ class Level implements ChunkManager, Metadatable
         }
     }
 
-    /**
-     * WARNING: Do not use this, it's only for internal use.
-     * Changes to this function won't be recorded on the version.
-     */
-    public function sendTime()
-    {
-        $pk = new SetTimePacket();
-        $pk->time = (int)$this->time;
-        $pk->started = $this->stopTime == false;
-
-        Server::broadcastPacket($this->players, $pk);
-    }
-
     public function unloadChunks($force = false)
     {
         if (count($this->unloadQueue) > 0) {
@@ -1541,8 +1539,6 @@ class Level implements ChunkManager, Metadatable
 
         foreach ($this->chunkTickList as $index => $loaders) {
             Level::getXZ($index, $chunkX, $chunkZ);
-
-
             if (!isset($this->chunks[$index]) or ($chunk = $this->getChunk($chunkX, $chunkZ, false)) === null) {
                 unset($this->chunkTickList[$index]);
                 continue;
@@ -1553,8 +1549,6 @@ class Level implements ChunkManager, Metadatable
             foreach ($chunk->getEntities() as $entity) {
                 $entity->scheduleUpdate();
             }
-
-
             if ($this->useSections) {
                 foreach ($chunk->getSections() as $section) {
                     if (!($section instanceof EmptyChunkSection)) {
@@ -1665,8 +1659,6 @@ class Level implements ChunkManager, Metadatable
                 }
             }
         }
-
-
         Server::broadcastPacket($target, $pk);
     }
 
@@ -1803,8 +1795,6 @@ class Level implements ChunkManager, Metadatable
                 }
             }
         }
-
-
         return $collides;
     }
 
@@ -2612,8 +2602,6 @@ class Level implements ChunkManager, Metadatable
                 return false;
             }
         }
-
-
         if ($player !== null) {
             $ev = new BlockPlaceEvent($player, $hand, $block, $target, $item);
             if (!$player->isOp() and ($distance = $this->server->getSpawnRadius()) > -1) {

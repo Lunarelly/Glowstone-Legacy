@@ -20,9 +20,6 @@
 
 namespace pocketmine\network\protocol;
 
-#include <rules/DataPacket.h>
-
-
 class SetSpawnPositionPacket extends DataPacket
 {
     const NETWORK_ID = Info::SET_SPAWN_POSITION_PACKET;
@@ -33,7 +30,6 @@ class SetSpawnPositionPacket extends DataPacket
 
     public function decode()
     {
-
     }
 
     public function encode()
@@ -43,5 +39,4 @@ class SetSpawnPositionPacket extends DataPacket
         $this->putInt($this->y);
         $this->putInt($this->z);
     }
-
 }

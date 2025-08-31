@@ -19,8 +19,6 @@
  */
 
 namespace pocketmine\math;
-
-
 abstract class VectorMath
 {
 

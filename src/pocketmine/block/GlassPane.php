@@ -20,7 +20,6 @@
 
 namespace pocketmine\block;
 
-
 use pocketmine\item\enchantment\enchantment;
 use pocketmine\item\Item;
 

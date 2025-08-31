@@ -20,7 +20,6 @@
 
 namespace pocketmine\command\defaults;
 
-
 use pocketmine\command\CommandSender;
 use pocketmine\event\TranslationContainer;
 use pocketmine\item\enchantment\Enchantment;
@@ -78,8 +77,6 @@ class EnchantCommand extends VanillaCommand
 
         $item->addEnchantment($enchantment);
         $player->getInventory()->setItemInHand($item);
-
-
         self::broadcastCommandMessage($sender, new TranslationContainer("%commands.enchant.success"));
         return true;
     }

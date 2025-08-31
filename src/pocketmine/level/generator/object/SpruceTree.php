@@ -78,6 +78,4 @@ class SpruceTree extends Tree
             }
         }
     }
-
-
 }

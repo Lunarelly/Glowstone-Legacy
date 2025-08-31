@@ -19,8 +19,6 @@
  */
 
 namespace pocketmine\block;
-
-
 class FenceGateAcacia extends FenceGate
 {
 

@@ -28,7 +28,6 @@ class EntityDamageByChildEntityEvent extends EntityDamageByEntityEvent
     /** @var Entity */
     private $childEntity;
 
-
     /**
      * @param Entity $damager
      * @param Entity $childEntity
@@ -49,6 +48,4 @@ class EntityDamageByChildEntityEvent extends EntityDamageByEntityEvent
     {
         return $this->childEntity;
     }
-
-
 }

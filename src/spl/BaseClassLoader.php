@@ -28,7 +28,6 @@ class BaseClassLoader extends Threaded implements ClassLoader
     /** @var string[] */
     private $classes;
 
-
     /**
      * @param ClassLoader $parent
      */
@@ -157,8 +156,6 @@ class BaseClassLoader extends Threaded implements ClassLoader
         $components = explode("\\", $name);
 
         $baseName = implode(DIRECTORY_SEPARATOR, $components);
-
-
         foreach ($this->lookup as $path) {
             if (PHP_INT_SIZE === 8 and file_exists($path . DIRECTORY_SEPARATOR . $baseName . "__64bit.php")) {
                 return $path . DIRECTORY_SEPARATOR . $baseName . "__64bit.php";

@@ -19,8 +19,6 @@
  */
 
 namespace pocketmine\entity;
-
-
 interface Damageable
 {
 

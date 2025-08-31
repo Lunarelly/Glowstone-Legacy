@@ -247,10 +247,7 @@ class Normal extends Generator
 
                     // A noiseAdjustment of 1 will guarantee ground, a noiseAdjustment of -1 will guarantee air.
                     //$effHeight = min($y - $smoothHeight - $minSum,
-                    $noiseAdjustment = 2 * (($maxSum - $y) / ($maxSum - $minSum)) - 1;
-
-
-                    // To generate caves, we bring the noiseAdjustment down away from 1.
+                    $noiseAdjustment = 2 * (($maxSum - $y) / ($maxSum - $minSum)) - 1;                    // To generate caves, we bring the noiseAdjustment down away from 1.
                     $caveLevel = $minSum - 10;
                     $distAboveCaveLevel = max(0, $y - $caveLevel); // must be positive
 

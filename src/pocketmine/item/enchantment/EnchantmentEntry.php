@@ -19,8 +19,6 @@
  */
 
 namespace pocketmine\item\enchantment;
-
-
 class EnchantmentEntry
 {
 

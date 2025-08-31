@@ -20,9 +20,6 @@
 
 namespace pocketmine\network\protocol;
 
-#include <rules/DataPacket.h>
-
-
 class FullChunkDataPacket extends DataPacket
 {
     const NETWORK_ID = Info::FULL_CHUNK_DATA_PACKET;

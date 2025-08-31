@@ -15,11 +15,11 @@ use pocketmine\scheduler\CallbackTask;
 class CreeperAI
 {
 
-public $width = 0.4;
-public $hatred_r = 5;  //苦力怕宽度
-public $zo_hate_v = 1.4;
-        private $AIHolder;//爆炸威力
-        private $dif = 0;  //仇恨半径
+    public $width = 0.4;
+    public $hatred_r = 5;  //苦力怕宽度
+    public $zo_hate_v = 1.4;
+    private $AIHolder;//爆炸威力
+    private $dif = 0;  //仇恨半径
     private $bomb = 0; //苦力怕仇恨模式下的行走速度
 
     public function __construct(AIHolder $AIHolder)
@@ -401,129 +401,118 @@ public $zo_hate_v = 1.4;
                             $zom['canAttack'] -= 1;
                         }
                         $pos = $zo->getLocation();
-                        //echo ($zom['IsChasing']."\n");
-
-
-                        if ($zom['boom'] == false) {
-
-
-                            //真正的自由落体 by boybook
-                            if ($zom['drop'] !== false) {
-                                $olddrop = $zom['drop'];
-                                $zom['drop'] += 0.5;
-                                $drop = $zom['drop'];
-                                //echo $drop."\n";
-                                $dropy = $zo->getY() - ($olddrop * 0.05 + 0.0125);
-                                $posd0 = new Vector3 (floor($zo->getX()), floor($dropy), floor($zo->getZ()));
-                                $posd = new Vector3 ($zo->getX(), $dropy, $zo->getZ());
-                                if ($this->AIHolder->whatBlock($zo->getLevel(), $posd0) == "air") {
-                                    $zo->setPosition($posd->add(0, 1, 0));  //下降
-                                } else {
-                                    for ($i = 1; $i <= $drop; $i++) {
-                                        $posd0->y++;
-                                        if ($this->AIHolder->whatBlock($zo->getLevel(), $posd0) != "block") {
-                                            $posd->y = $posd0->y;
-                                            //$zo->setPosition($posd);  //下降完成
-                                            $h = $zom['drop'] * $zom['drop'] / 20;
-                                            $damage = $h - 3;
-                                            //echo($h . ": " . $damage . "\n");
-                                            if ($damage > 0) {
-                                                $zo->setHealth($zo->getHealth() - $damage);
-                                            }
-                                            $zom['drop'] = false;
-                                            break;
+                        //echo ($zom['IsChasing']."\n");                        if ($zom['boom'] == false) {                            //真正的自由落体 by boybook
+                        if ($zom['drop'] !== false) {
+                            $olddrop = $zom['drop'];
+                            $zom['drop'] += 0.5;
+                            $drop = $zom['drop'];
+                            //echo $drop."\n";
+                            $dropy = $zo->getY() - ($olddrop * 0.05 + 0.0125);
+                            $posd0 = new Vector3 (floor($zo->getX()), floor($dropy), floor($zo->getZ()));
+                            $posd = new Vector3 ($zo->getX(), $dropy, $zo->getZ());
+                            if ($this->AIHolder->whatBlock($zo->getLevel(), $posd0) == "air") {
+                                $zo->setPosition($posd->add(0, 1, 0));  //下降
+                            } else {
+                                for ($i = 1; $i <= $drop; $i++) {
+                                    $posd0->y++;
+                                    if ($this->AIHolder->whatBlock($zo->getLevel(), $posd0) != "block") {
+                                        $posd->y = $posd0->y;
+                                        //$zo->setPosition($posd);  //下降完成
+                                        $h = $zom['drop'] * $zom['drop'] / 20;
+                                        $damage = $h - 3;
+                                        //echo($h . ": " . $damage . "\n");
+                                        if ($damage > 0) {
+                                            $zo->setHealth($zo->getHealth() - $damage);
                                         }
+                                        $zom['drop'] = false;
+                                        break;
                                     }
                                 }
-                            } else {
-                                $drop = 0;
                             }
+                        } else {
+                            $drop = 0;
+                        }
 
-                            if ($zom['IsChasing'] !== false) {
-                                //var_dump($zom['IsChasing']);
-                                if (!$zom['knockBack']) {
-                                    //echo $zy;
-                                    $zom['up'] = 0;
-                                    if ($this->AIHolder->whatBlock($level, $pos) == "water") {
-                                        $zom['swim'] += 1;
-                                        if ($zom['swim'] >= 20) $zom['swim'] = 0;
+                        if ($zom['IsChasing'] !== false) {
+                            //var_dump($zom['IsChasing']);
+                            if (!$zom['knockBack']) {
+                                //echo $zy;
+                                $zom['up'] = 0;
+                                if ($this->AIHolder->whatBlock($level, $pos) == "water") {
+                                    $zom['swim'] += 1;
+                                    if ($zom['swim'] >= 20) $zom['swim'] = 0;
+                                } else {
+                                    $zom['swim'] = 0;
+                                }
+                                //echo("目标:".$zo->getY()." ");
+                                //echo("原先:".$zom['oldv3']->y."\n");
+
+                                if (abs($zo->getY() - $zom['oldv3']->y) == 1 and $zom['canjump'] === true) {
+                                    //var_dump("跳");
+                                    $zom['canjump'] = false;
+                                    $zom['jump'] = 0.5;
+                                } else {
+                                    if ($zom['jump'] > 0.01) {
+                                        $zom['jump'] -= 0.1;
                                     } else {
-                                        $zom['swim'] = 0;
-                                    }
-                                    //echo("目标:".$zo->getY()." ");
-                                    //echo("原先:".$zom['oldv3']->y."\n");
-
-                                    if (abs($zo->getY() - $zom['oldv3']->y) == 1 and $zom['canjump'] === true) {
-                                        //var_dump("跳");
-                                        $zom['canjump'] = false;
-                                        $zom['jump'] = 0.5;
-                                    } else {
-                                        if ($zom['jump'] > 0.01) {
-                                            $zom['jump'] -= 0.1;
-                                        } else {
-                                            $zom['jump'] = 0.01;
-                                        }
-                                    }
-
-
-                                    $pk3 = new SetEntityMotionPacket();
-                                    $pk3->entities = [
-                                        [$zo->getID(), $zom['xxx'] / 10, -$zom['swim'] / 100 + $zom['jump'] - $drop, $zom['zzz'] / 10]
-                                    ];
-                                    foreach ($zo->getViewers() as $pl) {
-                                        $pl->dataPacket($pk3);
-                                    }
-
-                                    $p = $this->AIHolder->getServer()->getPlayer($zom['IsChasing']);
-                                    if ($p instanceof Player) {
-                                        if ($p->distance($pos) <= 1.3) {
-                                            //苦力怕的火焰点燃人类
-                                            // if ($zo->fireTicks > 0) {
-                                            //   $p->setOnFire(5);
-                                            // }
-                                        }
-
-                                        if ($p->distance($pos) <= 2) {
-                                            //boom
-                                            $zom['boom'] = 5;
-                                        }
-
-                                        if ($p->distance($pos) <= 1.5) {
-
-                                            if ($zom['canAttack'] == 0) {
-                                                $zom['canAttack'] = 20;
-                                                @$p->knockBack($zo, 0, $zom['xxx'] / 10, $zom['zzz'] / 10);
-                                                if ($p->isSurvival()) {
-                                                    $damage = 0;
-                                                    //echo $zoDamage."-".$damage."\n";
-                                                    //$p->attack($damage);
-                                                }
-                                            }
-                                        }
+                                        $zom['jump'] = 0.01;
                                     }
                                 }
-
-                            } else {
-                                //echo ".";
                                 $pk3 = new SetEntityMotionPacket();
                                 $pk3->entities = [
-                                    [$zo->getID(), $zom['motionx'] / 10, 0, $zom['motionz'] / 10]
+                                    [$zo->getID(), $zom['xxx'] / 10, -$zom['swim'] / 100 + $zom['jump'] - $drop, $zom['zzz'] / 10]
                                 ];
                                 foreach ($zo->getViewers() as $pl) {
                                     $pl->dataPacket($pk3);
                                 }
+
+                                $p = $this->AIHolder->getServer()->getPlayer($zom['IsChasing']);
+                                if ($p instanceof Player) {
+                                    if ($p->distance($pos) <= 1.3) {
+                                        //苦力怕的火焰点燃人类
+                                        // if ($zo->fireTicks > 0) {
+                                        //   $p->setOnFire(5);
+                                        // }
+                                    }
+
+                                    if ($p->distance($pos) <= 2) {
+                                        //boom
+                                        $zom['boom'] = 5;
+                                    }
+
+                                    if ($p->distance($pos) <= 1.5) {
+
+                                        if ($zom['canAttack'] == 0) {
+                                            $zom['canAttack'] = 20;
+                                            @$p->knockBack($zo, 0, $zom['xxx'] / 10, $zom['zzz'] / 10);
+                                            if ($p->isSurvival()) {
+                                                $damage = 0;
+                                                //echo $zoDamage."-".$damage."\n";
+                                                //$p->attack($damage);
+                                            }
+                                        }
+                                    }
+                                }
                             }
+
                         } else {
-                            $zom['boom'] = $zom['boom'] - 1;
-                            if ($zom['boom'] <= 0) {
-                                unset($this->AIHolder->Creeper[$zo->getId()]);
-                                $level->getEntity($zo->getId())->close();
-                                $e = new Explosion(new Position($zo->getX(), $zo->getY(), $zo->getZ(), $level), 4);
-                                if ($this->AIHolder->getServer()->aiConfig["creeperexplode"]) $e->explode();
-                                else $e->explodeB();
-
+                            //echo ".";
+                            $pk3 = new SetEntityMotionPacket();
+                            $pk3->entities = [
+                                [$zo->getID(), $zom['motionx'] / 10, 0, $zom['motionz'] / 10]
+                            ];
+                            foreach ($zo->getViewers() as $pl) {
+                                $pl->dataPacket($pk3);
                             }
-
+                        }
+                    } else {
+                        $zom['boom'] = $zom['boom'] - 1;
+                        if ($zom['boom'] <= 0) {
+                            unset($this->AIHolder->Creeper[$zo->getId()]);
+                            $level->getEntity($zo->getId())->close();
+                            $e = new Explosion(new Position($zo->getX(), $zo->getY(), $zo->getZ(), $level), 4);
+                            if ($this->AIHolder->getServer()->aiConfig["creeperexplode"]) $e->explode();
+                            else $e->explodeB();
 
                         }
                     }
@@ -531,5 +520,6 @@ public $zo_hate_v = 1.4;
             }
         }
     }
+}
 
 }

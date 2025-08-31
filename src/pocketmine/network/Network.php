@@ -95,16 +95,16 @@ use const pocketmine\DEBUG;
 
 class Network
 {
-
     const CHANNEL_NONE = 0;
-const CHANNEL_PRIORITY = 1;
+    const CHANNEL_PRIORITY = 1;
     const CHANNEL_WORLD_CHUNKS = 2; //Priority channel, only to be used when it matters
     const CHANNEL_MOVEMENT = 3; //Chunk sending
     const CHANNEL_BLOCKS = 4; //Movement sending
     const CHANNEL_WORLD_EVENTS = 5; //Block updates or explosions
     const CHANNEL_ENTITY_SPAWNING = 6; //Entity, level or tile entity events
     const CHANNEL_TEXT = 7; //Entity spawn/despawn channel
-        const CHANNEL_END = 31; //Chat and other text stuff
+    const CHANNEL_END = 31; //Chat and other text stuff
+
     public static $BATCH_THRESHOLD = 512;
     /** @var SplFixedArray */
     private $packetPool;

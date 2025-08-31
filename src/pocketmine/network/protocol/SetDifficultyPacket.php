@@ -20,9 +20,6 @@
 
 namespace pocketmine\network\protocol;
 
-#include <rules/DataPacket.h>
-
-
 class SetDifficultyPacket extends DataPacket
 {
     const NETWORK_ID = Info::SET_DIFFICULTY_PACKET;

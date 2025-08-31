@@ -19,8 +19,6 @@
  */
 
 namespace pocketmine\item;
-
-
 class EmptyMap extends Item
 {
 

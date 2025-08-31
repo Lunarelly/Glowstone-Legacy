@@ -34,7 +34,7 @@ use SplFixedArray;
 class BlockIterator implements Iterator
 {
 
-private static $gridSize = 16777216;
+    private static $gridSize = 16777216;
     /** @var Level */
     private $level;
     private $maxDistance; //1 << 24

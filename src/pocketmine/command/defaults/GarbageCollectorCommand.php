@@ -26,7 +26,6 @@ use function memory_get_usage;
 use function number_format;
 use function round;
 
-
 class GarbageCollectorCommand extends VanillaCommand
 {
 

@@ -1297,8 +1297,6 @@ class CraftingManager
             "XXX",
             " Y "
         ))->setIngredient("X", Item::get(Item::BEETROOT, 0, 6))->setIngredient("Y", Item::get(Item::BOWL, 0, 1)));
-
-
         $this->registerRecipe((new BigShapedRecipe(Item::get(Item::BREAD, 0, 1),
             "   ",
             "   ",

@@ -33,7 +33,7 @@ use SplFixedArray;
 class VectorIterator implements Iterator
 {
 
-private static $gridSize = 16777216;
+    private static $gridSize = 16777216;
     /** @var ChunkManager */
     private $level;
     private $maxDistance; //1 << 24

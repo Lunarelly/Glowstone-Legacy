@@ -20,8 +20,6 @@
 
 namespace pocketmine\network\protocol;
 
-#include <rules/DataPacket.h>
-
 use pocketmine\utils\Binary;
 
 class AddEntityPacket extends DataPacket

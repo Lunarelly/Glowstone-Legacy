@@ -23,8 +23,6 @@
  */
 
 namespace pocketmine\math;
-
-
 abstract class Math
 {
 

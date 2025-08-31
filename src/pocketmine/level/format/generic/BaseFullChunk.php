@@ -30,7 +30,6 @@ use pocketmine\nbt\tag\CompoundTag;
 use pocketmine\Player;
 use pocketmine\tile\Tile;
 
-
 abstract class BaseFullChunk implements FullChunk
 {
 

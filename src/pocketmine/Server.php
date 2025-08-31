@@ -541,8 +541,6 @@ class Server
 
             $this->network = new Network($this);
             $this->network->setName($this->getMotd());
-
-
             $this->logger->info($this->getLanguage()->translateString("pocketmine.server.info", [
                 $this->getName(),
                 $this->getPocketMineVersion(),
@@ -596,8 +594,6 @@ class Server
                 $this->logger->debug($this->getLanguage()->translateString("pocketmine.debug.enable"));
                 LevelProviderManager::addProvider($this, LevelDB::class);
             }
-
-
             Generator::addGenerator(Flat::class, "flat");
             Generator::addGenerator(Normal::class, "normal");
             Generator::addGenerator(Normal::class, "default");
@@ -641,8 +637,6 @@ class Server
 
                 $this->setDefaultLevel($this->getLevelByName($default));
             }
-
-
             $this->properties->save(true);
 
             if (!($this->getDefaultLevel() instanceof Level)) {
@@ -731,6 +725,309 @@ class Server
         $this->logger->info($this->aboutstring);
     }
 
+    /**
+     * @param string $variable
+     * @param mixed $defaultValue
+     *
+     * @return mixed
+     */
+    public function getProperty($variable, $defaultValue = null)
+    {
+        if (!array_key_exists($variable, $this->propertyCache)) {
+            $v = getopt("", ["$variable::"]);
+            if (isset($v[$variable])) {
+                $this->propertyCache[$variable] = $v[$variable];
+            } else {
+                $this->propertyCache[$variable] = $this->config->getNested($variable);
+            }
+        }
+
+        return $this->propertyCache[$variable] === null ? $defaultValue : $this->propertyCache[$variable];
+    }
+
+    public function reload()
+    {
+        $this->logger->info("Saving levels!");
+
+        foreach ($this->levels as $level) {
+            $level->save();
+        }
+
+        $this->pluginManager->disablePlugins();
+        $this->pluginManager->clearPlugins();
+        $this->commandMap->clearCommands();
+
+        $this->logger->info("Reloading properties!");
+        $this->properties->reload();
+        $this->advancedConfig->reload();
+        $this->loadAdvancedConfig();
+        $this->maxPlayers = $this->getConfigInt("max-players", 100);
+
+        if ($this->getConfigBoolean("hardcore", false) === true and $this->getDifficulty() < 3) {
+            $this->setConfigInt("difficulty", 3);
+        }
+
+        $this->banByIP->load();
+        $this->banByName->load();
+        $this->banByCID->load();
+        $this->reloadWhitelist();
+        $this->operators->reload();
+
+        $this->memoryManager->doObjectCleanup();
+
+        foreach ($this->getIPBans()->getEntries() as $entry) {
+            $this->getNetwork()->blockAddress($entry->getName(), -1);
+        }
+
+        $this->pluginManager->registerInterface(PharPluginLoader::class);
+        $this->pluginManager->registerInterface(FolderPluginLoader::class);
+        $this->pluginManager->registerInterface(ScriptPluginLoader::class);
+        $this->pluginManager->loadPlugins($this->pluginPath);
+        $this->enablePlugins(PluginLoadOrder::STARTUP);
+        $this->enablePlugins(PluginLoadOrder::POSTWORLD);
+        TimingsHandler::reload();
+    }
+
+    public function disablePlugins()
+    {
+        $this->pluginManager->disablePlugins();
+    }
+
+    public function loadAdvancedConfig()
+    {
+        $this->playerMsgType = $this->getAdvancedProperty("server.player-msg-type", self::PLAYER_MSG_TYPE_MESSAGE);
+        $this->playerLoginMsg = $this->getAdvancedProperty("server.login-msg", "§a»§f @player joined the game");
+        $this->playerLogoutMsg = $this->getAdvancedProperty("server.logout-msg", "§a»§f @player left the game");
+        $this->weatherEnabled = $this->getAdvancedProperty("level.weather", true);
+        $this->foodEnabled = $this->getAdvancedProperty("player.hunger", true);
+        $this->expEnabled = $this->getAdvancedProperty("player.experience", true);
+        $this->keepInventory = $this->getAdvancedProperty("player.keep-inventory", false);
+        $this->keepExperience = $this->getAdvancedProperty("player.keep-experience", false);
+        $this->netherEnabled = $this->getAdvancedProperty("nether.allow-nether", false);
+        $this->netherName = $this->getAdvancedProperty("nether.level-name", "nether");
+        $this->weatherRandomDurationMin = $this->getAdvancedProperty("level.weather-random-duration-min", 6000);
+        $this->weatherRandomDurationMax = $this->getAdvancedProperty("level.weather-random-duration-max", 12000);
+        $this->hungerHealth = $this->getAdvancedProperty("player.hunger-health", 10);
+        $this->lightningTime = $this->getAdvancedProperty("level.lightning-time", 200);
+        $this->lightningFire = $this->getAdvancedProperty("level.lightning-fire", false);
+        $this->expWriteAhead = $this->getAdvancedProperty("server.experience-cache", 200);
+        $this->aiEnabled = $this->getAdvancedProperty("ai.enable", false);
+        $this->aiConfig = [
+            "cow" => $this->getAdvancedProperty("ai.cow", true),
+            "chicken" => $this->getAdvancedProperty("ai.chicken", true),
+            "zombie" => $this->getAdvancedProperty("ai.zombie", 1),
+            "skeleton" => $this->getAdvancedProperty("ai.skeleton", true),
+            "pig" => $this->getAdvancedProperty("ai.pig", true),
+            "sheep" => $this->getAdvancedProperty("ai.sheep", true),
+            "creeper" => $this->getAdvancedProperty("ai.creeper", true),
+            "irongolem" => $this->getAdvancedProperty("ai.iron-golem", true),
+            "snowgolem" => $this->getAdvancedProperty("ai.snow-golem", true),
+            "pigzombie" => $this->getAdvancedProperty("ai.pigzombie", true),
+            "creeperexplode" => $this->getAdvancedProperty("ai.creeper-explode-destroy-block", false),
+            "mobgenerate" => $this->getAdvancedProperty("ai.mobgenerate", false),
+        ];
+        $this->inventoryNum = min(91, $this->getAdvancedProperty("player.inventory-num", 36));
+        $this->hungerTimer = $this->getAdvancedProperty("player.hunger-timer", 80);
+        $this->allowSnowGolem = $this->getAdvancedProperty("server.allow-snow-golem", false);
+        $this->allowIronGolem = $this->getAdvancedProperty("server.allow-iron-golem", false);
+        $this->autoClearInv = $this->getAdvancedProperty("player.auto-clear-inventory", true);
+        $this->dserverConfig = [
+            "enable" => $this->getAdvancedProperty("dserver.enable", false),
+            "queryAutoUpdate" => $this->getAdvancedProperty("dserver.query-auto-update", false),
+            "queryTickUpdate" => $this->getAdvancedProperty("dserver.query-tick-update", true),
+            "motdMaxPlayers" => $this->getAdvancedProperty("dserver.motd-max-players", 0),
+            "queryMaxPlayers" => $this->getAdvancedProperty("dserver.query-max-players", 0),
+            "motdAllPlayers" => $this->getAdvancedProperty("dserver.motd-all-players", false),
+            "queryAllPlayers" => $this->getAdvancedProperty("dserver.query-all-players", false),
+            "motdPlayers" => $this->getAdvancedProperty("dserver.motd-players", false),
+            "queryPlayers" => $this->getAdvancedProperty("dserver.query-players", false),
+            "timer" => $this->getAdvancedProperty("dserver.time", 40),
+            "retryTimes" => $this->getAdvancedProperty("dserver.retry-times", 3),
+            "serverList" => explode(";", $this->getAdvancedProperty("dserver.server-list", ""))
+        ];
+        $this->redstoneEnabled = $this->getAdvancedProperty("redstone.enable", false);
+        $this->allowFrequencyPulse = $this->getAdvancedProperty("redstone.allow-frequency-pulse", false);
+        $this->pulseFrequency = $this->getAdvancedProperty("redstone.pulse-frequency", 20);
+        $this->anviletEnabled = $this->getAdvancedProperty("server.allow-anvilandenchanttable", true);
+        $this->getLogger()->setWrite(!$this->getAdvancedProperty("server.disable-log", false));
+        $this->antiFly = $this->getAdvancedProperty("server.anti-fly", true);
+        $this->asyncChunkRequest = $this->getAdvancedProperty("server.async-chunk-request", true);
+        $this->recipesFromJson = $this->getAdvancedProperty("server.recipes-from-json", false);
+        $this->creativeItemsFromJson = $this->getAdvancedProperty("server.creative-items-from-json", false);
+        $this->minecartMovingType = $this->getAdvancedProperty("server.minecart-moving-type", 0);
+        $this->checkMovement = $this->getAdvancedProperty("server.check-movement", true);
+        $this->limitedCreative = $this->getAdvancedProperty("server.limited-creative", true);
+        $this->chunkRadius = $this->getAdvancedProperty("player.chunk-radius", -1);
+        $this->destroyBlockParticle = $this->getAdvancedProperty("server.destroy-block-particle", true);
+        $this->allowSplashPotion = $this->getAdvancedProperty("server.allow-splash-potion", true);
+        $this->fireSpread = $this->getAdvancedProperty("level.fire-spread", false);
+        $this->advancedCommandSelector = $this->getAdvancedProperty("server.advanced-command-selector", false);
+    }
+
+    /**
+     * @param             $variable
+     * @param null $defaultValue
+     * @param Config|null $cfg
+     * @return bool|mixed|null
+     */
+    public function getAdvancedProperty($variable, $defaultValue = null, Config $cfg = null)
+    {
+        $vars = explode(".", $variable);
+        $base = array_shift($vars);
+        if ($cfg == null) $cfg = $this->advancedConfig;
+        if ($cfg->exists($base)) {
+            $base = $cfg->get($base);
+        } else {
+            return $defaultValue;
+        }
+
+        while (count($vars) > 0) {
+            $baseKey = array_shift($vars);
+            if (is_array($base) and isset($base[$baseKey])) {
+                $base = $base[$baseKey];
+            } else {
+                return $defaultValue;
+            }
+        }
+
+        return $base;
+    }
+
+    /**
+     * @return MainLogger
+     */
+    public function getLogger()
+    {
+        return $this->logger;
+    }
+
+    /**
+     * @param string $variable
+     * @param int $defaultValue
+     *
+     * @return int
+     */
+    public function getConfigInt($variable, $defaultValue = 0)
+    {
+        $v = getopt("", ["$variable::"]);
+        if (isset($v[$variable])) {
+            return (int)$v[$variable];
+        }
+
+        return $this->properties->exists($variable) ? (int)$this->properties->get($variable) : (int)$defaultValue;
+    }
+
+    /**
+     * @param string $variable
+     * @param bool $defaultValue
+     *
+     * @return bool
+     */
+    public function getConfigBoolean($variable, $defaultValue = false)
+    {
+        $v = getopt("", ["$variable::"]);
+        if (isset($v[$variable])) {
+            $value = $v[$variable];
+        } else {
+            $value = $this->properties->exists($variable) ? $this->properties->get($variable) : $defaultValue;
+        }
+
+        if (is_bool($value)) {
+            return $value;
+        }
+        switch (strtolower($value)) {
+            case "on":
+            case "true":
+            case "1":
+            case "yes":
+                return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * @return int
+     */
+    public function getDifficulty()
+    {
+        return $this->getConfigInt("difficulty", 1);
+    }
+
+    /**
+     * @param string $variable
+     * @param int $value
+     */
+    public function setConfigInt($variable, $value)
+    {
+        $this->properties->set($variable, (int)$value);
+    }
+
+    public function reloadWhitelist()
+    {
+        $this->whitelist->reload();
+    }
+
+    /**
+     * @return BanList
+     */
+    public function getIPBans()
+    {
+        return $this->banByIP;
+    }
+
+    /**
+     * @param     $address
+     * @param int $timeout
+     * @deprecated
+     *
+     */
+    public function blockAddress($address, $timeout = 300)
+    {
+        $this->network->blockAddress($address, $timeout);
+    }
+
+    /**
+     * @return Network
+     */
+    public function getNetwork()
+    {
+        return $this->network;
+    }
+
+    /**
+     * @return string
+     */
+    public function getName(): string
+    {
+        return GlowstoneInfo::NAME;
+    }
+
+    /**
+     * @param int $type
+     */
+    public function enablePlugins(int $type)
+    {
+        foreach ($this->pluginManager->getPlugins() as $plugin) {
+            if (!$plugin->isEnabled() and $plugin->getDescription()->getOrder() === $type) {
+                $this->enablePlugin($plugin);
+            }
+        }
+
+        if ($type === PluginLoadOrder::POSTWORLD) {
+            $this->commandMap->registerServerAliases();
+            DefaultPermissions::registerCorePermissions();
+        }
+    }
+
+    /**
+     * @param Plugin $plugin
+     */
+    public function enablePlugin(Plugin $plugin)
+    {
+        $this->pluginManager->enablePlugin($plugin);
+    }
+
     public function generateExpCache($level)
     {
         for ($i = 0; $i <= $level; $i++) {
@@ -744,6 +1041,30 @@ class Server
         if ($level < 16) return $levelSquared + 6 * $level;
         elseif ($level < 31) return 2.5 * $levelSquared - 40.5 * $level + 360;
         else return 4.5 * $levelSquared - 162.5 * $level + 2220;
+    }
+
+    /**
+     * @return BaseLang
+     */
+    public function getLanguage()
+    {
+        return $this->baseLang;
+    }
+
+    /**
+     * @param string $variable
+     * @param string $defaultValue
+     *
+     * @return string
+     */
+    public function getConfigString($variable, $defaultValue = "")
+    {
+        $v = getopt("", ["$variable::"]);
+        if (isset($v[$variable])) {
+            return (string)$v[$variable];
+        }
+
+        return $this->properties->exists($variable) ? $this->properties->get($variable) : $defaultValue;
     }
 
     /**
@@ -981,6 +1302,14 @@ class Server
     }
 
     /**
+     * @return string
+     */
+    public function getDataPath()
+    {
+        return $this->dataPath;
+    }
+
+    /**
      * @return PluginManager
      */
     public function getPluginManager()
@@ -1077,6 +1406,14 @@ class Server
     }
 
     /**
+     * @return Level
+     */
+    public function getDefaultLevel()
+    {
+        return $this->levelDefault;
+    }
+
+    /**
      * @param string $variable
      * @param string $value
      */
@@ -1152,10 +1489,7 @@ class Server
             foreach ($this->network->getInterfaces() as $interface) {
                 $interface->shutdown();
                 $this->network->unregisterInterface($interface);
-            }
-
-
-            //$this->memoryManager->doObjectCleanup();
+            }            //$this->memoryManager->doObjectCleanup();
 
             gc_collect_cycles();
         } catch (Throwable $e) {
@@ -1178,6 +1512,31 @@ class Server
     {
         $this->scheduler->scheduleAsyncTask(new SendUsageTask($this, $type, $this->uniquePlayers));
         $this->uniquePlayers = [];
+    }
+
+    /**
+     * Shutdowns the server correctly
+     * @param bool $restart
+     * @param string $msg
+     */
+    public function shutdown(bool $restart = false, string $msg = "")
+    {
+        /*if($this->expEnabled){
+			foreach($this->getLevels() as $level){
+				foreach($level->getEntities() as $e){
+					if($e instanceof ExperienceOrb) $e->close();
+				}
+			}
+		}*/
+        /*if($this->isRunning){
+			$killer = new ServerKiller(90);
+			$killer->start();
+			$killer->kill();
+		}*/
+        $this->isRunning = false;
+        if ($msg != "") {
+            $this->propertyCache["settings.shutdown-message"] = $msg;
+        }
     }
 
     /**
@@ -1210,6 +1569,38 @@ class Server
         return $this->network->getInterfaces();
     }
 
+    public function generateRecipeList()
+    {
+
+        $pk = new CraftingDataPacket();
+        $pk->cleanRecipes = true;
+
+        foreach ($this->getCraftingManager()->getRecipes() as $recipe) {
+            if ($recipe instanceof ShapedRecipe) {
+                $pk->addShapedRecipe($recipe);
+            } elseif ($recipe instanceof ShapelessRecipe) {
+                $pk->addShapelessRecipe($recipe);
+            }
+        }
+
+        foreach ($this->getCraftingManager()->getFurnaceRecipes() as $recipe) {
+            $pk->addFurnaceRecipe($recipe);
+        }
+
+        $pk->encode();
+        $pk->isEncoded = true;
+
+        $this->recipeList = $pk;
+    }
+
+    /**
+     * @return CraftingManager
+     */
+    public function getCraftingManager()
+    {
+        return $this->craftingManager;
+    }
+
     /**
      * Starts the PocketMine-MP server and starts processing ticks and packets
      */
@@ -1227,8 +1618,6 @@ class Server
             $this->sendUsageTicker = 6000;
             $this->sendUsage(SendUsageTask::TYPE_OPEN);
         }
-
-
         if ($this->getProperty("network.upnp-forwarding", false) == true) {
             $this->logger->info("[Glowstone\UPnP] Trying to port forward...");
             UPnP::PortForward($this->getPort());
@@ -1278,6 +1667,14 @@ class Server
         }
 
         return "UNKNOWN";
+    }
+
+    /**
+     * @return int
+     */
+    public function getGamemode()
+    {
+        return $this->getConfigInt("gamemode", 0) & 0b11;
     }
 
     /**
@@ -1440,8 +1837,6 @@ class Server
         if ($this->commandMap->dispatch($sender, $commandLine)) {
             return true;
         }
-
-
         $sender->sendMessage(new TranslationContainer(TextFormat::RED . "%commands.generic.notFound"));
 
         return false;
@@ -1662,8 +2057,6 @@ class Server
         }
 
         $this->logger->emergency($this->getLanguage()->translateString("pocketmine.crash.submit", [$dump->getPath()]));
-
-
         if ($this->getProperty("auto-report.enabled", true) !== false) {
             $report = true;
             $plugin = $dump->getData()["plugin"];
@@ -1825,26 +2218,6 @@ class Server
     }
 
     /**
-     * @param string $variable
-     * @param mixed $defaultValue
-     *
-     * @return mixed
-     */
-    public function getProperty($variable, $defaultValue = null)
-    {
-        if (!array_key_exists($variable, $this->propertyCache)) {
-            $v = getopt("", ["$variable::"]);
-            if (isset($v[$variable])) {
-                $this->propertyCache[$variable] = $v[$variable];
-            } else {
-                $this->propertyCache[$variable] = $this->config->getNested($variable);
-            }
-        }
-
-        return $this->propertyCache[$variable] === null ? $defaultValue : $this->propertyCache[$variable];
-    }
-
-    /**
      * @deprecated
      */
     public function getServerName()
@@ -1853,56 +2226,11 @@ class Server
     }
 
     /**
-     * @param string $variable
-     * @param string $defaultValue
-     *
-     * @return string
-     */
-    public function getConfigString($variable, $defaultValue = "")
-    {
-        $v = getopt("", ["$variable::"]);
-        if (isset($v[$variable])) {
-            return (string)$v[$variable];
-        }
-
-        return $this->properties->exists($variable) ? $this->properties->get($variable) : $defaultValue;
-    }
-
-    /**
      * @return bool
      */
     public function getGenerateStructures()
     {
         return $this->getConfigBoolean("generate-structures", true);
-    }
-
-    /**
-     * @param string $variable
-     * @param bool $defaultValue
-     *
-     * @return bool
-     */
-    public function getConfigBoolean($variable, $defaultValue = false)
-    {
-        $v = getopt("", ["$variable::"]);
-        if (isset($v[$variable])) {
-            $value = $v[$variable];
-        } else {
-            $value = $this->properties->exists($variable) ? $this->properties->get($variable) : $defaultValue;
-        }
-
-        if (is_bool($value)) {
-            return $value;
-        }
-        switch (strtolower($value)) {
-            case "on":
-            case "true":
-            case "1":
-            case "yes":
-                return true;
-        }
-
-        return false;
     }
 
     /**
@@ -1919,22 +2247,6 @@ class Server
     public function getSpawnRadius()
     {
         return $this->getConfigInt("spawn-protection", 0);
-    }
-
-    /**
-     * @param string $variable
-     * @param int $defaultValue
-     *
-     * @return int
-     */
-    public function getConfigInt($variable, $defaultValue = 0)
-    {
-        $v = getopt("", ["$variable::"]);
-        if (isset($v[$variable])) {
-            return (int)$v[$variable];
-        }
-
-        return $this->properties->exists($variable) ? (int)$this->properties->get($variable) : (int)$defaultValue;
     }
 
     /**
@@ -2080,31 +2392,6 @@ class Server
     }
 
     /**
-     * Shutdowns the server correctly
-     * @param bool $restart
-     * @param string $msg
-     */
-    public function shutdown(bool $restart = false, string $msg = "")
-    {
-        /*if($this->expEnabled){
-			foreach($this->getLevels() as $level){
-				foreach($level->getEntities() as $e){
-					if($e instanceof ExperienceOrb) $e->close();
-				}
-			}
-		}*/
-        /*if($this->isRunning){
-			$killer = new ServerKiller(90);
-			$killer->start();
-			$killer->kill();
-		}*/
-        $this->isRunning = false;
-        if ($msg != "") {
-            $this->propertyCache["settings.shutdown-message"] = $msg;
-        }
-    }
-
-    /**
      * @return SimpleCommandMap
      */
     public function getCommandMap()
@@ -2116,38 +2403,6 @@ class Server
     {
         $this->craftingManager->registerRecipe($recipe);
         $this->generateRecipeList();
-    }
-
-    public function generateRecipeList()
-    {
-
-        $pk = new CraftingDataPacket();
-        $pk->cleanRecipes = true;
-
-        foreach ($this->getCraftingManager()->getRecipes() as $recipe) {
-            if ($recipe instanceof ShapedRecipe) {
-                $pk->addShapedRecipe($recipe);
-            } elseif ($recipe instanceof ShapelessRecipe) {
-                $pk->addShapelessRecipe($recipe);
-            }
-        }
-
-        foreach ($this->getCraftingManager()->getFurnaceRecipes() as $recipe) {
-            $pk->addFurnaceRecipe($recipe);
-        }
-
-        $pk->encode();
-        $pk->isEncoded = true;
-
-        $this->recipeList = $pk;
-    }
-
-    /**
-     * @return CraftingManager
-     */
-    public function getCraftingManager()
-    {
-        return $this->craftingManager;
     }
 
     /**
@@ -2190,14 +2445,6 @@ class Server
     public function getOnlinePlayers()
     {
         return $this->playerList;
-    }
-
-    /**
-     * @return string
-     */
-    public function getName(): string
-    {
-        return GlowstoneInfo::NAME;
     }
 
     /**
@@ -2320,38 +2567,6 @@ class Server
 
         return $nbt;
 
-    }
-
-    /**
-     * @return string
-     */
-    public function getDataPath()
-    {
-        return $this->dataPath;
-    }
-
-    /**
-     * @return BaseLang
-     */
-    public function getLanguage()
-    {
-        return $this->baseLang;
-    }
-
-    /**
-     * @return Level
-     */
-    public function getDefaultLevel()
-    {
-        return $this->levelDefault;
-    }
-
-    /**
-     * @return int
-     */
-    public function getGamemode()
-    {
-        return $this->getConfigInt("gamemode", 0) & 0b11;
     }
 
     /**
@@ -2569,236 +2784,6 @@ class Server
     public function getOps()
     {
         return $this->operators;
-    }
-
-    public function reloadWhitelist()
-    {
-        $this->whitelist->reload();
-    }
-
-    public function reload()
-    {
-        $this->logger->info("Saving levels!");
-
-        foreach ($this->levels as $level) {
-            $level->save();
-        }
-
-        $this->pluginManager->disablePlugins();
-        $this->pluginManager->clearPlugins();
-        $this->commandMap->clearCommands();
-
-        $this->logger->info("Reloading properties!");
-        $this->properties->reload();
-        $this->advancedConfig->reload();
-        $this->loadAdvancedConfig();
-        $this->maxPlayers = $this->getConfigInt("max-players", 100);
-
-        if ($this->getConfigBoolean("hardcore", false) === true and $this->getDifficulty() < 3) {
-            $this->setConfigInt("difficulty", 3);
-        }
-
-        $this->banByIP->load();
-        $this->banByName->load();
-        $this->banByCID->load();
-        $this->reloadWhitelist();
-        $this->operators->reload();
-
-        $this->memoryManager->doObjectCleanup();
-
-        foreach ($this->getIPBans()->getEntries() as $entry) {
-            $this->getNetwork()->blockAddress($entry->getName(), -1);
-        }
-
-        $this->pluginManager->registerInterface(PharPluginLoader::class);
-        $this->pluginManager->registerInterface(FolderPluginLoader::class);
-        $this->pluginManager->registerInterface(ScriptPluginLoader::class);
-        $this->pluginManager->loadPlugins($this->pluginPath);
-        $this->enablePlugins(PluginLoadOrder::STARTUP);
-        $this->enablePlugins(PluginLoadOrder::POSTWORLD);
-        TimingsHandler::reload();
-    }
-
-    public function disablePlugins()
-    {
-        $this->pluginManager->disablePlugins();
-    }
-
-    public function loadAdvancedConfig()
-    {
-        $this->playerMsgType = $this->getAdvancedProperty("server.player-msg-type", self::PLAYER_MSG_TYPE_MESSAGE);
-        $this->playerLoginMsg = $this->getAdvancedProperty("server.login-msg", "§a»§f @player joined the game");
-        $this->playerLogoutMsg = $this->getAdvancedProperty("server.logout-msg", "§a»§f @player left the game");
-        $this->weatherEnabled = $this->getAdvancedProperty("level.weather", true);
-        $this->foodEnabled = $this->getAdvancedProperty("player.hunger", true);
-        $this->expEnabled = $this->getAdvancedProperty("player.experience", true);
-        $this->keepInventory = $this->getAdvancedProperty("player.keep-inventory", false);
-        $this->keepExperience = $this->getAdvancedProperty("player.keep-experience", false);
-        $this->netherEnabled = $this->getAdvancedProperty("nether.allow-nether", false);
-        $this->netherName = $this->getAdvancedProperty("nether.level-name", "nether");
-        $this->weatherRandomDurationMin = $this->getAdvancedProperty("level.weather-random-duration-min", 6000);
-        $this->weatherRandomDurationMax = $this->getAdvancedProperty("level.weather-random-duration-max", 12000);
-        $this->hungerHealth = $this->getAdvancedProperty("player.hunger-health", 10);
-        $this->lightningTime = $this->getAdvancedProperty("level.lightning-time", 200);
-        $this->lightningFire = $this->getAdvancedProperty("level.lightning-fire", false);
-        $this->expWriteAhead = $this->getAdvancedProperty("server.experience-cache", 200);
-        $this->aiEnabled = $this->getAdvancedProperty("ai.enable", false);
-        $this->aiConfig = [
-            "cow" => $this->getAdvancedProperty("ai.cow", true),
-            "chicken" => $this->getAdvancedProperty("ai.chicken", true),
-            "zombie" => $this->getAdvancedProperty("ai.zombie", 1),
-            "skeleton" => $this->getAdvancedProperty("ai.skeleton", true),
-            "pig" => $this->getAdvancedProperty("ai.pig", true),
-            "sheep" => $this->getAdvancedProperty("ai.sheep", true),
-            "creeper" => $this->getAdvancedProperty("ai.creeper", true),
-            "irongolem" => $this->getAdvancedProperty("ai.iron-golem", true),
-            "snowgolem" => $this->getAdvancedProperty("ai.snow-golem", true),
-            "pigzombie" => $this->getAdvancedProperty("ai.pigzombie", true),
-            "creeperexplode" => $this->getAdvancedProperty("ai.creeper-explode-destroy-block", false),
-            "mobgenerate" => $this->getAdvancedProperty("ai.mobgenerate", false),
-        ];
-        $this->inventoryNum = min(91, $this->getAdvancedProperty("player.inventory-num", 36));
-        $this->hungerTimer = $this->getAdvancedProperty("player.hunger-timer", 80);
-        $this->allowSnowGolem = $this->getAdvancedProperty("server.allow-snow-golem", false);
-        $this->allowIronGolem = $this->getAdvancedProperty("server.allow-iron-golem", false);
-        $this->autoClearInv = $this->getAdvancedProperty("player.auto-clear-inventory", true);
-        $this->dserverConfig = [
-            "enable" => $this->getAdvancedProperty("dserver.enable", false),
-            "queryAutoUpdate" => $this->getAdvancedProperty("dserver.query-auto-update", false),
-            "queryTickUpdate" => $this->getAdvancedProperty("dserver.query-tick-update", true),
-            "motdMaxPlayers" => $this->getAdvancedProperty("dserver.motd-max-players", 0),
-            "queryMaxPlayers" => $this->getAdvancedProperty("dserver.query-max-players", 0),
-            "motdAllPlayers" => $this->getAdvancedProperty("dserver.motd-all-players", false),
-            "queryAllPlayers" => $this->getAdvancedProperty("dserver.query-all-players", false),
-            "motdPlayers" => $this->getAdvancedProperty("dserver.motd-players", false),
-            "queryPlayers" => $this->getAdvancedProperty("dserver.query-players", false),
-            "timer" => $this->getAdvancedProperty("dserver.time", 40),
-            "retryTimes" => $this->getAdvancedProperty("dserver.retry-times", 3),
-            "serverList" => explode(";", $this->getAdvancedProperty("dserver.server-list", ""))
-        ];
-        $this->redstoneEnabled = $this->getAdvancedProperty("redstone.enable", false);
-        $this->allowFrequencyPulse = $this->getAdvancedProperty("redstone.allow-frequency-pulse", false);
-        $this->pulseFrequency = $this->getAdvancedProperty("redstone.pulse-frequency", 20);
-        $this->anviletEnabled = $this->getAdvancedProperty("server.allow-anvilandenchanttable", true);
-        $this->getLogger()->setWrite(!$this->getAdvancedProperty("server.disable-log", false));
-        $this->antiFly = $this->getAdvancedProperty("server.anti-fly", true);
-        $this->asyncChunkRequest = $this->getAdvancedProperty("server.async-chunk-request", true);
-        $this->recipesFromJson = $this->getAdvancedProperty("server.recipes-from-json", false);
-        $this->creativeItemsFromJson = $this->getAdvancedProperty("server.creative-items-from-json", false);
-        $this->minecartMovingType = $this->getAdvancedProperty("server.minecart-moving-type", 0);
-        $this->checkMovement = $this->getAdvancedProperty("server.check-movement", true);
-        $this->limitedCreative = $this->getAdvancedProperty("server.limited-creative", true);
-        $this->chunkRadius = $this->getAdvancedProperty("player.chunk-radius", -1);
-        $this->destroyBlockParticle = $this->getAdvancedProperty("server.destroy-block-particle", true);
-        $this->allowSplashPotion = $this->getAdvancedProperty("server.allow-splash-potion", true);
-        $this->fireSpread = $this->getAdvancedProperty("level.fire-spread", false);
-        $this->advancedCommandSelector = $this->getAdvancedProperty("server.advanced-command-selector", false);
-    }
-
-    /**
-     * @param             $variable
-     * @param null $defaultValue
-     * @param Config|null $cfg
-     * @return bool|mixed|null
-     */
-    public function getAdvancedProperty($variable, $defaultValue = null, Config $cfg = null)
-    {
-        $vars = explode(".", $variable);
-        $base = array_shift($vars);
-        if ($cfg == null) $cfg = $this->advancedConfig;
-        if ($cfg->exists($base)) {
-            $base = $cfg->get($base);
-        } else {
-            return $defaultValue;
-        }
-
-        while (count($vars) > 0) {
-            $baseKey = array_shift($vars);
-            if (is_array($base) and isset($base[$baseKey])) {
-                $base = $base[$baseKey];
-            } else {
-                return $defaultValue;
-            }
-        }
-
-        return $base;
-    }
-
-    /**
-     * @return MainLogger
-     */
-    public function getLogger()
-    {
-        return $this->logger;
-    }
-
-    /**
-     * @return int
-     */
-    public function getDifficulty()
-    {
-        return $this->getConfigInt("difficulty", 1);
-    }
-
-    /**
-     * @param string $variable
-     * @param int $value
-     */
-    public function setConfigInt($variable, $value)
-    {
-        $this->properties->set($variable, (int)$value);
-    }
-
-    /**
-     * @return BanList
-     */
-    public function getIPBans()
-    {
-        return $this->banByIP;
-    }
-
-    /**
-     * @param     $address
-     * @param int $timeout
-     * @deprecated
-     *
-     */
-    public function blockAddress($address, $timeout = 300)
-    {
-        $this->network->blockAddress($address, $timeout);
-    }
-
-    /**
-     * @return Network
-     */
-    public function getNetwork()
-    {
-        return $this->network;
-    }
-
-    /**
-     * @param int $type
-     */
-    public function enablePlugins(int $type)
-    {
-        foreach ($this->pluginManager->getPlugins() as $plugin) {
-            if (!$plugin->isEnabled() and $plugin->getDescription()->getOrder() === $type) {
-                $this->enablePlugin($plugin);
-            }
-        }
-
-        if ($type === PluginLoadOrder::POSTWORLD) {
-            $this->commandMap->registerServerAliases();
-            DefaultPermissions::registerCorePermissions();
-        }
-    }
-
-    /**
-     * @param Plugin $plugin
-     */
-    public function enablePlugin(Plugin $plugin)
-    {
-        $this->pluginManager->enablePlugin($plugin);
     }
 
     /**

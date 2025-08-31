@@ -42,7 +42,7 @@ use pocketmine\utils\Random;
 class Explosion
 {
 
-        public $level; //Rays
+    public $level; //Rays
     public $source;
     public $size;
     /**
@@ -50,7 +50,7 @@ class Explosion
      */
     public $affectedBlocks = [];
     public $stepLen = 0.3;
-private $rays = 16;
+    private $rays = 16;
     /** @var Entity|Block */
     private $what;
 
@@ -181,8 +181,6 @@ private $rays = 16;
                 $entity->setMotion($motion->multiply($impact));
             }
         }
-
-
         $air = Item::get(Item::AIR);
 
         foreach ($this->affectedBlocks as $block) {

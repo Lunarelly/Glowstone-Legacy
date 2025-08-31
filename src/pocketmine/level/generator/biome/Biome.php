@@ -52,14 +52,8 @@ abstract class Biome
     const HELL = 8;
 
     const ICE_PLAINS = 12;
-
-
     const SMALL_MOUNTAINS = 20;
-
-
     const BIRCH_FOREST = 27;
-
-
     const MAX_BIOMES = 256;
 
     /** @var Biome[] */
@@ -87,8 +81,6 @@ abstract class Biome
         self::register(self::RIVER, new RiverBiome());
 
         self::register(self::ICE_PLAINS, new IcePlainsBiome());
-
-
         self::register(self::SMALL_MOUNTAINS, new SmallMountainsBiome());
         self::register(self::HELL, new HellBiome());
 

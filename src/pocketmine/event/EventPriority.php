@@ -20,7 +20,6 @@
 
 namespace pocketmine\event;
 
-
 use InvalidArgumentException;
 use function constant;
 use function defined;

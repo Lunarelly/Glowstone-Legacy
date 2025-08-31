@@ -22,7 +22,6 @@ namespace pocketmine\command\defaults;
 
 use pocketmine\command\CommandSender;
 
-
 class DumpMemoryCommand extends VanillaCommand
 {
 

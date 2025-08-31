@@ -20,8 +20,6 @@
 
 namespace pocketmine\network\protocol;
 
-#include <rules/DataPacket.h>
-
 class MapInfoRequestPacket extends DataPacket
 {
     const NETWORK_ID = Info::MAP_INFO_REQUEST_PACKET;

@@ -20,9 +20,6 @@
 
 namespace pocketmine\network\protocol;
 
-#include <rules/DataPacket.h>
-
-
 class TextPacket extends DataPacket
 {
     const NETWORK_ID = Info::TEXT_PACKET;
@@ -46,18 +43,19 @@ class TextPacket extends DataPacket
             case self::TYPE_POPUP:
             case self::TYPE_CHAT:
                 $this->source = $this->getString();
+                break;
             case self::TYPE_RAW:
             case self::TYPE_TIP:
             case self::TYPE_SYSTEM:
                 $this->message = $this->getString();
                 break;
-
             case self::TYPE_TRANSLATION:
                 $this->message = $this->getString();
                 $count = $this->getByte();
                 for ($i = 0; $i < $count; ++$i) {
                     $this->parameters[] = $this->getString();
                 }
+                break;
         }
     }
 
@@ -69,19 +67,19 @@ class TextPacket extends DataPacket
             case self::TYPE_POPUP:
             case self::TYPE_CHAT:
                 $this->putString($this->source);
+                break;
             case self::TYPE_RAW:
             case self::TYPE_TIP:
             case self::TYPE_SYSTEM:
                 $this->putString($this->message);
                 break;
-
             case self::TYPE_TRANSLATION:
                 $this->putString($this->message);
                 $this->putByte(count($this->parameters));
                 foreach ($this->parameters as $p) {
                     $this->putString($p);
                 }
+                break;
         }
     }
-
 }

@@ -37,8 +37,6 @@ class BlockPlaceEvent extends BlockEvent implements Cancellable
 
     /** @var Item */
     protected $item;
-
-
     protected $blockReplace;
     protected $blockAgainst;
 

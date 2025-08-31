@@ -18,7 +18,6 @@
  *
  */
 
-
 namespace pocketmine\entity;
 
 use pocketmine\event\entity\CreeperPowerEvent;

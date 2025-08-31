@@ -20,8 +20,6 @@
 
 namespace pocketmine\network\protocol;
 
-#include <rules/DataPacket.h>
-
 class LoginPacket extends DataPacket
 {
     const NETWORK_ID = Info::LOGIN_PACKET;

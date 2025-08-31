@@ -19,8 +19,6 @@
  */
 
 namespace pocketmine\block;
-
-
 abstract class Transparent extends Block
 {
 

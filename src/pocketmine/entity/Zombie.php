@@ -20,7 +20,6 @@
 
 namespace pocketmine\entity;
 
-
 use pocketmine\event\entity\EntityDamageByEntityEvent;
 use pocketmine\event\entity\EntityDamageEvent;
 use pocketmine\item\Item as ItemItem;
@@ -102,8 +101,6 @@ class Zombie extends Monster
                     }
                 }
             }
-
-
             if ($this->tempTicking) { //帮助僵尸寻找新的方向走出困境
                 if (++$this->tempTicker >= 20) {
                     $this->tempTicking = false;

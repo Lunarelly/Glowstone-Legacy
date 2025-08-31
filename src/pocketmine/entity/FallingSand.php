@@ -142,6 +142,16 @@ class FallingSand extends Entity
         return $hasUpdate or !$this->onGround or abs($this->motionX) > 0.00001 or abs($this->motionY) > 0.00001 or abs($this->motionZ) > 0.00001;
     }
 
+    public function getBlock()
+    {
+        return $this->blockId;
+    }
+
+    public function getDamage()
+    {
+        return $this->damage;
+    }
+
     public function attack($damage, EntityDamageEvent $source)
     {
         if ($source->getCause() === EntityDamageEvent::CAUSE_VOID) {
@@ -194,15 +204,5 @@ class FallingSand extends Entity
         }
 
         $this->setDataProperty(self::DATA_BLOCK_INFO, self::DATA_TYPE_INT, $this->getBlock() | ($this->getDamage() << 8));
-    }
-
-    public function getBlock()
-    {
-        return $this->blockId;
-    }
-
-    public function getDamage()
-    {
-        return $this->damage;
     }
 }

@@ -16,7 +16,6 @@ class SheepAI
     private $AIHolder;
     private $dif = 0;
 
-
     public function __construct(AIHolder $AIHolder)
     {
         $this->AIHolder = $AIHolder;
@@ -233,6 +232,4 @@ class SheepAI
             }
         }
     }
-
-
 }

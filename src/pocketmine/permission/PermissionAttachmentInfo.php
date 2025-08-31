@@ -20,7 +20,6 @@
 
 namespace pocketmine\permission;
 
-
 use InvalidStateException;
 
 class PermissionAttachmentInfo

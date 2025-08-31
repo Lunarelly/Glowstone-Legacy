@@ -59,8 +59,6 @@ class Installer
             $this->defaultLang = $lang;
         } while ($lang == false);
         $this->lang = new InstallerLang($lang);
-
-
         echo "[*] " . $this->lang->language_has_been_selected . "\n";
 
         if (!$this->showLicense()) {
@@ -230,8 +228,6 @@ LICENSE;
             $config->set("send-usage", true);
         }*/
         $config->save();
-
-
         echo "[*] " . $this->lang->ip_get . "\n";
 
         $externalIP = Utils::getIP();

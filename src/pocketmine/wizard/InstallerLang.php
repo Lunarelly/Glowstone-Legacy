@@ -20,7 +20,6 @@
 
 namespace pocketmine\wizard;
 
-
 use DirectoryIterator;
 use const pocketmine\PATH;
 

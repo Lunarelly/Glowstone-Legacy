@@ -30,7 +30,6 @@ class Perlin extends Noise
         [0, 1, 1], [0, -1, 1], [0, 1, -1], [0, -1, -1]
     ];
 
-
     public function __construct(Random $random, $octaves, $persistence, $expansion = 1)
     {
         $this->octaves = $octaves;

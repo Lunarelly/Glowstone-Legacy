@@ -19,8 +19,6 @@
  */
 
 namespace pocketmine\item;
-
-
 class Coal extends Item
 {
     public function __construct($meta = 0, $count = 1)

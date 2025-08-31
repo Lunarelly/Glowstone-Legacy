@@ -75,8 +75,6 @@ class AIHolder
     public $irongolem = [];
     public $snowgolem = [];
     public $pigzombie = [];
-
-
     public $birth_r = 30;
 
     public $tasks = [];
@@ -92,10 +90,7 @@ class AIHolder
                 $this,
                 "MobGenerate"
             ]), 20 * 45);
-        }
-
-
-        /*$this->getServer()->getScheduler()->scheduleRepeatingTask(new CallbackTask([
+        }        /*$this->getServer()->getScheduler()->scheduleRepeatingTask(new CallbackTask([
             $this,
             "TimeFix"
         ]), 20);*/
@@ -873,8 +868,6 @@ class AIHolder
                     $v3_2 = $v3;
                     $v3_2->y = $y0 + 2;
                     $random = mt_rand(0, 1);
-
-
                     if ($level->getBlock($v3_1)->getID() == 0 and $level->getBlock($v3_2)->getID() == 0) {  //找到地面
                         /** @var Entity[] $zoC */
                         $zoC = [];
@@ -884,8 +877,6 @@ class AIHolder
                             if ($zo instanceof Zombie) $zoC[] = $zo;
                             if ($zo instanceof Cow) $cowc[] = $zo;
                         }
-
-
                         if (count($zoC) > $max) {
                             for ($i = 0; $i < (count($zoC) - $max); $i++) $zoC[$i]->kill();
                         } elseif ($random == 0 && $level->getTime() >= 13500) {

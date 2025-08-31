@@ -64,6 +64,4 @@ interface PluginLoader
      * @return void
      */
     public function disablePlugin(Plugin $plugin);
-
-
 }

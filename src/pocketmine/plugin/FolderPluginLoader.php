@@ -40,8 +40,6 @@ class FolderPluginLoader implements PluginLoader
 
                     return null;
                 }
-
-
                 $className = $description->getMain();
                 $this->server->getLoader()->addPath($file . "/src");
 

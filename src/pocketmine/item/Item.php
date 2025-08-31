@@ -289,10 +289,7 @@ class Item
     const NETHER_REACTOR = 247;
     const IRON_SHOVEL = 256;
     const IRON_PICKAXE = 257;
-    const IRON_AXE = 258;
-
-
-    //Normal Item IDs
+    const IRON_AXE = 258;    //Normal Item IDs
     const FLINT_STEEL = 259;
     const FLINT_AND_STEEL = 259;
     const APPLE = 260;
@@ -507,6 +504,127 @@ class Item
             $this->block = Block::get($this->id, $this->meta);
             $this->name = $this->block->getName();
         }
+    }
+
+    /**
+     * @param string $str
+     * @param bool $multiple
+     * @return Item[]|Item
+     */
+    public static function fromString(string $str, bool $multiple = false)
+    {
+        if ($multiple === true) {
+            $blocks = [];
+            foreach (explode(",", $str) as $b) {
+                $blocks[] = self::fromString($b, false);
+            }
+
+            return $blocks;
+        } else {
+            $b = explode(":", str_replace([" ", "minecraft:"], ["_", ""], trim($str)));
+            if (!isset($b[1])) {
+                $meta = 0;
+            } else {
+                $meta = $b[1] & 0xFFFF;
+            }
+
+            if (defined(Item::class . "::" . strtoupper($b[0]))) {
+                $item = self::get(constant(Item::class . "::" . strtoupper($b[0])), $meta);
+                if ($item->getId() === self::AIR and strtoupper($b[0]) !== "AIR") {
+                    $item = self::get($b[0] & 0xFFFF, $meta);
+                }
+            } else {
+                $item = self::get($b[0] & 0xFFFF, $meta);
+            }
+
+            return $item;
+        }
+    }
+
+    public static function get($id, $meta = 0, int $count = 1, $tags = ""): Item
+    {
+        try {
+            if (is_string($id)) {
+                $item = Item::fromString($id);
+                $item->setCount($count);
+                $item->setDamage($meta);
+                return $item;
+            }
+            $class = self::$list[$id];
+            if ($class === null) {
+                return (new Item($id, $meta, $count))->setCompoundTag($tags);
+            } elseif ($id < 256) {
+                return (new ItemBlock(new $class($meta), $meta, $count))->setCompoundTag($tags);
+            } else {
+                return (new $class($meta, $count))->setCompoundTag($tags);
+            }
+        } catch (RuntimeException $e) {
+            return (new Item($id, $meta, $count))->setCompoundTag($tags);
+        }
+    }
+
+    public function setDamage($meta)
+    {
+        $this->meta = $meta !== null ? $meta & 0xFFFF : null;
+    }
+
+    public function setCompoundTag($tags)
+    {
+        if ($tags instanceof CompoundTag) {
+            $this->setNamedTag($tags);
+        } else {
+            $this->tags = $tags;
+            $this->cachedNBT = null;
+        }
+
+        return $this;
+    }
+
+    public function setNamedTag(CompoundTag $tag)
+    {
+        if ($tag->getCount() === 0) {
+            return $this->clearNamedTag();
+        }
+
+        $this->cachedNBT = $tag;
+        $this->tags = self::writeCompoundTag($tag);
+
+        return $this;
+    }
+
+    public function getCount(): int
+    {
+        return $this->count;
+    }
+
+    public function setCount(int $count)
+    {
+        $this->count = $count;
+    }
+
+    public function clearNamedTag()
+    {
+        return $this->setCompoundTag("");
+    }
+
+    private static function writeCompoundTag(CompoundTag $tag): string
+    {
+        if (self::$cachedParser === null) {
+            self::$cachedParser = new NBT(NBT::LITTLE_ENDIAN);
+        }
+
+        self::$cachedParser->setData($tag);
+        return self::$cachedParser->write();
+    }
+
+    final public function getId(): int
+    {
+        return $this->id;
+    }
+
+    final public function getDamage()
+    {
+        return $this->meta;
     }
 
     final public function getName(): string
@@ -1206,127 +1324,6 @@ class Item
     public static function addCreativeItem(Item $item)
     {
         Item::$creative[] = Item::get($item->getId(), $item->getDamage());
-    }
-
-    public static function get($id, $meta = 0, int $count = 1, $tags = ""): Item
-    {
-        try {
-            if (is_string($id)) {
-                $item = Item::fromString($id);
-                $item->setCount($count);
-                $item->setDamage($meta);
-                return $item;
-            }
-            $class = self::$list[$id];
-            if ($class === null) {
-                return (new Item($id, $meta, $count))->setCompoundTag($tags);
-            } elseif ($id < 256) {
-                return (new ItemBlock(new $class($meta), $meta, $count))->setCompoundTag($tags);
-            } else {
-                return (new $class($meta, $count))->setCompoundTag($tags);
-            }
-        } catch (RuntimeException $e) {
-            return (new Item($id, $meta, $count))->setCompoundTag($tags);
-        }
-    }
-
-    /**
-     * @param string $str
-     * @param bool $multiple
-     * @return Item[]|Item
-     */
-    public static function fromString(string $str, bool $multiple = false)
-    {
-        if ($multiple === true) {
-            $blocks = [];
-            foreach (explode(",", $str) as $b) {
-                $blocks[] = self::fromString($b, false);
-            }
-
-            return $blocks;
-        } else {
-            $b = explode(":", str_replace([" ", "minecraft:"], ["_", ""], trim($str)));
-            if (!isset($b[1])) {
-                $meta = 0;
-            } else {
-                $meta = $b[1] & 0xFFFF;
-            }
-
-            if (defined(Item::class . "::" . strtoupper($b[0]))) {
-                $item = self::get(constant(Item::class . "::" . strtoupper($b[0])), $meta);
-                if ($item->getId() === self::AIR and strtoupper($b[0]) !== "AIR") {
-                    $item = self::get($b[0] & 0xFFFF, $meta);
-                }
-            } else {
-                $item = self::get($b[0] & 0xFFFF, $meta);
-            }
-
-            return $item;
-        }
-    }
-
-    final public function getId(): int
-    {
-        return $this->id;
-    }
-
-    public function setDamage($meta)
-    {
-        $this->meta = $meta !== null ? $meta & 0xFFFF : null;
-    }
-
-    public function setCompoundTag($tags)
-    {
-        if ($tags instanceof CompoundTag) {
-            $this->setNamedTag($tags);
-        } else {
-            $this->tags = $tags;
-            $this->cachedNBT = null;
-        }
-
-        return $this;
-    }
-
-    public function setNamedTag(CompoundTag $tag)
-    {
-        if ($tag->getCount() === 0) {
-            return $this->clearNamedTag();
-        }
-
-        $this->cachedNBT = $tag;
-        $this->tags = self::writeCompoundTag($tag);
-
-        return $this;
-    }
-
-    public function getCount(): int
-    {
-        return $this->count;
-    }
-
-    public function setCount(int $count)
-    {
-        $this->count = $count;
-    }
-
-    public function clearNamedTag()
-    {
-        return $this->setCompoundTag("");
-    }
-
-    private static function writeCompoundTag(CompoundTag $tag): string
-    {
-        if (self::$cachedParser === null) {
-            self::$cachedParser = new NBT(NBT::LITTLE_ENDIAN);
-        }
-
-        self::$cachedParser->setData($tag);
-        return self::$cachedParser->write();
-    }
-
-    final public function getDamage()
-    {
-        return $this->meta;
     }
 
     public static function getCreativeItems(): array

@@ -20,9 +20,6 @@
 
 namespace pocketmine\network\protocol;
 
-#include <rules/DataPacket.h>
-
-
 class SetTimePacket extends DataPacket
 {
     const NETWORK_ID = Info::SET_TIME_PACKET;
@@ -32,7 +29,6 @@ class SetTimePacket extends DataPacket
 
     public function decode()
     {
-
     }
 
     public function encode()
@@ -41,5 +37,4 @@ class SetTimePacket extends DataPacket
         $this->putInt($this->time);
         $this->putByte($this->started ? 1 : 0);
     }
-
 }

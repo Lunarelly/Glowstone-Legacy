@@ -248,8 +248,6 @@ class PlayerInventory extends BaseInventory
                     }
                 }
         }
-
-
         $old = $this->getItem($index);
         $this->slots[$index] = clone $item;
         $this->onSlotChange($index, $old);

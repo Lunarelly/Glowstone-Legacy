@@ -30,7 +30,6 @@ use pocketmine\nbt\tag\StringTag;
 use pocketmine\network\protocol\AddItemEntityPacket;
 use pocketmine\Player;
 
-
 class Item extends Entity
 {
     const NETWORK_ID = 64;
@@ -249,8 +248,6 @@ class Item extends Entity
             $this->close();
             return;
         }
-
-
         $this->server->getPluginManager()->callEvent(new ItemSpawnEvent($this));
     }
 }

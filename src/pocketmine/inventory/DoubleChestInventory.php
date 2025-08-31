@@ -69,8 +69,6 @@ class DoubleChestInventory extends ChestInventory implements InventoryHolder
         if (count($items) > $this->size) {
             $items = array_slice($items, 0, $this->size, true);
         }
-
-
         for ($i = 0; $i < $this->size; ++$i) {
             if (!isset($items[$i])) {
                 if ($i < $this->left->size) {

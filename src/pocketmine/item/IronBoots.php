@@ -19,8 +19,6 @@
  */
 
 namespace pocketmine\item;
-
-
 class IronBoots extends Armor
 {
     public function __construct($meta = 0, $count = 1)

@@ -20,12 +20,7 @@
 
 namespace raklib\protocol;
 
-#ifndef COMPILE
 use raklib\Binary;
-
-#endif
-
-#include <rules/RakLibPacket.h>
 
 class EncapsulatedPacket
 {
@@ -64,10 +59,7 @@ class EncapsulatedPacket
             $length = (int)ceil(Binary::readShort(substr($binary, 1, 2)) / 8);
             $offset = 3;
             $packet->identifierACK = null;
-        }
-
-
-        /*
+        }        /*
          * From http://www.jenkinssoftware.com/raknet/manual/reliabilitytypes.html
          *
          * Default: 0b010 (2) or 0b011 (3)

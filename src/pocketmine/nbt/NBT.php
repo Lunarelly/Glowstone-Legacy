@@ -42,13 +42,6 @@ use pocketmine\nbt\tag\StringTag;
 use pocketmine\nbt\tag\Tag;
 use pocketmine\utils\Binary;
 
-#ifndef COMPILE
-
-#endif
-
-
-#include <rules/NBT.h>
-
 /**
  * Named Binary Tag encoder/decoder
  */
@@ -400,8 +393,6 @@ class NBT
     private static function parseList($str, &$offset = 0)
     {
         $len = strlen($str);
-
-
         $key = 0;
         $value = null;
 

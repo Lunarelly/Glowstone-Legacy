@@ -20,7 +20,6 @@
 
 namespace pocketmine\item\enchantment;
 
-
 use SplFixedArray;
 
 class EnchantmentList

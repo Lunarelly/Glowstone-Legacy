@@ -20,7 +20,6 @@
 
 namespace pocketmine\command;
 
-
 use pocketmine\event\TextContainer;
 
 class RemoteConsoleCommandSender extends ConsoleCommandSender
@@ -49,6 +48,4 @@ class RemoteConsoleCommandSender extends ConsoleCommandSender
     {
         return "Rcon";
     }
-
-
 }

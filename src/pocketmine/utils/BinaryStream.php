@@ -18,9 +18,7 @@
  */
 
 namespace pocketmine\utils;
-#include <rules/DataPacket.h>
-#ifndef COMPILE
-#endif
+
 use pocketmine\item\Item;
 use stdClass;
 

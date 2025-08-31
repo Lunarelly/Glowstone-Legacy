@@ -1,10 +1,7 @@
-<?php
+<?
+phpnamespace pocketmine\block;
 
-
-namespace pocketmine\block;
-
-use pocketmine\item\enchantment\enchantment;
-use pocketmine\item\Item;
+use pocketmine\item\enchantment\enchantment;use pocketmine\item\Item;
 
 class BrownMushroomBlock extends Solid
 {

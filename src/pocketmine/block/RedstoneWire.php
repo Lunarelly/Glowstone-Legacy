@@ -140,8 +140,6 @@ class RedstoneWire extends RedstoneSource
                 }
             }
         }
-
-
         return $hasUpdated;
     }
 

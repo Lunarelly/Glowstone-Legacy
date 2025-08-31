@@ -20,7 +20,6 @@
 
 namespace pocketmine\entity;
 
-
 use ArrayOutOfBoundsException;
 use pocketmine\block\Block;
 use pocketmine\event\entity\EntityDamageByChildEntityEvent;

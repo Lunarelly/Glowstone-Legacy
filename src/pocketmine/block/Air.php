@@ -22,7 +22,6 @@ namespace pocketmine\block;
 
 use pocketmine\item\Item;
 
-
 /**
  * Air block
  */

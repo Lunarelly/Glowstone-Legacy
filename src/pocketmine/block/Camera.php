@@ -1,11 +1,7 @@
-<?php
+<?
+phpnamespace pocketmine\block;
 
-
-namespace pocketmine\block;
-
-use pocketmine\item\Item;
-use pocketmine\level\Level;
-use pocketmine\Player;
+use pocketmine\item\Item;use pocketmine\level\Level;use pocketmine\Player;
 
 class Camera extends Flowable
 {

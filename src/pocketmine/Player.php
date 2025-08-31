@@ -204,7 +204,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     public $fishingHook = null;
     /** @var Position[] */
     public $selectedPos = [];
-        /** @var Level[] */
+    /** @var Level[] */
     public $selectedLev = []; //0 = 2x2 crafting, 1 = 3x3 crafting, 2 = stonecutter
     public $foodTick = 0;
     public $starvationTick = 0;
@@ -312,14 +312,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     {
         $this->ping = $ping;
         (new PlayerUpdatePingEvent($this))->call();
-    }
-
-    /**
-     * @return Server
-     */
-    public function getServer()
-    {
-        return $this->server;
     }
 
     /**
@@ -522,6 +514,34 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         return false;
     }
 
+    public function calcExpLevel()
+    {
+        while ($this->exp >= $this->getExpectedExperience()) {
+            $this->expLevel++;
+        }
+        while ($this->exp < $this->server->getExpectedExperience($this->expLevel - 1)) {
+            $this->expLevel--;
+        }
+    }
+
+    public function getExpectedExperience()
+    {
+        return $this->server->getExpectedExperience($this->expLevel + 1);
+    }
+
+    public function updateExperience()
+    {
+        if ($this->getAttributeMap() instanceof AttributeMap) {
+            $this->getAttributeMap()->getAttribute(Attribute::EXPERIENCE)->setValue(($this->exp - $this->server->getExpectedExperience($this->expLevel)) / ($this->getLevelUpExpectedExperience()));
+            $this->getAttributeMap()->getAttribute(Attribute::EXPERIENCE_LEVEL)->setValue($this->expLevel);
+        }
+    }
+
+    public function getLevelUpExpectedExperience()
+    {
+        return $this->getExpectedExperience() - $this->server->getExpectedExperience($this->expLevel);
+    }
+
     public function addExpLevel(int $level): bool
     {
         $this->server->getPluginManager()->callEvent($ev = new PlayerExperienceChangeEvent($this, 0, $level, PlayerExperienceChangeEvent::ADD_EXPERIENCE));
@@ -577,6 +597,16 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         }
     }
 
+    /**
+     * Gets the username
+     *
+     * @return string
+     */
+    public function getName()
+    {
+        return $this->username;
+    }
+
     public function getFirstPlayed()
     {
         return $this->namedtag instanceof CompoundTag ? $this->namedtag["firstPlayed"] : null;
@@ -596,6 +626,84 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     {
         $this->autoJump = $value;
         $this->sendSettings();
+    }
+
+    /**
+     * Sends all the option flags
+     */
+    public function sendSettings()
+    {
+        /*
+		 bit mask | flag name
+		0x00000001 world_inmutable
+		0x00000002 no_pvp
+		0x00000004 no_pvm
+		0x00000008 no_mvp
+		0x00000010 static_time
+		0x00000020 nametags_visible
+		0x00000040 auto_jump
+		0x00000080 allow_fly
+		0x00000100 noclip
+		0x00000200 ?
+		0x00000400 ?
+		0x00000800 ?
+		0x00001000 ?
+		0x00002000 ?
+		0x00004000 ?
+		0x00008000 ?
+		0x00010000 ?
+		0x00020000 ?
+		0x00040000 ?
+		0x00080000 ?
+		0x00100000 ?
+		0x00200000 ?
+		0x00400000 ?
+		0x00800000 ?
+		0x01000000 ?
+		0x02000000 ?
+		0x04000000 ?
+		0x08000000 ?
+		0x10000000 ?
+		0x20000000 ?
+		0x40000000 ?
+		0x80000000 ?
+		*/
+        $flags = 0;
+        if ($this->isAdventure()) {
+            $flags |= 0x01; //Do not allow placing/breaking blocks, adventure mode
+        }
+
+        /*if($nametags !== false){
+			$flags |= 0x20; //Show Nametags
+		}*/
+
+        if ($this->autoJump) {
+            $flags |= 0x40;
+        }
+
+        if ($this->allowFlight) {
+            $flags |= 0x80;
+        }
+
+        if ($this->isSpectator()) {
+            $flags |= 0x100;
+        }
+
+        $pk = new AdventureSettingsPacket();
+        $pk->flags = $flags;
+        $pk->userPermission = 2;
+        $pk->globalPermission = 2;
+        $this->dataPacket($pk);
+    }
+
+    public function isAdventure(): bool
+    {
+        return ($this->gamemode & 0x02) > 0;
+    }
+
+    public function isSpectator(): bool
+    {
+        return $this->gamemode === 3;
     }
 
     public function hasAutoJump(): bool
@@ -839,6 +947,26 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     }
 
     /**
+     * @param Player $player
+     */
+    public function spawnTo(Player $player)
+    {
+        if ($this->spawned and $player->spawned and $this->isAlive() and $player->isAlive() and $player->getLevel() === $this->level and $player->canSee($this) and !$this->isSpectator()) {
+            parent::spawnTo($player);
+        }
+    }
+
+    /**
+     * @param Player $player
+     *
+     * @return bool
+     */
+    public function canSee(Player $player): bool
+    {
+        return !isset($this->hiddenPlayers[$player->getRawUniqueId()]);
+    }
+
+    /**
      * @param Vector3 $pos
      *
      * @return bool
@@ -871,9 +999,15 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         $this->setSpawn($pos);
 
         $this->level->sleepTicks = 60;
-
-
         return true;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isOnline(): bool
+    {
+        return $this->connected === true and $this->loggedIn === true;
     }
 
     /**
@@ -906,8 +1040,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
             } else {
                 $this->spawnToAll();
             }
-
-
             $this->resetFallDistance();
             $this->nextChunkOrderRun = 0;
             $this->newPosition = null;
@@ -1116,31 +1248,11 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     }
 
     /**
-     * @return bool
+     * @return Server
      */
-    public function isOnline(): bool
+    public function getServer()
     {
-        return $this->connected === true and $this->loggedIn === true;
-    }
-
-    /**
-     * @param Player $player
-     */
-    public function spawnTo(Player $player)
-    {
-        if ($this->spawned and $player->spawned and $this->isAlive() and $player->isAlive() and $player->getLevel() === $this->level and $player->canSee($this) and !$this->isSpectator()) {
-            parent::spawnTo($player);
-        }
-    }
-
-    /**
-     * @param Player $player
-     *
-     * @return bool
-     */
-    public function canSee(Player $player): bool
-    {
-        return !isset($this->hiddenPlayers[$player->getRawUniqueId()]);
+        return $this->server;
     }
 
     protected function checkTeleportPosition()
@@ -1409,6 +1521,11 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                 $entry->markSynchronized();
             }
         }
+    }
+
+    public function isCreative(): bool
+    {
+        return ($this->gamemode & 0x01) > 0;
     }
 
     public function isSurvival(): bool
@@ -1866,34 +1983,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         return false;
     }
 
-    public function calcExpLevel()
-    {
-        while ($this->exp >= $this->getExpectedExperience()) {
-            $this->expLevel++;
-        }
-        while ($this->exp < $this->server->getExpectedExperience($this->expLevel - 1)) {
-            $this->expLevel--;
-        }
-    }
-
-    public function getExpectedExperience()
-    {
-        return $this->server->getExpectedExperience($this->expLevel + 1);
-    }
-
-    public function updateExperience()
-    {
-        if ($this->getAttributeMap() instanceof AttributeMap) {
-            $this->getAttributeMap()->getAttribute(Attribute::EXPERIENCE)->setValue(($this->exp - $this->server->getExpectedExperience($this->expLevel)) / ($this->getLevelUpExpectedExperience()));
-            $this->getAttributeMap()->getAttribute(Attribute::EXPERIENCE_LEVEL)->setValue($this->expLevel);
-        }
-    }
-
-    public function getLevelUpExpectedExperience()
-    {
-        return $this->getExpectedExperience() - $this->server->getExpectedExperience($this->expLevel);
-    }
-
     /**
      * @return Position
      */
@@ -1905,6 +1994,15 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
             $level = $this->server->getDefaultLevel();
 
             return $level->getSafeSpawn();
+        }
+    }
+
+    public function setHealth($amount)
+    {
+        parent::setHealth($amount);
+        if ($this->spawned === true) {
+            $this->foodTick = 0;
+            $this->getAttributeMap()->getAttribute(Attribute::HEALTH)->setMaxValue($this->getMaxHealth())->setValue($amount, true);
         }
     }
 
@@ -1952,84 +2050,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     {
         $this->allowFlight = (bool)$value;
         $this->sendSettings();
-    }
-
-    /**
-     * Sends all the option flags
-     */
-    public function sendSettings()
-    {
-        /*
-		 bit mask | flag name
-		0x00000001 world_inmutable
-		0x00000002 no_pvp
-		0x00000004 no_pvm
-		0x00000008 no_mvp
-		0x00000010 static_time
-		0x00000020 nametags_visible
-		0x00000040 auto_jump
-		0x00000080 allow_fly
-		0x00000100 noclip
-		0x00000200 ?
-		0x00000400 ?
-		0x00000800 ?
-		0x00001000 ?
-		0x00002000 ?
-		0x00004000 ?
-		0x00008000 ?
-		0x00010000 ?
-		0x00020000 ?
-		0x00040000 ?
-		0x00080000 ?
-		0x00100000 ?
-		0x00200000 ?
-		0x00400000 ?
-		0x00800000 ?
-		0x01000000 ?
-		0x02000000 ?
-		0x04000000 ?
-		0x08000000 ?
-		0x10000000 ?
-		0x20000000 ?
-		0x40000000 ?
-		0x80000000 ?
-		*/
-        $flags = 0;
-        if ($this->isAdventure()) {
-            $flags |= 0x01; //Do not allow placing/breaking blocks, adventure mode
-        }
-
-        /*if($nametags !== false){
-			$flags |= 0x20; //Show Nametags
-		}*/
-
-        if ($this->autoJump) {
-            $flags |= 0x40;
-        }
-
-        if ($this->allowFlight) {
-            $flags |= 0x80;
-        }
-
-        if ($this->isSpectator()) {
-            $flags |= 0x100;
-        }
-
-        $pk = new AdventureSettingsPacket();
-        $pk->flags = $flags;
-        $pk->userPermission = 2;
-        $pk->globalPermission = 2;
-        $this->dataPacket($pk);
-    }
-
-    public function isAdventure(): bool
-    {
-        return ($this->gamemode & 0x02) > 0;
-    }
-
-    public function isSpectator(): bool
-    {
-        return $this->gamemode === 3;
     }
 
     public function setMotion(Vector3 $mot)
@@ -2232,11 +2252,26 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         }
 
         $this->loadQueue = $newOrder;
-
-
         Timings::$playerChunkOrderTimer->stopTiming();
 
         return true;
+    }
+
+    private function unloadChunk($x, $z, Level $level = null)
+    {
+        $level = $level === null ? $this->level : $level;
+        $index = Level::chunkHash($x, $z);
+        if (isset($this->usedChunks[$index])) {
+            foreach ($level->getChunkEntities($x, $z) as $entity) {
+                if ($entity !== $this) {
+                    $entity->despawnFrom($this);
+                }
+            }
+
+            unset($this->usedChunks[$index]);
+        }
+        $level->unregisterChunkLoader($this, $x, $z);
+        unset($this->loadQueue[$index]);
     }
 
     protected function sendNextChunk()
@@ -3117,8 +3152,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                 $this->craftingType = 0;
 
                 $vector = new Vector3($packet->x, $packet->y, $packet->z);
-
-
                 if ($this->isCreative()) {
                     $item = $this->inventory->getItemInHand();
                 } else {
@@ -3263,8 +3296,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                         }
                     }
                 }
-
-
                 break;
             case ProtocolInfo::ANIMATE_PACKET:
                 if ($this->spawned === false or !$this->isAlive()) {
@@ -3390,8 +3421,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                 }
 
                 $recipe = $this->server->getCraftingManager()->getRecipe($packet->id);
-
-
                 if ($recipe === null or (($recipe instanceof BigShapelessRecipe or $recipe instanceof BigShapedRecipe) and $this->craftingType === 0)) {
                     $this->inventory->sendContents($this);
                     break;
@@ -3408,8 +3437,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                 }
 
                 $canCraft = true;
-
-
                 if ($recipe instanceof ShapedRecipe) {
                     for ($x = 0; $x < 3 and $canCraft; ++$x) {
                         for ($y = 0; $y < 3; ++$y) {
@@ -3610,8 +3637,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                     //No changes, just a local inventory update sent by the server
                     break;
                 }
-
-
                 if ($this->currentTransaction === null or $this->currentTransaction->getCreationTime() < (microtime(true) - 8)) {
                     if ($this->currentTransaction !== null) {
                         foreach ($this->currentTransaction->getInventories() as $inventory) {
@@ -3735,16 +3760,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         return new TranslationContainer(TextFormat::YELLOW . "%multiplayer.player.left", [
             $this->getName()
         ]);
-    }
-
-    /**
-     * Gets the username
-     *
-     * @return string
-     */
-    public function getName()
-    {
-        return $this->username;
     }
 
     public function setSkin($str, $skinName)
@@ -3871,8 +3886,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         }
 
         $this->allowFlight = $this->isCreative();
-
-
         if (($level = $this->server->getLevelByName($nbt["Level"])) === null) {
             $this->setLevel($this->server->getDefaultLevel());
             $nbt["Level"] = $this->level->getName();
@@ -4007,45 +4020,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     }
 
     /**
-     * @param SourceInterface $interface
-     * @param null $clientID
-     * @param string $ip
-     * @param int $port
-     * @noinspection PhpMissingParentConstructorInspection
-     */
-    public function __construct(SourceInterface $interface, $clientID, $ip, $port)
-    {
-        $this->interface = $interface;
-        $this->windows = new SplObjectStorage();
-        $this->perm = new PermissibleBase($this);
-        $this->namedtag = new CompoundTag();
-        $this->server = Server::getInstance();
-        $this->lastBreak = PHP_INT_MAX;
-        $this->ip = $ip;
-        $this->port = $port;
-        $this->clientID = $clientID;
-        $this->loaderId = Level::generateChunkLoaderId($this);
-        $this->chunksPerTick = (int)$this->server->getProperty("chunk-sending.per-tick", 4);
-        $this->spawnThreshold = (int)$this->server->getProperty("chunk-sending.spawn-threshold", 56);
-        $this->spawnPosition = null;
-        $this->gamemode = $this->server->getGamemode();
-        $this->setLevel($this->server->getDefaultLevel());
-        $this->viewDistance = $this->server->getViewDistance();
-        $this->newPosition = new Vector3(0, 0, 0);
-        $this->boundingBox = new AxisAlignedBB(0, 0, 0, 0, 0, 0);
-
-        $this->uuid = null;
-        $this->rawUUID = null;
-
-        $this->creationTime = microtime(true);
-
-        $this->exp = 0;
-        $this->expLevel = 0;
-        $this->food = 20;
-        Entity::setHealth(20);
-    }
-
-    /**
      * @return int
      */
     public function getGamemode(): int
@@ -4120,18 +4094,43 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         return true;
     }
 
-    public function setHealth($amount)
+    /**
+     * @param SourceInterface $interface
+     * @param null $clientID
+     * @param string $ip
+     * @param int $port
+     * @noinspection PhpMissingParentConstructorInspection
+     */
+    public function __construct(SourceInterface $interface, $clientID, $ip, $port)
     {
-        parent::setHealth($amount);
-        if ($this->spawned === true) {
-            $this->foodTick = 0;
-            $this->getAttributeMap()->getAttribute(Attribute::HEALTH)->setMaxValue($this->getMaxHealth())->setValue($amount, true);
-        }
-    }
+        $this->interface = $interface;
+        $this->windows = new SplObjectStorage();
+        $this->perm = new PermissibleBase($this);
+        $this->namedtag = new CompoundTag();
+        $this->server = Server::getInstance();
+        $this->lastBreak = PHP_INT_MAX;
+        $this->ip = $ip;
+        $this->port = $port;
+        $this->clientID = $clientID;
+        $this->loaderId = Level::generateChunkLoaderId($this);
+        $this->chunksPerTick = (int)$this->server->getProperty("chunk-sending.per-tick", 4);
+        $this->spawnThreshold = (int)$this->server->getProperty("chunk-sending.spawn-threshold", 56);
+        $this->spawnPosition = null;
+        $this->gamemode = $this->server->getGamemode();
+        $this->setLevel($this->server->getDefaultLevel());
+        $this->viewDistance = $this->server->getViewDistance();
+        $this->newPosition = new Vector3(0, 0, 0);
+        $this->boundingBox = new AxisAlignedBB(0, 0, 0, 0, 0, 0);
 
-    public function isCreative(): bool
-    {
-        return ($this->gamemode & 0x01) > 0;
+        $this->uuid = null;
+        $this->rawUUID = null;
+
+        $this->creationTime = microtime(true);
+
+        $this->exp = 0;
+        $this->expLevel = 0;
+        $this->food = 20;
+        Entity::setHealth(20);
     }
 
     public function getCreativeItems(): array
@@ -4164,8 +4163,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
             $this->sleeping = null;
             $this->setDataProperty(self::DATA_PLAYER_BED_POSITION, self::DATA_TYPE_POS, [0, 0, 0]);
             $this->setDataFlag(self::DATA_PLAYER_FLAGS, self::DATA_PLAYER_FLAG_SLEEP, false);
-
-
             $this->level->sleepTicks = 0;
 
             $pk = new AnimatePacket();
@@ -4518,8 +4515,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 
             $this->forceMovement = new Vector3($this->x, $this->y, $this->z);
             $this->sendPosition($this, $this->yaw, $this->pitch, 1);
-
-
             $this->resetFallDistance();
             $this->orderChunks();
             $this->nextChunkOrderRun = 0;
@@ -4658,23 +4653,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         }
     }
 
-    private function unloadChunk($x, $z, Level $level = null)
-    {
-        $level = $level === null ? $this->level : $level;
-        $index = Level::chunkHash($x, $z);
-        if (isset($this->usedChunks[$index])) {
-            foreach ($level->getChunkEntities($x, $z) as $entity) {
-                if ($entity !== $this) {
-                    $entity->despawnFrom($this);
-                }
-            }
-
-            unset($this->usedChunks[$index]);
-        }
-        $level->unregisterChunkLoader($this, $x, $z);
-        unset($this->loadQueue[$index]);
-    }
-
     protected function checkGroundState($movX, $movY, $movZ, $dx, $dy, $dz)
     {
         if (!$this->onGround or $movY != 0) {
@@ -4753,6 +4731,4 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     {
         return $this->loaderId;
     }
-
-
 }

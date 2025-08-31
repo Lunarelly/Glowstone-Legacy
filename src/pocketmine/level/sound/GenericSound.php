@@ -46,7 +46,6 @@ class GenericSound extends Sound
         $this->pitch = (float)$pitch * 1000;
     }
 
-
     public function encode()
     {
         $pk = new LevelEventPacket();

@@ -20,9 +20,6 @@
 
 namespace pocketmine\network\protocol;
 
-#include <rules/DataPacket.h>
-
-
 class RemovePlayerPacket extends DataPacket
 {
     const NETWORK_ID = Info::REMOVE_PLAYER_PACKET;

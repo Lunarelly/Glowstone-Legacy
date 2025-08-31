@@ -64,7 +64,6 @@ class EntityDamageEvent extends EntityEvent implements Cancellable
     private $originals;
     private $use_armors = [];
 
-
     /**
      * @param Entity $entity
      * @param int $cause

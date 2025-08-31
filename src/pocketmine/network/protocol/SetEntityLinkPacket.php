@@ -20,9 +20,6 @@
 
 namespace pocketmine\network\protocol;
 
-#include <rules/DataPacket.h>
-
-
 class SetEntityLinkPacket extends DataPacket
 {
     const NETWORK_ID = Info::SET_ENTITY_LINK_PACKET;
@@ -30,8 +27,6 @@ class SetEntityLinkPacket extends DataPacket
     const TYPE_REMOVE = 0;
     const TYPE_RIDE = 1;
     const TYPE_PASSENGER = 2;
-
-
     public $from;
     public $to;
     public $type;

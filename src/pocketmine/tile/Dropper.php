@@ -212,8 +212,6 @@ class Dropper extends Spawnable implements InventoryHolder, Container, Nameable
 
             $itemTag = NBT::putItemHelper($needItem);
             $itemTag->setName("Item");
-
-
             $nbt = new CompoundTag("", [
                 "Pos" => new ListTag("Pos", [
                     new DoubleTag("", $this->x + $motion[0] * 2 + 0.5),

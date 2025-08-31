@@ -29,7 +29,6 @@ use pocketmine\level\Level;
 use pocketmine\math\Vector3;
 use pocketmine\Server;
 
-
 class Mycelium extends Solid
 {
 
