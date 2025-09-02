@@ -662,7 +662,7 @@ abstract class Entity extends Location implements Metadatable
         return null;
     }
 
-    public static function registerEntity($className, $force = false)
+    public static function registerEntity(string $className, $force = false)
     {
         $class = new ReflectionClass($className);
         if (is_a($className, Entity::class, true) and !$class->isAbstract()) {

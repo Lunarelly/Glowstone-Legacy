@@ -21,7 +21,7 @@
 namespace pocketmine\block;
 
 use pocketmine\event\block\BlockSpreadEvent;
-use pocketmine\item\enchantment\enchantment;
+use pocketmine\item\enchantment\Enchantment;
 use pocketmine\item\Item;
 use pocketmine\item\Tool;
 use pocketmine\level\generator\object\TallGrass as TallGrassObject;

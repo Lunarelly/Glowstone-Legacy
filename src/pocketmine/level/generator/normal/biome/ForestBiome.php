@@ -53,7 +53,6 @@ class ForestBiome extends GrassyBiome
             $this->temperature = 0.5;
             $this->rainfall = 0.5;
         } else {
-            $this->temperature = 0.7;
             $this->temperature = 0.8;
         }
     }

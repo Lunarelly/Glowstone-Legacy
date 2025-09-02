@@ -1,5 +1,6 @@
-<?
-phpnamespace pocketmine\block;
+<?php
+
+namespace pocketmine\block;
 
 class SlimeBlock extends Solid
 {

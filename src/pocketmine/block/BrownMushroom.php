@@ -26,7 +26,6 @@ use pocketmine\Player;
 
 class BrownMushroom extends Flowable
 {
-
     protected $id = self::BROWN_MUSHROOM;
 
     public function __construct($meta = 0)
@@ -65,7 +64,6 @@ class BrownMushroom extends Flowable
 
             return true;
         }
-
         return false;
     }
 
@@ -73,5 +71,4 @@ class BrownMushroom extends Flowable
     {
         return null;
     }
-
 }

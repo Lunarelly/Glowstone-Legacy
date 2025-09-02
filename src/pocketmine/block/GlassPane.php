@@ -20,7 +20,7 @@
 
 namespace pocketmine\block;
 
-use pocketmine\item\enchantment\enchantment;
+use pocketmine\item\enchantment\Enchantment;
 use pocketmine\item\Item;
 
 class GlassPane extends Thin

@@ -343,15 +343,14 @@ class CreeperAI
                                             $zom['drop'] = false;
                                             if ($this->AIHolder->whatBlock($level, $pos0) == "climb") {  //梯子
                                                 $zy = $pos0->y + 0.7;
-                                                $pos2 = new Vector3 ($zo->getX(), $zy - 1, $zo->getZ());  //目标坐标
-                                            } elseif ($xxx != 0 and $zzz != 0) {  //走向最近距离
+                                                $pos2 = new Vector3 ($zo->getX(), $zy - 1, $zo->getZ());
+                                            } elseif ($xxx != 0 and $zzz != 0) {
                                                 if ($this->AIHolder->ifjump($zo->getLevel(), new Vector3($zo->getX() + $xxx, $zo->getY() + 1, $zo->getZ()), true) !== false) {
                                                     $pos2 = new Vector3($zo->getX() + $xxx, floor($zo->getY()), $zo->getZ());  //目标坐标
                                                 } elseif ($this->AIHolder->ifjump($zo->getLevel(), new Vector3($zo->getX(), $zo->getY() + 1, $zo->getZ() + $zzz), true) !== false) {
                                                     $pos2 = new Vector3($zo->getX(), floor($zo->getY()), $zo->getZ() + $zzz);  //目标坐标
                                                 } else {
                                                     $pos2 = new Vector3 ($zo->getX() - $xxx / 5, floor($zo->getY()), $zo->getZ() - $zzz / 5);  //目标坐标
-                                                    //转向180度，向身后走
                                                 }
                                             } else {
                                                 $pos2 = new Vector3 ($zo->getX() - $xxx / 5, floor($zo->getY()), $zo->getZ() - $zzz / 5);  //目标坐标
@@ -384,12 +383,6 @@ class CreeperAI
         }
     }
 
-    /**
-     * 高密集型发包计时器
-     * - 发送数据包
-     * - 计算自由落体相关数据
-     * 循环间隔：1 tick
-     */
     public function CreeperRandomWalk()
     {
         foreach ($this->AIHolder->getServer()->getLevels() as $level) {
@@ -401,12 +394,10 @@ class CreeperAI
                             $zom['canAttack'] -= 1;
                         }
                         $pos = $zo->getLocation();
-                        //echo ($zom['IsChasing']."\n");                        if ($zom['boom'] == false) {                            //真正的自由落体 by boybook
                         if ($zom['drop'] !== false) {
                             $olddrop = $zom['drop'];
                             $zom['drop'] += 0.5;
                             $drop = $zom['drop'];
-                            //echo $drop."\n";
                             $dropy = $zo->getY() - ($olddrop * 0.05 + 0.0125);
                             $posd0 = new Vector3 (floor($zo->getX()), floor($dropy), floor($zo->getZ()));
                             $posd = new Vector3 ($zo->getX(), $dropy, $zo->getZ());
@@ -434,9 +425,7 @@ class CreeperAI
                         }
 
                         if ($zom['IsChasing'] !== false) {
-                            //var_dump($zom['IsChasing']);
                             if (!$zom['knockBack']) {
-                                //echo $zy;
                                 $zom['up'] = 0;
                                 if ($this->AIHolder->whatBlock($level, $pos) == "water") {
                                     $zom['swim'] += 1;
@@ -444,11 +433,8 @@ class CreeperAI
                                 } else {
                                     $zom['swim'] = 0;
                                 }
-                                //echo("目标:".$zo->getY()." ");
-                                //echo("原先:".$zom['oldv3']->y."\n");
 
                                 if (abs($zo->getY() - $zom['oldv3']->y) == 1 and $zom['canjump'] === true) {
-                                    //var_dump("跳");
                                     $zom['canjump'] = false;
                                     $zom['jump'] = 0.5;
                                 } else {
@@ -468,15 +454,7 @@ class CreeperAI
 
                                 $p = $this->AIHolder->getServer()->getPlayer($zom['IsChasing']);
                                 if ($p instanceof Player) {
-                                    if ($p->distance($pos) <= 1.3) {
-                                        //苦力怕的火焰点燃人类
-                                        // if ($zo->fireTicks > 0) {
-                                        //   $p->setOnFire(5);
-                                        // }
-                                    }
-
                                     if ($p->distance($pos) <= 2) {
-                                        //boom
                                         $zom['boom'] = 5;
                                     }
 
@@ -485,18 +463,12 @@ class CreeperAI
                                         if ($zom['canAttack'] == 0) {
                                             $zom['canAttack'] = 20;
                                             @$p->knockBack($zo, 0, $zom['xxx'] / 10, $zom['zzz'] / 10);
-                                            if ($p->isSurvival()) {
-                                                $damage = 0;
-                                                //echo $zoDamage."-".$damage."\n";
-                                                //$p->attack($damage);
-                                            }
                                         }
                                     }
                                 }
                             }
 
                         } else {
-                            //echo ".";
                             $pk3 = new SetEntityMotionPacket();
                             $pk3->entities = [
                                 [$zo->getID(), $zom['motionx'] / 10, 0, $zom['motionz'] / 10]
@@ -513,13 +485,10 @@ class CreeperAI
                             $e = new Explosion(new Position($zo->getX(), $zo->getY(), $zo->getZ(), $level), 4);
                             if ($this->AIHolder->getServer()->aiConfig["creeperexplode"]) $e->explode();
                             else $e->explodeB();
-
                         }
                     }
                 }
             }
         }
     }
-}
-
 }

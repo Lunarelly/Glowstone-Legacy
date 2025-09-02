@@ -26,40 +26,12 @@ use pocketmine\ThreadManager;
 /**
  * Big collection of functions
  */
-class Utils
+final class Utils
 {
-    const CIPHER = 0;
-    const MODE = 0;
     public static $online = true;
     public static $ip = false;
     public static $os;
     private static $serverUniqueId = null;
-
-    /**
-     * PHP <= 7.1
-     *
-     * @param string $str
-     * @param string $key
-     * @return string
-     */
-    public static function aes_encode(string $str, string $key): string
-    {
-        $iv = mcrypt_create_iv(mcrypt_get_iv_size(self::CIPHER, self::MODE), MCRYPT_RAND);
-        return mcrypt_encrypt(self::CIPHER, $key, $str, self::MODE, $iv);
-    }
-
-    /**
-     * PHP <= 7.1
-     *
-     * @param string $str
-     * @param string $key
-     * @return string
-     */
-    public static function aes_decode(string $str, string $key): string
-    {
-        $iv = mcrypt_create_iv(mcrypt_get_iv_size(self::CIPHER, self::MODE), MCRYPT_RAND);
-        return mcrypt_decrypt(self::CIPHER, $key, $str, self::MODE, $iv);
-    }
 
     /**
      * Generates an unique identifier to a callable
@@ -432,11 +404,9 @@ class Utils
         static $lastRandom = "";
         $output = "";
         $length = abs((int)$length);
-        $secureValue = "";
         $rounds = 0;
         $drop = 0;
         while (!isset($output[$length - 1])) {
-            //some entropy, but works ^^
             $weakEntropy = [
                 is_array($startEntropy) ? implode($startEntropy) : $startEntropy,
                 __DIR__,
@@ -492,7 +462,7 @@ class Utils
                     is_array($startEntropy) ? hash("sha512", $startEntropy[($rounds + $drop) % count($startEntropy)], true) : hash("sha512", $startEntropy, true), //Get a random index of the startEntropy, or just read it
                     $systemRandom,
                     function_exists("openssl_random_pseudo_bytes") ? openssl_random_pseudo_bytes(64) : str_repeat("\x00", 64),
-                    function_exists("mcrypt_create_iv") ? mcrypt_create_iv(64, MCRYPT_DEV_URANDOM) : str_repeat("\x00", 64),
+                    random_bytes(64),
                     $value,
                 ];
                 $strongEntropy = array_pop($strongEntropyValues);
@@ -510,7 +480,6 @@ class Utils
                             $secureValue = $b << $bitcnt;
                             if ($bitcnt == 7) {
                                 $value .= chr($secureValue);
-                                $secureValue = 0;
                                 $bitcnt = 0;
                             } else {
                                 ++$bitcnt;

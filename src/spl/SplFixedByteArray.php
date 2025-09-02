@@ -20,7 +20,6 @@
 
 class SplFixedByteArray extends SplFixedArray
 {
-
     private $convert;
 
     public function __construct($size, $convert = false)
@@ -113,5 +112,10 @@ class SplFixedByteArray extends SplFixedArray
             }
         }
         return $result;
+    }
+
+    public function jsonSerialize(): array
+    {
+        return $this->toArray();
     }
 }

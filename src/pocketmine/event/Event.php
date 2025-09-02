@@ -46,7 +46,7 @@ abstract class Event
     /**
      * @return string
      */
-    final public function getEventName(): ?string
+    final public function getEventName(): string
     {
         return $this->eventName === null ? get_class($this) : $this->eventName;
     }
@@ -67,18 +67,13 @@ abstract class Event
     }
 
     /**
-     * @param bool $value
-     *
-     * @return bool
-     *
      * @throws BadMethodCallException
      */
-    public function setCancelled($value = true)
+    public function setCancelled($value = true): void
     {
         if (!($this instanceof Cancellable)) {
             throw new BadMethodCallException("Event is not Cancellable");
         }
-
         /** @var Event $this */
         $this->isCancelled = (bool)$value;
     }
@@ -86,7 +81,7 @@ abstract class Event
     /**
      * @return HandlerList
      */
-    public function getHandlers()
+    public function getHandlers(): HandlerList
     {
         if (static::$handlerList === null) {
             static::$handlerList = new HandlerList();

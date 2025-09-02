@@ -39,8 +39,10 @@ use pocketmine\Server;
 use pocketmine\utils\PluginException;
 use ReflectionClass;
 use ReflectionException;
+use ReflectionIntersectionType;
 use ReflectionMethod;
 use ReflectionNamedType;
+use ReflectionUnionType;
 use RegexIterator;
 use Throwable;
 use WeakRef;
@@ -788,17 +790,57 @@ class PluginManager
                     }
 
                     $parameters = $method->getParameters();
-                    if (count($parameters) === 1 and $parameters[0]->getClass() instanceof ReflectionClass and is_subclass_of($parameters[0]->getClass()->getName(), Event::class)) {
-                        $class = $parameters[0]->getClass()->getName();
-                        $reflection = new ReflectionClass($class);
-                        if (strpos((string)$reflection->getDocComment(), "@deprecated") !== false and $this->server->getProperty("settings.deprecated-verbose", true)) {
-                            $this->server->getLogger()->warning($this->server->getLanguage()->translateString("pocketmine.plugin.deprecatedEvent", [
-                                $plugin->getName(),
-                                $class,
-                                get_class($listener) . "->" . $method->getName() . "()"
-                            ]));
+                    if (count($parameters) === 1) {
+                        $param = $parameters[0];
+                        $type  = $param->getType();
+
+                        $candidateClasses = [];
+                        if ($type instanceof ReflectionNamedType && !$type->isBuiltin()) {
+                            $candidateClasses[] = $type->getName();
+                        } elseif ($type instanceof ReflectionUnionType) {
+                            foreach ($type->getTypes() as $t) {
+                                if ($t instanceof ReflectionNamedType && !$t->isBuiltin()) {
+                                    $candidateClasses[] = $t->getName();
+                                }
+                            }
+                        } elseif ($type instanceof ReflectionIntersectionType) {
+                            foreach ($type->getTypes() as $t) {
+                                if ($t instanceof ReflectionNamedType && !$t->isBuiltin()) {
+                                    $candidateClasses[] = $t->getName();
+                                }
+                            }
                         }
-                        $this->registerEvent($class, $listener, $priority, new MethodEventExecutor($method->getName()), $plugin, $ignoreCancelled);
+
+                        foreach ($candidateClasses as $class) {
+                            if (is_subclass_of($class, Event::class)) {
+                                $reflection = new ReflectionClass($class);
+                                $doc = $reflection->getDocComment() ?: '';
+
+                                if (strpos($doc, '@deprecated') !== false
+                                    && $this->server->getProperty('settings.deprecated-verbose', true)) {
+                                    $this->server->getLogger()->warning(
+                                        $this->server->getLanguage()->translateString(
+                                            'pocketmine.plugin.deprecatedEvent',
+                                            [
+                                                $plugin->getName(),
+                                                $class,
+                                                get_class($listener) . '->' . $method->getName() . '()',
+                                            ]
+                                        )
+                                    );
+                                }
+
+                                $this->registerEvent(
+                                    $class,
+                                    $listener,
+                                    $priority,
+                                    new MethodEventExecutor($method->getName()),
+                                    $plugin,
+                                    $ignoreCancelled
+                                );
+                                break;
+                            }
+                        }
                     }
                 }
             }
@@ -917,7 +959,6 @@ class PluginManager
     public static function parseDocComment(string $docComment): array
     {
         preg_match_all('/^[\t ]*\* @([a-zA-Z]+)(?:[\t ]+(.+))?[\t ]*$/m', $docComment, $matches);
-
         return array_combine($matches[1], array_map("trim", $matches[2]));
     }
 

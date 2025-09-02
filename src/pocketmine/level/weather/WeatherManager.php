@@ -22,9 +22,6 @@ namespace pocketmine\level\weather;
 
 use pocketmine\level\Level;
 
-/**
- * @deprecated
- */
 class WeatherManager
 {
     /** @var Level[] */

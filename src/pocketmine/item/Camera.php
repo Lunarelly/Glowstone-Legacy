@@ -1,5 +1,6 @@
-<?
-phpnamespace pocketmine\item;
+<?php
+
+namespace pocketmine\item;
 
 use pocketmine\block\Block;
 

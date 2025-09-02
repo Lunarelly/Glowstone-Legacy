@@ -123,7 +123,7 @@ abstract class Tile extends Position
      *
      * @return bool
      */
-    public static function registerTile($className)
+    public static function registerTile(string $className)
     {
         $class = new ReflectionClass($className);
         if (is_a($className, Tile::class, true) and !$class->isAbstract()) {
