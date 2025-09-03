@@ -2199,8 +2199,8 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         $newOrder = [];
         $lastChunk = $this->usedChunks;
 
-        $centerX = $this->x >> 4;
-        $centerZ = $this->z >> 4;
+        $centerX = (int)$this->x >> 4;
+        $centerZ = (int)$this->z >> 4;
 
         $layer = 1;
         $leg = 0;
@@ -4425,12 +4425,12 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
      * @param $message
      * @return bool
      */
-
     public function sendTip($message)
     {
-        if ($this->protocol >= 60) {
-            return $this->sendPopup($message); // Fix for 0.14.2+ (really works now)
+        if ($this->protocol === ProtocolInfo::PROTOCOL_0_14_2) {
+            return $this->sendPopup($message);
         }
+
         $ev = new PlayerTextPreSendEvent($this, $message, PlayerTextPreSendEvent::TIP);
         $this->server->getPluginManager()->callEvent($ev);
         if (!$ev->isCancelled()) {
@@ -4505,7 +4505,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     public function teleportImmediate(Vector3 $pos, $yaw = null, $pitch = null)
     {
         if (parent::teleport($pos, $yaw, $pitch)) {
-
             foreach ($this->windowIndex as $window) {
                 if ($window === $this->inventory) {
                     continue;
@@ -4693,7 +4692,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 
     protected function checkChunks()
     {
-        if ($this->chunk === null or ($this->chunk->getX() !== ($this->x >> 4) or $this->chunk->getZ() !== ($this->z >> 4))) {
+        if ($this->chunk === null or ($this->chunk->getX() !== ((int)$this->x >> 4) or $this->chunk->getZ() !== ((int)$this->z >> 4))) {
             if ($this->chunk !== null) {
                 $this->chunk->removeEntity($this);
             }
@@ -4703,14 +4702,11 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                 $newChunk = $this->level->getChunkPlayers($this->x >> 4, $this->z >> 4);
                 unset($newChunk[$this->getLoaderId()]);
 
-                /** @var Player[] $reload */
-                $reload = [];
                 foreach ($this->hasSpawned as $player) {
                     if (!isset($newChunk[$player->getLoaderId()])) {
                         $this->despawnFrom($player);
                     } else {
                         unset($newChunk[$player->getLoaderId()]);
-                        $reload[] = $player;
                     }
                 }
 
