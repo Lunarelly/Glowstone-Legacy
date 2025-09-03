@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -52,7 +54,7 @@ class StatusCommand extends VanillaCommand
 
         $time = microtime(true) - START_TIME;
 
-        $seconds = floor($time % 60);
+        $seconds = floor((int)$time % 60);
         $minutes = null;
         $hours = null;
         $days = null;

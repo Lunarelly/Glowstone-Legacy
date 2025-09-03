@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -55,7 +57,7 @@ class CompoundTag extends NamedTag implements ArrayAccess
         return isset($this->{$offset}) and $this->{$offset} instanceof Tag;
     }
 
-    public function offsetGet($offset)
+    public function offsetGet($offset): mixed
     {
         if (isset($this->{$offset}) and $this->{$offset} instanceof Tag) {
             if ($this->{$offset} instanceof ArrayAccess) {
@@ -68,7 +70,7 @@ class CompoundTag extends NamedTag implements ArrayAccess
         return null;
     }
 
-    public function offsetSet($offset, $value)
+    public function offsetSet($offset, $value): void
     {
         if ($value instanceof Tag) {
             $this->{$offset} = $value;
@@ -77,7 +79,7 @@ class CompoundTag extends NamedTag implements ArrayAccess
         }
     }
 
-    public function offsetUnset($offset)
+    public function offsetUnset($offset): void
     {
         unset($this->{$offset});
     }

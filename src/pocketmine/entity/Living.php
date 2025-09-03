@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -39,11 +41,7 @@ use pocketmine\utils\BlockIterator;
 
 abstract class Living extends Entity implements Damageable
 {
-    const X_KNOCKBACK = 0.3855;
-    const Y_KNOCKBACK = 0.385;
-    const ATTACK_DELAY = 7;
-
-    protected $gravity = 0.04;
+    protected $gravity = 0.08;
     protected $drag = 0.02;
 
     protected $attackTime = 0;
@@ -198,7 +196,7 @@ abstract class Living extends Entity implements Damageable
         $pk->event = $this->getHealth() <= 0 ? EntityEventPacket::DEATH_ANIMATION : EntityEventPacket::HURT_ANIMATION; //Ouch!
         Server::broadcastPacket($this->hasSpawned, $pk);
 
-        $this->attackTime = self::ATTACK_DELAY;
+        $this->attackTime = 10;
     }
 
     public function knockBack(Entity $attacker, $damage, $x, $z, $base = 0.4)
@@ -215,16 +213,17 @@ abstract class Living extends Entity implements Damageable
         $motion->x /= 2;
         $motion->y /= 2;
         $motion->z /= 2;
-        $motion->x += $x * $f * self::X_KNOCKBACK;
-        $motion->y += self::Y_KNOCKBACK;
-        $motion->z += $z * $f * self::X_KNOCKBACK;
+        $motion->x += $x * $f * $base;
+        $motion->y += $base;
+        $motion->z += $z * $f * $base;
 
-        if ($motion->y > self::Y_KNOCKBACK) {
-            $motion->y = self::Y_KNOCKBACK;
+        if ($motion->y > $base) {
+            $motion->y = $base;
         }
 
         $this->setMotion($motion);
     }
+
 
     /**
      * @param int $maxDistance

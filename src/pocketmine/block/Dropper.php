@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -101,7 +103,7 @@ class Dropper extends Solid implements ElectricalAppliance
             }
         }
 
-        Tile::createTile(Tile::DROPPER, $this->getLevel()->getChunk($this->x >> 4, $this->z >> 4), $nbt);
+        Tile::createTile(Tile::DROPPER, $this->getLevel()->getChunk((int)$this->x >> 4, (int)$this->z >> 4), $nbt);
 
         return true;
     }
@@ -130,7 +132,7 @@ class Dropper extends Solid implements ElectricalAppliance
                     new IntTag("z", $this->z)
                 ]);
                 $nbt->Items->setTagType(NBT::TAG_Compound);
-                $dropper = Tile::createTile(Tile::DROPPER, $this->getLevel()->getChunk($this->x >> 4, $this->z >> 4), $nbt);
+                $dropper = Tile::createTile(Tile::DROPPER, $this->getLevel()->getChunk((int)$this->x >> 4, (int)$this->z >> 4), $nbt);
             }
 
             if ($player->isCreative() and $player->getServer()->limitedCreative) {

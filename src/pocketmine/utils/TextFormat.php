@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -59,12 +61,12 @@ abstract class TextFormat
      *
      * @return mixed
      */
-    public static function clean($string, $removeFormat = true)
+    public static function clean(string $string, bool $removeFormat = true)
     {
         if ($removeFormat) {
             return str_replace(TextFormat::ESCAPE, "", preg_replace(["/" . TextFormat::ESCAPE . "[0123456789abcdefklmnor]/", "/\x1b[\\(\\][[0-9;\\[\\(]+[Bm]/"], "", $string));
         }
-        return str_replace("\x1b", "", preg_replace("/\x1b[\\(\\][[0-9;\\[\\(]+[Bm]/", "", $string));
+        return str_replace("\x1b", "", preg_replace("/\x1b[\\(\\][[0-9;\\[\\(]+[Bm]/", "", ($string !== null ? $string : "")));
     }
 
     /**

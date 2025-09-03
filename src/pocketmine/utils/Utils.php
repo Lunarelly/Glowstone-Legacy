@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -39,7 +41,7 @@ final class Utils
      * @param callable $variable
      * @return string
      */
-    public static function getCallableIdentifier(callable $variable): string
+    public static function getCallableIdentifier(mixed $variable): string
     {
         if (is_array($variable)) {
             return sha1(strtolower(spl_object_hash($variable[0])) . "::" . strtolower($variable[1]));
@@ -62,7 +64,7 @@ final class Utils
         $hex = bin2hex($data);
 
         //xxxxxxxx-xxxx-Mxxx-Nxxx-xxxxxxxxxxxx 8-4-4-12
-        return substr($hex, 0, 8) . "-" . substr($hex, 8, 4) . "-" . hexdec($version) . substr($hex, 13, 3) . "-" . $fixed[0] . substr($hex, 17, 3) . "-" . substr($hex, 20, 12);
+        return substr($hex, 0, 8) . "-" . substr($hex, 8, 4) . "-" . hexdec((string)$version) . substr($hex, 13, 3) . "-" . $fixed[0] . substr($hex, 17, 3) . "-" . substr($hex, 20, 12);
     }
 
     public static function dataToUUID(...$params): string

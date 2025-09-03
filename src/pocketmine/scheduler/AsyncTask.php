@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -36,7 +38,7 @@ abstract class AsyncTask extends Threaded implements Collectable
     /** @var AsyncWorker $worker */
     public $worker = null;
 
-    private $result = null;
+    private mixed $result = null;
     private $serialized = false;
     private $cancelRun = false;
     /** @var int */

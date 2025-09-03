@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -93,7 +95,7 @@ class SkullBlock extends Transparent
                 }
             }
 
-            $chunk = $this->getLevel()->getChunk($this->x >> 4, $this->z >> 4);
+            $chunk = $this->getLevel()->getChunk((int)$this->x >> 4, (int)$this->z >> 4);
             $pot = Tile::createTile(Tile::SKULL, $chunk, $nbt);
             $this->getLevel()->setBlock($block, Block::get(Block::SKULL_BLOCK, $face), true, true);
             return true;

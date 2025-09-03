@@ -1,4 +1,6 @@
 <?php
+
+declare(strict_types=1);
 /**
  *
  *    ____ _                   _
@@ -257,7 +259,7 @@ class BinaryStream extends stdClass
 
     public function putByte($v)
     {
-        $this->buffer .= chr($v);
+        $this->buffer .= chr((int)$v);
     }
 
     public function putLShort($v)
@@ -272,7 +274,7 @@ class BinaryStream extends stdClass
 
     public function putString($v)
     {
-        $this->putShort(strlen($v));
+        $this->putShort(strlen(($v !== null ? $v : "")));
         $this->put($v);
     }
 }

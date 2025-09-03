@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -612,7 +614,7 @@ class NBT
 
     public function putString($v)
     {
-        $this->putShort(strlen($v));
+        $this->putShort(strlen($v ?? ""));
         $this->buffer .= $v;
     }
 

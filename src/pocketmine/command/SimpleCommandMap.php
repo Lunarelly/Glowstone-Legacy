@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -153,9 +155,9 @@ class SimpleCommandMap implements CommandMap
         $this->register("glowstone", new SetBlockCommand("setblock"));
         $this->register("glowstone", new ClearCommand("clear"));
         $this->register("glowstone", new WorldTeleportCommand("worldtp"));
+        $this->register("glowstone", new StatusCommand("status"));
 
         if ($this->server->getProperty("debug.commands", false)) {
-            $this->register("glowstone", new StatusCommand("status"));
             $this->register("glowstone", new GarbageCollectorCommand("garbagecollector"));
             $this->register("glowstone", new DumpMemoryCommand("dumpmemory"));
             $this->register("glowstone", new ChunkInfoCommand("chunkinfo"));

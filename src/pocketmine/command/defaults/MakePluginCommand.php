@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace pocketmine\command\defaults;
 
 use Phar;
@@ -69,9 +71,13 @@ class MakePluginCommand extends VanillaCommand
             "creationDate" => time()
         ]);
         if ($description->getName() === "DevTools") {
-            $phar->setStub('<?php require("phar://". __FILE__ ."/src/DevTools/ConsoleScript.php"); __HALT_COMPILER();');
+            $phar->setStub('<?php
+
+declare(strict_types=1); require("phar://". __FILE__ ."/src/DevTools/ConsoleScript.php"); __HALT_COMPILER();');
         } else {
-            $phar->setStub('<?php echo "PocketMine-MP/Glowstone plugin ' . $description->getName() . ' v' . $description->getVersion() . '\nThis file has been generated using Glowstone by Lunarelly at ' . date("r") . '\n----------------\n";if(extension_loaded("phar")){$phar = new \Phar(__FILE__);foreach($phar->getMetadata() as $key => $value){echo ucfirst($key).": ".(is_array($value) ? implode(", ", $value):$value)."\n";}} __HALT_COMPILER();');
+            $phar->setStub('<?php
+
+declare(strict_types=1); echo "PocketMine-MP/Glowstone plugin ' . $description->getName() . ' v' . $description->getVersion() . '\nThis file has been generated using Glowstone by Lunarelly at ' . date("r") . '\n----------------\n";if(extension_loaded("phar")){$phar = new \Phar(__FILE__);foreach($phar->getMetadata() as $key => $value){echo ucfirst($key).": ".(is_array($value) ? implode(", ", $value):$value)."\n";}} __HALT_COMPILER();');
         }
         $phar->setSignatureAlgorithm(Phar::SHA1);
         $reflection = new ReflectionClass("pocketmine\\plugin\\PluginBase");

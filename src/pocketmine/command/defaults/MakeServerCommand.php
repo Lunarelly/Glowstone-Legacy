@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace pocketmine\command\defaults;
 
 use Phar;
@@ -47,7 +49,9 @@ class MakeServerCommand extends VanillaCommand
             "creator" => "Glowstone MakeServer Command",
             "creationDate" => time()
         ]);
-        $phar->setStub('<?php define("pocketmine\\\\PATH", "phar://". __FILE__ ."/"); require_once("phar://". __FILE__ ."/src/pocketmine/PocketMine.php");  __HALT_COMPILER();');
+        $phar->setStub('<?php
+
+declare(strict_types=1); define("pocketmine\\\\PATH", "phar://". __FILE__ ."/"); require_once("phar://". __FILE__ ."/src/pocketmine/PocketMine.php");  __HALT_COMPILER();');
         $phar->setSignatureAlgorithm(Phar::SHA1);
         $phar->startBuffering();
 

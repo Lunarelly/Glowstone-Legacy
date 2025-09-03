@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -59,7 +61,7 @@ class EnchantingTable extends Transparent
             }
         }
 
-        Tile::createTile(Tile::ENCHANT_TABLE, $this->getLevel()->getChunk($this->x >> 4, $this->z >> 4), $nbt);
+        Tile::createTile(Tile::ENCHANT_TABLE, $this->getLevel()->getChunk((int)$this->x >> 4, (int)$this->z >> 4), $nbt);
 
         return true;
     }
@@ -120,7 +122,7 @@ class EnchantingTable extends Transparent
                 }
             }
 
-            $enchantTable = Tile::createTile(Tile::ENCHANT_TABLE, $this->getLevel()->getChunk($this->x >> 4, $this->z >> 4), $nbt);
+            $enchantTable = Tile::createTile(Tile::ENCHANT_TABLE, $this->getLevel()->getChunk((int)$this->x >> 4, (int)$this->z >> 4), $nbt);
         }
 
         $player->addWindow($enchantTable->getInventory());

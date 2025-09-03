@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  *  ___	  _   _	_ _
  * | _ \__ _| |_| |  (_) |__
@@ -429,7 +431,7 @@ class SessionManager
         $identifier = $session->getAddress() . ":" . $session->getPort();
         $ping = $session->getPing();
 
-        $buffer = chr(RakLib::PACKET_PING) . chr(strlen($identifier)) . $identifier . chr(strlen($ping)) . $ping;
+        $buffer = chr(RakLib::PACKET_PING) . chr(strlen($identifier)) . $identifier . chr(strlen((string)$ping)) . $ping;
         $this->server->pushThreadToMainPacket($buffer);
     }
 

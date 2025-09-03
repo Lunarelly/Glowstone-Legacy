@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace pocketmine\plugin;
 
 use pocketmine\event\plugin\PluginDisableEvent;
@@ -93,7 +95,7 @@ class FolderPluginLoader implements PluginLoader
     /**
      * Returns the filename patterns that this loader accepts
      *
-     * @return array
+     * @return string
      */
     public function getPluginFilters()
     {

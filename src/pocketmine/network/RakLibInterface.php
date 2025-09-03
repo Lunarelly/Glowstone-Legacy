@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -118,7 +120,7 @@ class RakLibInterface implements ServerInstance, AdvancedSourceInterface
     public function handlePing($identifier, $ping)
     {
         if (isset($this->players[$identifier])) {
-            $this->players[$identifier]->setPing($ping);
+            $this->players[$identifier]->setPing((int)$ping);
         }
     }
 

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  *  ___	  _   _	_ _
  * | _ \__ _| |_| |  (_) |__
@@ -384,7 +386,7 @@ class Session
                     $pk->address = $this->address;
                     $pk->port = $this->port;
                     $pk->sendPing = $dataPacket->sendPing;
-                    $pk->sendPong = bcadd($pk->sendPing, "1000");
+                    $pk->sendPong = bcadd((string)$pk->sendPing, "1000");
                     $pk->encode();
 
                     $sendPacket = new EncapsulatedPacket();

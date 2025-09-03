@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  *
  *    ____ _                   _                   
@@ -514,10 +516,10 @@ class Level implements ChunkManager, Metadatable
         if ($players === null) {
             if ($pk !== null) {
                 if (!is_array($pk)) {
-                    $this->addChunkPacket($sound->x >> 4, $sound->z >> 4, $pk);
+                    $this->addChunkPacket((int)$sound->x >> 4, (int)$sound->z >> 4, $pk);
                 } else {
                     foreach ($pk as $e) {
-                        $this->addChunkPacket($sound->x >> 4, $sound->z >> 4, $e);
+                        $this->addChunkPacket((int)$sound->x >> 4, (int)$sound->z >> 4, $e);
                     }
                 }
             }
@@ -551,7 +553,7 @@ class Level implements ChunkManager, Metadatable
      */
     public static function chunkHash($x, $z)
     {
-        return PHP_INT_SIZE === 8 ? (($x & 0xFFFFFFFF) << 32) | ($z & 0xFFFFFFFF) : $x . ":" . $z;
+        return PHP_INT_SIZE === 8 ? (((int)$x & 0xFFFFFFFF) << 32) | ((int)$z & 0xFFFFFFFF) : $x . ":" . $z;
     }
 
     /**
@@ -1516,19 +1518,27 @@ class Level implements ChunkManager, Metadatable
 
         $chunksPerLoader = min(200, max(1, (int)((($this->chunksPerTick - count($this->loaders)) / count($this->loaders)) + 0.5)));
         $randRange = 3 + $chunksPerLoader / 30;
-        $randRange = (int)($randRange > $this->chunkTickRadius ? $this->chunkTickRadius : $randRange);
+        $randRange = (int)min($randRange, $this->chunkTickRadius);
 
         foreach ($this->loaders as $loader) {
-            $chunkX = (int)$loader->getX() >> 4;
-            $chunkZ = (int)$loader->getZ() >> 4;
+            $blockX = (int)$loader->getX();
+            $blockZ = (int)$loader->getZ();
 
-            $index = Level::chunkHash($chunkX, $chunkZ);
-            $existingLoaders = max(0, isset($this->chunkTickList[$index]) ? $this->chunkTickList[$index] : 0);
+            $chunkX = $blockX >> 4;
+            $chunkZ = $blockZ >> 4;
+
+            $index = Level::chunkHash((int)$chunkX, (int)$chunkZ);
+            $existingLoaders = max(0, $this->chunkTickList[$index] ?? 0);
             $this->chunkTickList[$index] = $existingLoaders + 1;
+
             for ($chunk = 0; $chunk < $chunksPerLoader; ++$chunk) {
-                $dx = mt_rand(-$randRange, $randRange);
-                $dz = mt_rand(-$randRange, $randRange);
-                $hash = Level::chunkHash($dx + $chunkX, $dz + $chunkZ);
+                $dx = mt_rand(-(int)$randRange, (int)$randRange);
+                $dz = mt_rand(-(int)$randRange, (int)$randRange);
+
+                $targetChunkX = (int)($dx + $chunkX);
+                $targetChunkZ = (int)($dz + $chunkZ);
+
+                $hash = Level::chunkHash($targetChunkX, $targetChunkZ);
                 if (!isset($this->chunkTickList[$hash]) and isset($this->chunks[$hash])) {
                     $this->chunkTickList[$hash] = -1;
                 }
@@ -2097,7 +2107,7 @@ class Level implements ChunkManager, Metadatable
                 "Experience" => new LongTag("Experience", $exp),
             ]);
 
-            $chunk = $this->getChunk($pos->x >> 4, $pos->z >> 4, false);
+            $chunk = $this->getChunk((int)$pos->x >> 4, (int)$pos->z >> 4, false);
 
             $expOrb = new XPOrb($chunk, $nbt);
             $expOrb->spawnToAll();
@@ -2392,10 +2402,10 @@ class Level implements ChunkManager, Metadatable
         if ($players === null) {
             if ($pk !== null) {
                 if (!is_array($pk)) {
-                    $this->addChunkPacket($particle->x >> 4, $particle->z >> 4, $pk);
+                    $this->addChunkPacket((int)$particle->x >> 4, (int)$particle->z >> 4, $pk);
                 } else {
                     foreach ($pk as $e) {
-                        $this->addChunkPacket($particle->x >> 4, $particle->z >> 4, $e);
+                        $this->addChunkPacket((int)$particle->x >> 4, (int)$particle->z >> 4, $e);
                     }
                 }
             }
@@ -2441,7 +2451,7 @@ class Level implements ChunkManager, Metadatable
         $itemTag->setName("Item");
 
         if ($item->getId() > 0 and $item->getCount() > 0) {
-            $itemEntity = Entity::createEntity("Item", $this->getChunk($source->getX() >> 4, $source->getZ() >> 4, true), new CompoundTag("", [
+            $itemEntity = Entity::createEntity("Item", $this->getChunk((int)$source->getX() >> 4, (int)$source->getZ() >> 4, true), new CompoundTag("", [
                 "Pos" => new ListTag("Pos", [
                     new DoubleTag("", $source->getX()),
                     new DoubleTag("", $source->getY()),
@@ -2974,7 +2984,7 @@ class Level implements ChunkManager, Metadatable
             ]),
         ]);
 
-        $chunk = $this->getChunk($pos->x >> 4, $pos->z >> 4, false);
+        $chunk = $this->getChunk((int)$pos->x >> 4, (int)$pos->z >> 4, false);
 
         $lightning = new Lightning($chunk, $nbt);
         $lightning->spawnToAll();
@@ -2995,7 +3005,7 @@ class Level implements ChunkManager, Metadatable
      *
      * @return int 0-127
      */
-    public function getHighestBlockAt($x, $z)
+    public function getHighestBlockAt(int $x, int $z)
     {
         return $this->getChunk($x >> 4, $z >> 4, true)->getHighestBlockAt($x & 0x0f, $z & 0x0f);
     }

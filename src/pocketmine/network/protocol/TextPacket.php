@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -43,7 +45,6 @@ class TextPacket extends DataPacket
             case self::TYPE_POPUP:
             case self::TYPE_CHAT:
                 $this->source = $this->getString();
-                break;
             case self::TYPE_RAW:
             case self::TYPE_TIP:
             case self::TYPE_SYSTEM:
@@ -55,7 +56,6 @@ class TextPacket extends DataPacket
                 for ($i = 0; $i < $count; ++$i) {
                     $this->parameters[] = $this->getString();
                 }
-                break;
         }
     }
 
@@ -67,7 +67,6 @@ class TextPacket extends DataPacket
             case self::TYPE_POPUP:
             case self::TYPE_CHAT:
                 $this->putString($this->source);
-                break;
             case self::TYPE_RAW:
             case self::TYPE_TIP:
             case self::TYPE_SYSTEM:
@@ -79,7 +78,6 @@ class TextPacket extends DataPacket
                 foreach ($this->parameters as $p) {
                     $this->putString($p);
                 }
-                break;
         }
     }
 }

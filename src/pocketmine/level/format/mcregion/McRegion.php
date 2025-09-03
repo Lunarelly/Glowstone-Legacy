@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -209,8 +211,8 @@ class McRegion extends BaseLevelProvider
 
     public static function getRegionIndex($chunkX, $chunkZ, &$x, &$z)
     {
-        $x = $chunkX >> 5;
-        $z = $chunkZ >> 5;
+        $x = (int)$chunkX >> 5;
+        $z = (int)$chunkZ >> 5;
     }
 
     protected function loadRegion($x, $z)

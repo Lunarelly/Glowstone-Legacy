@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -26,7 +28,7 @@ class UUID
 {
 
     private $parts = [0, 0, 0, 0];
-    private $version = null;
+    private ?int $version;
 
     public function __construct($part1 = 0, $part2 = 0, $part3 = 0, $part4 = 0, $version = null)
     {
@@ -105,7 +107,7 @@ class UUID
 
         //xxxxxxxx-xxxx-Mxxx-Nxxx-xxxxxxxxxxxx 8-4-4-12
         if ($this->version !== null) {
-            return substr($hex, 0, 8) . "-" . substr($hex, 8, 4) . "-" . hexdec($this->version) . substr($hex, 13, 3) . "-8" . substr($hex, 17, 3) . "-" . substr($hex, 20, 12);
+            return substr($hex, 0, 8) . "-" . substr($hex, 8, 4) . "-" . hexdec((string)$this->version) . substr($hex, 13, 3) . "-8" . substr($hex, 17, 3) . "-" . substr($hex, 20, 12);
         }
         return substr($hex, 0, 8) . "-" . substr($hex, 8, 4) . "-" . substr($hex, 12, 4) . "-" . substr($hex, 16, 4) . "-" . substr($hex, 20, 12);
     }

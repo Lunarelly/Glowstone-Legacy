@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -19,6 +21,7 @@
  */
 
 namespace pocketmine\permission;
+
 interface PermissionRemovedExecutor
 {
 

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -95,7 +97,7 @@ class BurningFurnace extends Solid
             }
         }
 
-        Tile::createTile("Furnace", $this->getLevel()->getChunk($this->x >> 4, $this->z >> 4), $nbt);
+        Tile::createTile("Furnace", $this->getLevel()->getChunk((int)$this->x >> 4, (int)$this->z >> 4), $nbt);
 
         return true;
     }
@@ -123,7 +125,7 @@ class BurningFurnace extends Solid
                     new IntTag("z", $this->z)
                 ]);
                 $nbt->Items->setTagType(NBT::TAG_Compound);
-                $furnace = Tile::createTile("Furnace", $this->getLevel()->getChunk($this->x >> 4, $this->z >> 4), $nbt);
+                $furnace = Tile::createTile("Furnace", $this->getLevel()->getChunk((int)$this->x >> 4, (int)$this->z >> 4), $nbt);
             }
 
             if (isset($furnace->namedtag->Lock) and $furnace->namedtag->Lock instanceof StringTag) {

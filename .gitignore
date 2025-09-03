@@ -3,6 +3,7 @@ players/*
 worlds/*
 plugins/*
 bin/*
+bin
 timings/*
 *.log
 *.phar

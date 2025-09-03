@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -170,15 +172,18 @@ use SplObjectStorage;
  */
 class Player extends Human implements CommandSender, InventoryHolder, ChunkLoader, IPlayer
 {
+    public const SURVIVAL = 0;
+    public const CREATIVE = 1;
+    public const ADVENTURE = 2;
+    public const SPECTATOR = 3;
 
-    const SURVIVAL = 0;
-    const CREATIVE = 1;
-    const ADVENTURE = 2;
-    const SPECTATOR = 3;
-    const VIEW = Player::SPECTATOR;
+    public const SURVIVAL_SLOTS = 36;
+    public const CREATIVE_SLOTS = 112;
 
-    const SURVIVAL_SLOTS = 36;
-    const CREATIVE_SLOTS = 112;
+    public const KNOCKBACK_X = 0.3855;
+    public const KNOCKBACK_Y = 0.385;
+    public const ATTACK_DELAY = 7;
+
     /** @var bool */
     public $playedBefore = false;
     public $spawned = false;
@@ -1068,7 +1073,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
      */
     final public function close($message = "", $reason = "not specified", $notify = true)
     {
-        if (strpos($message, "19132") || strpos($reason, "19132")) {
+        if (strpos((string)$message, "19132") || strpos((string)$reason, "19132")) {
             return;
         }
 
@@ -1258,8 +1263,8 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     protected function checkTeleportPosition()
     {
         if ($this->teleportPosition !== null) {
-            $chunkX = $this->teleportPosition->x >> 4;
-            $chunkZ = $this->teleportPosition->z >> 4;
+            $chunkX = (int)$this->teleportPosition->x >> 4;
+            $chunkZ = (int)$this->teleportPosition->z >> 4;
 
             for ($X = -1; $X <= 1; ++$X) {
                 for ($Z = -1; $Z <= 1; ++$Z) {
@@ -1429,34 +1434,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                 }
             }
 
-            if ($this->server->antiFly) {
-                if (!$this->isSpectator() and $this->speed !== null) {
-                    if ($this->onGround) {
-                        if ($this->inAirTicks !== 0) {
-                            $this->startAirTicks = 5;
-                        }
-                        $this->inAirTicks = 0;
-                    } else {
-                        if (!$this->allowFlight and $this->inAirTicks > 10 and !$this->isSleeping() and $this->getDataProperty(self::DATA_NO_AI) !== 1) {
-                            //expectedVelocity here is not calculated correctly
-                            //This causes players to fall too fast when bouncing on slime when antiFly is enabled
-                            $expectedVelocity = (-$this->gravity) / $this->drag - ((-$this->gravity) / $this->drag) * exp(-$this->drag * ($this->inAirTicks - $this->startAirTicks));
-                            $diff = ($this->speed->y - $expectedVelocity) ** 2;
-                            if (!$this->hasEffect(Effect::JUMP) and $diff > 0.6 and $expectedVelocity < $this->speed->y and !$this->server->getAllowFlight()) {
-                                $this->setMotion($this->temporalVector->setComponents(0, $expectedVelocity, 0));
-                                /*if($this->inAirTicks < 1000){
-
-								}elseif($this->kick("Fly detected")){
-									$this->timings->stopTiming();
-									return false;
-								}*/
-                            }
-                        }
-                        ++$this->inAirTicks;
-                    }
-                }
-            }
-
             if ($this->server->foodEnabled) {
                 if ($this->starvationTick >= 20) {
                     $ev = new EntityDamageEvent($this, EntityDamageEvent::CAUSE_STARVATION, 1);
@@ -1550,7 +1527,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                 $revert = true;
             } else {
                 if ($this->chunk === null or !$this->chunk->isGenerated()) {
-                    $chunk = $this->level->getChunk($newPos->x >> 4, $newPos->z >> 4, false);
+                    $chunk = $this->level->getChunk((int)$newPos->x >> 4, (int)$newPos->z >> 4, false);
                     if ($chunk === null or !$chunk->isGenerated()) {
                         $revert = true;
                         $this->nextChunkOrderRun = 0;
@@ -1564,7 +1541,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
             }
         } else {
             if ($this->chunk === null or !$this->chunk->isGenerated()) {
-                $chunk = $this->level->getChunk($newPos->x >> 4, $newPos->z >> 4, false);
+                $chunk = $this->level->getChunk((int)$newPos->x >> 4, (int)$newPos->z >> 4, false);
                 if ($chunk === null or !$chunk->isGenerated()) {
                     $revert = true;
                     $this->nextChunkOrderRun = 0;
@@ -1654,7 +1631,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                     if ($to->distanceSquared($ev->getTo()) > 0.01) { //If plugins modify the destination
                         $this->teleport($ev->getTo());
                     } else {
-                        $this->level->addEntityMovement($this->x >> 4, $this->z >> 4, $this->getId(), $this->x, $this->y + $this->getEyeHeight(), $this->z, $this->yaw, $this->pitch, $this->yaw);
+                        $this->level->addEntityMovement((int)$this->x >> 4, (int)$this->z >> 4, $this->getId(), $this->x, $this->y + $this->getEyeHeight(), $this->z, $this->yaw, $this->pitch, $this->yaw);
                     }
 
                     if ($this->fishingHook instanceof FishingHook) {
@@ -2071,16 +2048,29 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         return false;
     }
 
-    /**
-     * @param $entityId
-     * @param $x
-     * @param $y
-     * @param $z
-     * @deprecated
-     */
-    public function addEntityMotion($entityId, $x, $y, $z)
+    public function knockBack(Entity $attacker, $damage, $x, $z, $base = 0.4)
     {
+        $f = sqrt($x * $x + $z * $z);
+        if ($f <= 0) {
+            return;
+        }
 
+        $f = 1 / $f;
+
+        $motion = new Vector3($this->motionX, $this->motionY, $this->motionZ);
+
+        $motion->x /= 2;
+        $motion->y /= 2;
+        $motion->z /= 2;
+        $motion->x += $x * $f * self::KNOCKBACK_X;
+        $motion->y += self::KNOCKBACK_Y;
+        $motion->z += $z * $f * self::KNOCKBACK_X;
+
+        if ($motion->y > self::KNOCKBACK_Y) {
+            $motion->y = self::KNOCKBACK_Y;
+        }
+
+        $this->setMotion($motion);
     }
 
     public function attack($damage, EntityDamageEvent $source)
@@ -2105,6 +2095,8 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
             $pk->event = EntityEventPacket::HURT_ANIMATION;
             $this->dataPacket($pk);
         }
+
+        $this->attackTime = self::ATTACK_DELAY;
         return true;
     }
 
@@ -2113,25 +2105,25 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         return $this->food;
     }
 
-    public function setFood(float $amount)
+    public function setFood(float $new)
     {
-        if (!$this->server->foodEnabled) $amount = 20;
-        if ($amount > 20) $amount = 20;
-        if ($amount < 0) $amount = 0;
-        $this->server->getPluginManager()->callEvent($ev = new PlayerHungerChangeEvent($this, $amount));
+        if (!$this->server->foodEnabled) $new = 20;
+        if ($new > 20) $new = 20;
+        if ($new < 0) $new = 0;
+        $this->server->getPluginManager()->callEvent($ev = new PlayerHungerChangeEvent($this, $new));
 
         if ($ev->isCancelled()) return false;
 
-        $amount = $ev->getData();
+        $new = $ev->getData();
 
-        if ($amount <= 6 && !($this->getFood() <= 6)) {
+        if ($new <= 6 && !($this->getFood() <= 6)) {
             $this->setDataProperty(self::DATA_FLAG_SPRINTING, self::DATA_TYPE_BYTE, false);
-        } elseif ($amount > 6 && !($this->getFood() > 6)) {
+        } elseif ($new > 6 && !($this->getFood() > 6)) {
             $this->setDataProperty(self::DATA_FLAG_SPRINTING, self::DATA_TYPE_BYTE, true);
         }
 
-        $this->food = $amount;
-        $this->getAttributeMap()->getAttribute(Attribute::HUNGER)->setValue($amount);
+        $this->food = $new;
+        $this->getAttributeMap()->getAttribute(Attribute::HUNGER)->setValue($new);
 
         return true;
     }
@@ -2150,20 +2142,16 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     {
         if ($this->getFood() - $amount <= 6 && !($this->getFood() <= 6)) {
             $this->setDataProperty(self::DATA_FLAG_SPRINTING, self::DATA_TYPE_BYTE, false);
-            //$this->removeEffect(Effect::SLOWNESS);
         } elseif ($this->getFood() - $amount < 6 && !($this->getFood() > 6)) {
             $this->setDataProperty(self::DATA_FLAG_SPRINTING, self::DATA_TYPE_BYTE, true);
-            /*$effect = Effect::getEffect(Effect::SLOWNESS);
-			$effect->setDuration(0x7fffffff);
-			$effect->setAmplifier(2);
-			$effect->setVisible(false);
-			$this->addEffect($effect);*/
         }
-        if ($this->food - $amount < 0) return;
+        if ($this->food - $amount < 0) {
+            return;
+        }
         $this->setFood($this->getFood() - $amount);
     }
 
-    public function checkNetwork()
+    public function checkNetwork(): void
     {
         if (!$this->isOnline()) {
             return;
@@ -2184,7 +2172,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 
     }
 
-    protected function orderChunks()
+    protected function orderChunks(): bool
     {
         if ($this->connected === false) {
             return false;
@@ -2257,7 +2245,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         return true;
     }
 
-    private function unloadChunk($x, $z, Level $level = null)
+    private function unloadChunk($x, $z, Level $level = null): void
     {
         $level = $level === null ? $this->level : $level;
         $index = Level::chunkHash($x, $z);
@@ -2377,7 +2365,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
             $this->getName()
         ])));
 
-        if (strlen(trim($msg = $ev->getJoinMessage())) > 0) {
+        if (strlen(trim((string)($msg = $ev->getJoinMessage()))) > 0) {
             if ($this->server->playerMsgType === Server:: PLAYER_MSG_TYPE_MESSAGE) $this->server->broadcastMessage($msg);
             elseif ($this->server->playerMsgType === Server::PLAYER_MSG_TYPE_TIP) $this->server->broadcastTip(str_replace("@player", $this->getName(), $this->server->playerLoginMsg));
             elseif ($this->server->playerMsgType === Server::PLAYER_MSG_TYPE_POPUP) $this->server->broadcastPopup(str_replace("@player", $this->getName(), $this->server->playerLoginMsg));
@@ -2598,8 +2586,8 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                 if ($this->teleportPosition !== null or ($this->forceMovement instanceof Vector3 and (($dist = $newPos->distanceSquared($this->forceMovement)) > 0.1 or $revert))) {
                     if ($this->forceMovement instanceof Vector3) $this->sendPosition($this->forceMovement, $packet->yaw, $packet->pitch);
                 } else {
-                    $packet->yaw %= 360;
-                    $packet->pitch %= 360;
+                    $packet->yaw = (int)$packet->yaw % 360;
+                    $packet->pitch = (int)$packet->pitch % 360;
 
                     if ($packet->yaw < 0) {
                         $packet->yaw += 360;
@@ -3224,7 +3212,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                     break;
                 }
 
-                if ($target instanceof Entity and $this->getGamemode() !== Player::VIEW and $this->isAlive() and $target->isAlive()) {
+                if ($target instanceof Entity and $this->getGamemode() !== Player::SPECTATOR and $this->isAlive() and $target->isAlive()) {
                     if ($target instanceof DroppedItem or $target instanceof Arrow) {
                         $this->kick("Attempting to attack an invalid entity");
                         $this->server->getLogger()->warning($this->getServer()->getLanguage()->translateString("pocketmine.player.invalidEntity", [$this->getName()]));
@@ -3361,11 +3349,16 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                 if ($this->spawned === false or !$this->isAlive()) {
                     break;
                 }
+                var_dump("got text");
                 $this->craftingType = 0;
                 if ($packet->type === TextPacket::TYPE_CHAT) {
-                    $packet->message = TextFormat::clean($packet->message, $this->removeFormat);
+                    var_dump("chat", $packet);
+                    $packet->message = TextFormat::clean($packet->message ?? "", $this->removeFormat);
+                    var_dump("formatted");
                     foreach (explode("\n", $packet->message) as $message) {
+                        var_dump("foreach");
                         if (trim($message) != "" and strlen($message) <= 255 and $this->messageCounter-- > 0) {
+                            var_dump("dafuq");
                             $ev = new PlayerCommandPreprocessEvent($this, $message);
                             if (mb_strlen($ev->getMessage(), "UTF-8") > 320) {
                                 $ev->setCancelled();
@@ -3820,7 +3813,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         if (!$this->server->isWhitelisted(strtolower($this->getName()))) {
             $this->close($this->getLeaveMessage(), TextFormat::YELLOW . "Server is white-listed");
             return;
-        } elseif ($this->server->getNameBans()->isBanned(strtolower($this->getName())) or $this->server->getIPBans()->isBanned($this->getAddress()) or $this->server->getCIDBans()->isBanned($this->randomClientId)) {
+        } elseif ($this->server->getNameBans()->isBanned(strtolower($this->getName())) or $this->server->getIPBans()->isBanned($this->getAddress()) or $this->server->getCIDBans()->isBanned((string)$this->randomClientId)) {
             $this->close($this->getLeaveMessage(), TextFormat::RED . "You are banned");
             return;
         }
@@ -3913,7 +3906,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
             $this->server->saveOfflinePlayerData($this->username, $nbt, true);
         }
 
-        parent::__construct($this->level->getChunk($nbt["Pos"][0] >> 4, $nbt["Pos"][2] >> 4, true), $nbt);
+        parent::__construct($this->level->getChunk((int)$nbt["Pos"][0] >> 4, (int)$nbt["Pos"][2] >> 4, true), $nbt);
         $this->loggedIn = true;
         $this->server->addOnlinePlayer($this);
 
@@ -4427,7 +4420,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
      */
     public function sendTip($message)
     {
-        if ($this->protocol === ProtocolInfo::PROTOCOL_0_14_2) {
+        if ($this->protocol >= ProtocolInfo::PROTOCOL_0_14_2) {
             return $this->sendPopup($message);
         }
 
@@ -4587,7 +4580,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 
     public function onChunkChanged(FullChunk $chunk)
     {
-        $this->loadQueue[Level::chunkHash($chunk->getX(), $chunk->getZ())] = abs(($this->x >> 4) - $chunk->getX()) + abs(($this->z >> 4) - $chunk->getZ());
+        $this->loadQueue[Level::chunkHash($chunk->getX(), $chunk->getZ())] = abs(((int)$this->x >> 4) - $chunk->getX()) + abs(((int)$this->z >> 4) - $chunk->getZ());
     }
 
     public function onChunkLoaded(FullChunk $chunk)
@@ -4696,10 +4689,10 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
             if ($this->chunk !== null) {
                 $this->chunk->removeEntity($this);
             }
-            $this->chunk = $this->level->getChunk($this->x >> 4, $this->z >> 4, true);
+            $this->chunk = $this->level->getChunk((int)$this->x >> 4, (int)$this->z >> 4, true);
 
             if (!$this->justCreated) {
-                $newChunk = $this->level->getChunkPlayers($this->x >> 4, $this->z >> 4);
+                $newChunk = $this->level->getChunkPlayers((int)$this->x >> 4, (int)$this->z >> 4);
                 unset($newChunk[$this->getLoaderId()]);
 
                 foreach ($this->hasSpawned as $player) {

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -92,11 +94,11 @@ class EnchantInventory extends ContainerInventory
                         $result = [];
 
                         $level = $this->levels[$i];
-                        $k = $level + mt_rand(0, round(round($enchantAbility / 4) * 2)) + 1;
+                        $k = $level + mt_rand(0, (int)round(round($enchantAbility / 4) * 2)) + 1;
                         $bonus = ($this->randomFloat() + $this->randomFloat() - 1) * 0.15 + 1;
                         $modifiedLevel = ($k * (1 + $bonus) + 0.5);
 
-                        $possible = EnchantmentLevelTable::getPossibleEnchantments($item, $modifiedLevel);
+                        $possible = EnchantmentLevelTable::getPossibleEnchantments($item, (int)$modifiedLevel);
                         $weights = [];
                         $total = 0;
 

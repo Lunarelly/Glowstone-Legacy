@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -147,7 +149,7 @@ class Hopper extends Transparent
             }
         }
 
-        Tile::createTile(Tile::HOPPER, $this->getLevel()->getChunk($fx, $fz), $nbt);
+        Tile::createTile(Tile::HOPPER, $this->getLevel()->getChunk((int)$fx, (int)$fz), $nbt);
 
         return true;
     }

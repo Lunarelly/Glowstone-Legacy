@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -26,20 +28,16 @@ use pocketmine\utils\MainLogger;
 
 class BanList
 {
-
     /** @var BanEntry[] */
-    private $list = [];
-
-    /** @var string */
-    private $file;
-
+    private array $list = [];
+    private string $file;
     /** @var bool */
-    private $enabled = true;
+    private bool $enabled = true;
 
     /**
      * @param string $file
      */
-    public function __construct($file)
+    public function __construct(string $file)
     {
         $this->file = $file;
     }
@@ -47,14 +45,13 @@ class BanList
     /**
      * @return BanEntry[]
      */
-    public function getEntries()
+    public function getEntries(): array
     {
         $this->removeExpired();
-
         return $this->list;
     }
 
-    public function removeExpired()
+    public function removeExpired(): void
     {
         foreach ($this->list as $name => $entry) {
             if ($entry->hasExpired()) {
@@ -63,55 +60,43 @@ class BanList
         }
     }
 
-    /**
-     * @param string $name
-     *
-     * @return bool
-     */
-    public function isBanned($name)
+    public function isBanned(string $name): bool
     {
         $name = strtolower($name);
         if (!$this->isEnabled()) {
             return false;
         } else {
             $this->removeExpired();
-
             return isset($this->list[$name]);
         }
     }
 
-    /**
-     * @return bool
-     */
-    public function isEnabled()
+    public function isEnabled(): bool
     {
         return $this->enabled === true;
     }
 
-    /**
-     * @param bool $flag
-     */
-    public function setEnabled($flag)
+    public function setEnabled(bool $flag): void
     {
-        $this->enabled = (bool)$flag;
+        $this->enabled = $flag;
     }
 
     /**
      * @param BanEntry $entry
      */
-    public function add(BanEntry $entry)
+    public function add(BanEntry $entry): void
     {
         $this->list[$entry->getName()] = $entry;
         $this->save();
     }
 
-    public function save($flag = true)
+    public function save($flag = true): void
     {
         $this->removeExpired();
         $fp = @fopen($this->file, "w");
         if (is_resource($fp)) {
             if ($flag === true) {
-                fwrite($fp, "# Updated " . strftime("%x %H:%M", time()) . " by " . Server::getInstance()->getName() . " " . Server::getInstance()->getPocketMineVersion() . "\n");
+                fwrite($fp, "# Updated " . date("%x %H:%M") . " by " . Server::getInstance()->getName() . " " . Server::getInstance()->getPocketMineVersion() . "\n");
                 fwrite($fp, "# victim name | ban date | banned by | banned until | reason\n\n");
             }
 
@@ -124,15 +109,7 @@ class BanList
         }
     }
 
-    /**
-     * @param string $target
-     * @param string $reason
-     * @param DateTime $expires
-     * @param string $source
-     *
-     * @return BanEntry
-     */
-    public function addBan($target, $reason = null, $expires = null, $source = null)
+    public function addBan(string $target, string $reason = null, ?DateTime $expires = null, string $source = null): BanEntry
     {
         $entry = new BanEntry($target);
         $entry->setSource($source != null ? $source : $entry->getSource());
@@ -145,10 +122,7 @@ class BanList
         return $entry;
     }
 
-    /**
-     * @param string $name
-     */
-    public function remove($name)
+    public function remove(string $name): void
     {
         $name = strtolower($name);
         if (isset($this->list[$name])) {
@@ -157,7 +131,7 @@ class BanList
         }
     }
 
-    public function load()
+    public function load(): void
     {
         $this->list = [];
         $fp = @fopen($this->file, "r");

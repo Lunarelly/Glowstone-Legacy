@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -109,7 +111,7 @@ class BaseLang
             $baseText = str_replace("{%$i}", $this->parseTranslation((string)$p), $baseText, $onlyPrefix);
         }
 
-        return $baseText;
+        return str_replace("%0", "", $baseText);
     }
 
     protected function parseTranslation($text, $onlyPrefix = null)

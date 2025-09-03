@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace pocketmine\network\protocol;
 
 class SetPlayerGameTypePacket extends DataPacket

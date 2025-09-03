@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -41,9 +43,9 @@ class PlayerCreationEvent extends Event
     /** @var int */
     private $port;
 
-    /** @var Player::class */
+    /** @var class-string<Player> */
     private $baseClass;
-    /** @var Player::class */
+    /** @var class-string<Player> */
     private $playerClass;
 
     /**

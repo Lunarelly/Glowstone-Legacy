@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -17,8 +19,6 @@
  * @link https://github.com/Lunarelly
  *
  */
-
-declare(strict_types=1);
 
 namespace pocketmine\level;
 

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  *
  *    ____ _                   _                   
@@ -1372,8 +1374,8 @@ class Server
 
         $this->getLogger()->notice($this->getLanguage()->translateString("pocketmine.level.backgroundGeneration", [$name]));
 
-        $centerX = $level->getSpawnLocation()->getX() >> 4;
-        $centerZ = $level->getSpawnLocation()->getZ() >> 4;
+        $centerX = (int)$level->getSpawnLocation()->getX() >> 4;
+        $centerZ = (int)$level->getSpawnLocation()->getZ() >> 4;
 
         $order = [];
 
@@ -1857,8 +1859,7 @@ class Server
             if ($level->getTickRate() > $this->baseTickRate and --$level->tickRateCounter > 0) {
                 continue;
             }
-            try {
-                $levelTime = microtime(true);
+            $levelTime = microtime(true);
                 $level->doTick($currentTick);
                 $tickMs = (microtime(true) - $levelTime) * 1000;
                 $level->tickRateTime = $tickMs;
@@ -1881,12 +1882,6 @@ class Server
                         $level->tickRateCounter = $level->getTickRate();
                     }
                 }
-            } catch (Throwable $e) {
-                $this->logger->critical($this->getLanguage()->translateString("pocketmine.level.tickError", [$level->getName(), $e->getMessage()]));
-                if (DEBUG > 1 and $this->logger instanceof MainLogger) {
-                    $this->logger->logException($e);
-                }
-            }
         }
     }
 
@@ -2077,7 +2072,7 @@ class Server
                     "report" => "yes",
                     "name" => $this->getName() . " " . $this->getPocketMineVersion(),
                     "email" => "crash@pocketmine.net",
-                    "reportPaste" => base64_encode($dump->getEncodedData())
+                    "reportPaste" => base64_encode((string)$dump->getEncodedData())
                 ]);
 
                 if (($data = json_decode($reply)) !== false and isset($data->crashId)) {

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -46,8 +48,6 @@ interface PluginLoader
 
     /**
      * Returns the filename patterns that this loader accepts
-     *
-     * @return string[]
      */
     public function getPluginFilters();
 

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -131,7 +133,7 @@ abstract class BaseFullChunk implements FullChunk
                             continue;
                         }
 
-                        if (($nbt["Pos"][0] >> 4) !== $this->x or ($nbt["Pos"][2] >> 4) !== $this->z) {
+                        if (((int)$nbt["Pos"][0] >> 4) !== $this->x or ((int)$nbt["Pos"][2] >> 4) !== $this->z) {
                             $changed = true;
                             continue; //Fixes entities allocated in wrong chunks.
                         }
@@ -502,7 +504,7 @@ abstract class BaseFullChunk implements FullChunk
     public function setBiomeColor($x, $z, $R, $G, $B)
     {
         $this->hasChanged = true;
-        $this->biomeColors[($z << 4) + $x] = ($this->biomeColors[($z << 4) + $x] & 0xFF000000) | (($R & 0xFF) << 16) | (($G & 0xFF) << 8) | ($B & 0xFF);
+        $this->biomeColors[((int)$z << 4) + (int)$x] = ($this->biomeColors[((int)$z << 4) + (int)$x] & 0xFF000000) | (((int)$R & 0xFF) << 16) | (((int)$G & 0xFF) << 8) | ((int)$B & 0xFF);
     }
 
 }

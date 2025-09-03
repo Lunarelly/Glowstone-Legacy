@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -46,7 +48,7 @@ class Boat extends Item
     {
         $realPos = $block->getSide($face);
 
-        $boat = new BoatEntity($player->getLevel()->getChunk($realPos->getX() >> 4, $realPos->getZ() >> 4), new CompoundTag("", [
+        $boat = new BoatEntity($player->getLevel()->getChunk((int)$realPos->getX() >> 4, (int)$realPos->getZ() >> 4), new CompoundTag("", [
             "Pos" => new ListTag("Pos", [
                 new DoubleTag("", $realPos->getX() + 0.5),
                 new DoubleTag("", $realPos->getY()),

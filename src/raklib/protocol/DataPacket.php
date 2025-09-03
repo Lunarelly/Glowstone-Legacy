@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  *  ___	  _   _	_ _
  * | _ \__ _| |_| |  (_) |__
@@ -19,6 +21,7 @@
  */
 
 namespace raklib\protocol;
+
 abstract class DataPacket extends Packet
 {
     /** @var EncapsulatedPacket[] */
@@ -39,7 +42,7 @@ abstract class DataPacket extends Packet
     {
         $length = 4;
         foreach ($this->packets as $packet) {
-            $length += $packet instanceof EncapsulatedPacket ? $packet->getTotalLength() : strlen($packet);
+            $length += $packet instanceof EncapsulatedPacket ? $packet->getTotalLength() : strlen((string)$packet);
         }
 
         return $length;

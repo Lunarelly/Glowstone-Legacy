@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -99,7 +101,6 @@ class FenceGate extends Transparent implements ElectricalAppliance
 
     protected function recalculateBoundingBox()
     {
-
         if (($this->getDamage() & 0x04) > 0) {
             return null;
         }

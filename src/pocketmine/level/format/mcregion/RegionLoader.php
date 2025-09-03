@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -169,12 +171,12 @@ class RegionLoader
 
     protected static function getChunkOffset($x, $z)
     {
-        return $x + ($z << 5);
+        return (int)$x + ((int)$z << 5);
     }
 
     protected function isChunkGenerated($index)
     {
-        return !($this->locationTable[$index][0] === 0 or $this->locationTable[$index][1] === 0);
+        return !((int)$this->locationTable[$index][0] === 0 or (int)$this->locationTable[$index][1] === 0);
     }
 
     protected function writeLocationIndex($index)

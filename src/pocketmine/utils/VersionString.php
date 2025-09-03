@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -30,6 +32,7 @@ class VersionString
     private $major;
     private $build;
     private $minor;
+    private $generation;
     private $development = false;
 
     public function __construct($version = GlowstoneInfo::VERSION)

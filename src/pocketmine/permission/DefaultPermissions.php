@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -24,22 +26,20 @@ use pocketmine\Server;
 
 abstract class DefaultPermissions
 {
-    const ROOT = "pocketmine";
+    public const ROOT = "pocketmine";
 
-    public static function registerCorePermissions()
+    public static function registerCorePermissions(): void
     {
         $parent = self::registerPermission(new Permission(self::ROOT, "Allows using all PocketMine commands and utilities"));
-
         $broadcasts = self::registerPermission(new Permission(self::ROOT . ".broadcast", "Allows the user to receive all broadcast messages"), $parent);
 
         self::registerPermission(new Permission(self::ROOT . ".broadcast.admin", "Allows the user to receive administrative broadcasts", Permission::DEFAULT_OP), $broadcasts);
         self::registerPermission(new Permission(self::ROOT . ".broadcast.user", "Allows the user to receive user broadcasts", Permission::DEFAULT_TRUE), $broadcasts);
 
         $broadcasts->recalculatePermissibles();
-
         $commands = self::registerPermission(new Permission(self::ROOT . ".command", "Allows using all PocketMine commands"), $parent);
-
         $whitelist = self::registerPermission(new Permission(self::ROOT . ".command.whitelist", "Allows the user to modify the server whitelist", Permission::DEFAULT_OP), $commands);
+
         self::registerPermission(new Permission(self::ROOT . ".command.whitelist.add", "Allows the user to add a player to the server whitelist"), $whitelist);
         self::registerPermission(new Permission(self::ROOT . ".command.whitelist.remove", "Allows the user to remove a player to the server whitelist"), $whitelist);
         self::registerPermission(new Permission(self::ROOT . ".command.whitelist.reload", "Allows the user to reload the server whitelist"), $whitelist);
@@ -131,25 +131,18 @@ abstract class DefaultPermissions
         self::registerPermission(new Permission(self::ROOT . ".command.worldteleport", "Allows the user to teleport players to worlds", Permission::DEFAULT_OP), $commands);
 
         $commands->recalculatePermissibles();
-
         $parent->recalculatePermissibles();
     }
 
-    /**
-     * @param Permission $perm
-     * @param Permission $parent
-     *
-     * @return Permission
-     */
-    public static function registerPermission(Permission $perm, Permission $parent = null)
+    public static function registerPermission(Permission $perm, Permission $parent = null): Permission
     {
         if ($parent instanceof Permission) {
             $parent->getChildren()[$perm->getName()] = true;
-
             return self::registerPermission($perm);
         }
-        Server::getInstance()->getPluginManager()->addPermission($perm);
 
-        return Server::getInstance()->getPluginManager()->getPermission($perm->getName());
+        $pluginManager = Server::getInstance()->getPluginManager();
+        $pluginManager->addPermission($perm);
+        return $pluginManager->getPermission($perm->getName());
     }
 }

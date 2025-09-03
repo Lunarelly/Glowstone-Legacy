@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -61,7 +63,7 @@ class ItemFrame extends Transparent
                 new ByteTag("ItemRotation", 0),
                 new FloatTag("ItemDropChance", 1.0)
             ]);
-            Tile::createTile(Tile::ITEM_FRAME, $this->getLevel()->getChunk($this->x >> 4, $this->z >> 4), $nbt);
+            Tile::createTile(Tile::ITEM_FRAME, $this->getLevel()->getChunk((int)$this->x >> 4, (int)$this->z >> 4), $nbt);
         }
 
         if ($tile->getItem()->getId() === 0) {
@@ -142,7 +144,7 @@ class ItemFrame extends Transparent
                 }
             }
 
-            Tile::createTile(Tile::ITEM_FRAME, $this->getLevel()->getChunk($this->x >> 4, $this->z >> 4), $nbt);
+            Tile::createTile(Tile::ITEM_FRAME, $this->getLevel()->getChunk((int)$this->x >> 4, (int)$this->z >> 4), $nbt);
             return true;
         }
         return false;

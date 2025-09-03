@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -219,9 +221,9 @@ class Human extends Creature implements ProjectileSource, InventoryHolder
         if ($level <= 16) {
             return $level ** 2 + $level * 6;
         } elseif ($level < 32) {
-            return $level ** 2 * 2.5 - 40.5 * $level + 360;
+            return (int)($level ** 2 * 2.5 - 40.5 * $level + 360);
         }
-        return $level ** 2 * 4.5 - 162.5 * $level + 2220;
+        return (int)($level ** 2 * 4.5 - 162.5 * $level + 2220);
     }
 
     public function getXpLevel(): int

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  *  ___	  _   _	_ _
  * | _ \__ _| |_| |  (_) |__
@@ -21,8 +23,9 @@
 namespace raklib\protocol;
 
 use raklib\Binary;
+use Stringable;
 
-class EncapsulatedPacket
+class EncapsulatedPacket implements Stringable
 {
     public $reliability;
     public $hasSplit = false;
@@ -107,7 +110,7 @@ class EncapsulatedPacket
         return 3 + strlen($this->buffer) + ($this->messageIndex !== null ? 3 : 0) + ($this->orderIndex !== null ? 4 : 0) + ($this->hasSplit ? 10 : 0);
     }
 
-    public function __toString()
+    public function __toString(): string
     {
         return $this->toBinary();
     }

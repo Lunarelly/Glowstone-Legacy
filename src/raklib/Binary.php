@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  *  ___	  _   _	_ _
  * | _ \__ _| |_| |  (_) |__
@@ -270,7 +272,7 @@ class Binary
             $value = "0";
             for ($i = 0; $i < 8; $i += 2) {
                 $value = bcmul($value, "65536", 0);
-                $value = bcadd($value, self::readShort(substr($x, $i, 2)), 0);
+                $value = bcadd($value, (string)self::readShort(substr($x, $i, 2)), 0);
             }
 
             if (bccomp($value, "9223372036854775807") == 1) {

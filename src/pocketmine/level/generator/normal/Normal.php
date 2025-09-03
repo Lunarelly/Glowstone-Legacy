@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  *
  *  _                       _           _ __  __ _
@@ -202,7 +204,7 @@ class Normal extends Generator
                 $maxSum = 0;
                 $weightSum = 0;
 
-                $biome = $this->pickBiome($chunkX * 16 + $x, $chunkZ * 16 + $z);
+                $biome = $this->pickBiome((int)($chunkX * 16 + $x), (int)($chunkZ * 16 + $z));
                 $chunk->setBiomeId($x, $z, $biome->getId());
                 $color = [0, 0, 0];
 
@@ -218,7 +220,7 @@ class Normal extends Generator
                             if (isset($biomeCache[$index])) {
                                 $adjacent = $biomeCache[$index];
                             } else {
-                                $biomeCache[$index] = $adjacent = $this->pickBiome($chunkX * 16 + $x + $sx, $chunkZ * 16 + $z + $sz);
+                                $biomeCache[$index] = $adjacent = $this->pickBiome((int)($chunkX * 16 + $x + $sx), (int)($chunkZ * 16 + $z + $sz));
                             }
                         }
 
@@ -269,12 +271,12 @@ class Normal extends Generator
         }
     }
 
-    public function pickBiome($x, $z)
+    public function pickBiome(int $x, int $z)
     {
         $hash = $x * 2345803 ^ $z * 9236449 ^ $this->level->getSeed();
         $hash *= $hash + 223;
-        $xNoise = $hash >> 20 & 3;
-        $zNoise = $hash >> 22 & 3;
+        $xNoise = (int)$hash >> 20 & 3;
+        $zNoise = (int)$hash >> 22 & 3;
         if ($xNoise == 3) {
             $xNoise = 1;
         }

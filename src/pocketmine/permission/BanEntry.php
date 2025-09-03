@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -24,15 +26,13 @@ use DateTime;
 
 class BanEntry
 {
-    public static $format = "Y-m-d H:i:s O";
+    public static string $format = "Y-m-d H:i:s O";
 
-    private $name;
-    /** @var DateTime */
-    private $creationDate = null;
-    private $source = "Unknown";
-    /** @var DateTime */
-    private $expirationDate = null;
-    private $reason = "not stated";
+    private string $name;
+    private ?DateTime $creationDate;
+    private string $source = "Unknown";
+    private ?DateTime $expirationDate = null;
+    private string $reason = "not stated";
 
     public function __construct($name)
     {
@@ -40,12 +40,7 @@ class BanEntry
         $this->creationDate = new DateTime();
     }
 
-    /**
-     * @param string $str
-     *
-     * @return BanEntry
-     */
-    public static function fromString($str)
+    public static function fromString(string $str): ?BanEntry
     {
         if (strlen($str) < 2) {
             return null;
@@ -72,30 +67,24 @@ class BanEntry
         }
     }
 
-    public function setCreated(DateTime $date)
+    public function setCreated(DateTime $date): void
     {
         $this->creationDate = $date;
     }
 
-    /**
-     * @param DateTime $date
-     */
-    public function setExpires($date)
+    public function setExpires(DateTime $date): void
     {
         $this->expirationDate = $date;
     }
 
-    public function hasExpired()
+    public function hasExpired(): bool
     {
-        $now = new DateTime();
-
-        return $this->expirationDate === null ? false : $this->expirationDate < $now;
+        return !$this->expirationDate === null && ($this->expirationDate < new DateTime());
     }
 
-    public function getString()
+    public function getString(): string
     {
-        $str = "";
-        $str .= $this->getName();
+        $str = $this->getName();
         $str .= "|";
         $str .= $this->getCreated()->format(self::$format);
         $str .= "|";
@@ -113,32 +102,32 @@ class BanEntry
         return $this->name;
     }
 
-    public function getCreated()
+    public function getCreated(): ?DateTime
     {
         return $this->creationDate;
     }
 
-    public function getSource()
+    public function getSource(): string
     {
         return $this->source;
     }
 
-    public function setSource($source)
+    public function setSource(string $source): void
     {
         $this->source = $source;
     }
 
-    public function getExpires()
+    public function getExpires(): ?DateTime
     {
         return $this->expirationDate;
     }
 
-    public function getReason()
+    public function getReason(): string
     {
         return $this->reason;
     }
 
-    public function setReason($reason)
+    public function setReason(string $reason): void
     {
         $this->reason = $reason;
     }

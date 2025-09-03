@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  *
  *  ____            _        _   __  __ _                  __  __ ____ 
@@ -94,7 +96,7 @@ class MonsterSpawner extends Solid
             }
         }
 
-        Tile::createTile(Tile::MOB_SPAWNER, $this->getLevel()->getChunk($this->x >> 4, $this->z >> 4), $nbt);
+        Tile::createTile(Tile::MOB_SPAWNER, $this->getLevel()->getChunk((int)$this->x >> 4, (int)$this->z >> 4), $nbt);
         return true;
     }
 

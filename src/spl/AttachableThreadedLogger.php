@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  *
  *    ____ _                   _
@@ -21,13 +23,9 @@
 abstract class AttachableThreadedLogger extends ThreadedLogger
 {
 
-    /** @var ThreadedLoggerAttachment */
-    protected $attachment = null;
+    protected ?ThreadedLoggerAttachment $attachment = null;
 
-    /**
-     * @param ThreadedLoggerAttachment $attachment
-     */
-    public function removeAttachment(ThreadedLoggerAttachment $attachment)
+    public function removeAttachment(ThreadedLoggerAttachment $attachment): void
     {
         if ($this->attachment instanceof ThreadedLoggerAttachment) {
             if ($this->attachment === $attachment) {
@@ -42,7 +40,7 @@ abstract class AttachableThreadedLogger extends ThreadedLogger
     /**
      * @return ThreadedLoggerAttachment[]
      */
-    public function getAttachments()
+    public function getAttachments(): array
     {
         $attachments = [];
         if ($this->attachment instanceof ThreadedLoggerAttachment) {
@@ -53,10 +51,7 @@ abstract class AttachableThreadedLogger extends ThreadedLogger
         return $attachments;
     }
 
-    /**
-     * @param ThreadedLoggerAttachment $attachment
-     */
-    public function addAttachment(ThreadedLoggerAttachment $attachment)
+    public function addAttachment(ThreadedLoggerAttachment $attachment): void
     {
         if ($this->attachment instanceof ThreadedLoggerAttachment) {
             $this->attachment->addAttachment($attachment);
@@ -65,7 +60,7 @@ abstract class AttachableThreadedLogger extends ThreadedLogger
         }
     }
 
-    public function removeAttachments()
+    public function removeAttachments(): void
     {
         if ($this->attachment instanceof ThreadedLoggerAttachment) {
             $this->attachment->removeAttachments();
