@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\item;
 
 use pocketmine\item\enchantment\Enchantment;
@@ -29,16 +11,16 @@ use pocketmine\utils\Color;
 
 abstract class Armor extends Item
 {
-    const TIER_LEATHER = 1;
-    const TIER_GOLD = 2;
-    const TIER_CHAIN = 3;
-    const TIER_IRON = 4;
-    const TIER_DIAMOND = 5;
+    public const TIER_LEATHER = 1;
+    public const TIER_GOLD = 2;
+    public const TIER_CHAIN = 3;
+    public const TIER_IRON = 4;
+    public const TIER_DIAMOND = 5;
 
-    const TYPE_HELMET = 1;
-    const TYPE_CHESTPLATE = 2;
-    const TYPE_LEGGINGS = 3;
-    const TYPE_BOOTS = 4;
+    public const TYPE_HELMET = 1;
+    public const TYPE_CHESTPLATE = 2;
+    public const TYPE_LEGGINGS = 3;
+    public const TYPE_BOOTS = 4;
 
     public function getMaxStackSize(): int
     {

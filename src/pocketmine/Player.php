@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine;
 
 use InvalidStateException;
@@ -136,7 +118,7 @@ use pocketmine\network\protocol\DataPacket;
 use pocketmine\network\protocol\DisconnectPacket;
 use pocketmine\network\protocol\EntityEventPacket;
 use pocketmine\network\protocol\FullChunkDataPacket;
-use pocketmine\network\protocol\Info as ProtocolInfo;
+use pocketmine\network\protocol\ProtocolInfo;
 use pocketmine\network\protocol\InteractPacket;
 use pocketmine\network\protocol\MovePlayerPacket;
 use pocketmine\network\protocol\PlayerActionPacket;
@@ -172,116 +154,109 @@ use SplObjectStorage;
  */
 class Player extends Human implements CommandSender, InventoryHolder, ChunkLoader, IPlayer
 {
-    public const SURVIVAL = 0;
-    public const CREATIVE = 1;
-    public const ADVENTURE = 2;
-    public const SPECTATOR = 3;
+    public const int SURVIVAL = 0;
+    public const int CREATIVE = 1;
+    public const int ADVENTURE = 2;
+    public const int SPECTATOR = 3;
 
-    public const SURVIVAL_SLOTS = 36;
-    public const CREATIVE_SLOTS = 112;
+    public const int SURVIVAL_SLOTS = 36;
+    public const int CREATIVE_SLOTS = 112;
 
-    public const KNOCKBACK_X = 0.3855;
-    public const KNOCKBACK_Y = 0.385;
-    public const ATTACK_DELAY = 7;
+    public const float KNOCKBACK_X = 0.3855;
+    public const float KNOCKBACK_Y = 0.385;
+    public const int ATTACK_DELAY = 7;
 
     /** @var bool */
-    public $playedBefore = false;
-    public $spawned = false;
-    public $loggedIn = false;
-    public $gamemode;
-    public $lastBreak;
-    /** @var Vector3 */
-    public $speed = null;
-    public $blocked = false;
-    public $achievements = [];
-    public $lastCorrect;
-    public $craftingType = 0;
-    /**
-     * @var array
-     */
-    public $loginData = [];
-    public $creationTime = 0;
-    public $usedChunks = [];
-    public $weatherData = [0, 0, 0];
-    /** @var Vector3 */
-    public $fromPos = null;
-    /** @var FishingHook */
-    public $fishingHook = null;
+    public bool $playedBefore = false;
+    public bool $spawned = false;
+    public bool $loggedIn = false;
+    public int $gamemode;
+    public int|float $lastBreak;
+
+    public ?Vector3 $speed = null;
+    public bool $blocked = false;
+    public array $achievements = [];
+    public int $craftingType = 0;
+
+    public array $loginData = [];
+    public int|float $creationTime = 0;
+    public array $usedChunks = [];
+    public array $weatherData = [0, 0, 0];
+
+    public ?Vector3 $fromPos = null;
+    public ?FishingHook $fishingHook = null;
     /** @var Position[] */
-    public $selectedPos = [];
+    public array $selectedPos = [];
     /** @var Level[] */
-    public $selectedLev = []; //0 = 2x2 crafting, 1 = 3x3 crafting, 2 = stonecutter
-    public $foodTick = 0;
-    public $starvationTick = 0;
-    public $foodUsageTime = 0;
-    public $eatCoolDown = 0;
+    public array $selectedLev = []; //0 = 2x2 crafting, 1 = 3x3 crafting, 2 = stonecutter
+    public int $foodTick = 0;
+    public int $starvationTick = 0;
+    public int|float $foodUsageTime = 0;
+    public int|float $eatCoolDown = 0;
     /** @var SourceInterface */
-    protected $interface;
-    protected $windowCnt = 2;
+    protected SourceInterface $interface;
+    protected int $windowCnt = 2;
     /** @var SplObjectStorage<Inventory> */
-    protected $windows;
+    protected SplObjectStorage $windows;
     /** @var Inventory[] */
-    protected $windowIndex = [];
-    protected $messageCounter = 2;
-    protected $sendIndex = 0;
+    protected array $windowIndex = [];
+    protected int $messageCounter = 2;
+    protected int $sendIndex = 0;
     /** @var SimpleTransactionGroup */
-    protected $currentTransaction = null;
-    protected $isCrafting = false;
-    protected $randomClientId;
-    protected $protocol;
-    protected $lastMovement = 0;
-    /** @var Vector3 */
-    protected $forceMovement = null;
-    /** @var Vector3 */
-    protected $teleportPosition = null;
-    protected $connected = true;
-    protected $ip;
-    protected $removeFormat = false;
-    protected $port;
-    protected $username;
-    protected $iusername;
-    protected $displayName;
-    protected $startAction = -1;
-    /** @var Vector3 */
-    protected $sleeping = null;
-    protected $clientID = null;
+    protected ?SimpleTransactionGroup $currentTransaction = null;
+    protected bool $isCrafting = false;
+    protected mixed $randomClientId;
+    protected int $protocol;
+    protected int|float $lastMovement = 0;
+
+    protected ?Vector3 $forceMovement = null;
+    protected ?Vector3 $teleportPosition = null;
+    protected bool $connected = true;
+    protected string $ip;
+    protected bool $removeFormat = false;
+    protected int $port;
+    protected string $username;
+    protected string $iusername;
+    protected string $displayName;
+    protected int $startAction = -1;
+
+    protected ?Vector3 $sleeping = null;
+    protected mixed $clientID = null;
     protected $stepHeight = 0.6;
-    protected $chunkLoadCount = 0;
-    protected $loadQueue = [];
-    protected $nextChunkOrderRun = 5;
+    protected int $chunkLoadCount = 0;
+    protected array $loadQueue = [];
+    protected int $nextChunkOrderRun = 5;
     /** @var Player[] */
-    protected $hiddenPlayers = [];
-    /** @var Vector3 */
-    protected $newPosition;
-    protected $viewDistance;
-    protected $chunksPerTick;
-    protected $spawnThreshold;
+    protected array $hiddenPlayers = [];
+    protected ?Vector3 $newPosition;
+    protected int $viewDistance;
+    protected int $chunksPerTick;
+    protected int|float $spawnThreshold;
     /** @var null|Position */
-    protected $spawnPosition = null;
-    protected $inAirTicks = 0;
-    protected $startAirTicks = 5;
-    protected $autoJump = true;
-    protected $allowFlight = false;
-    protected $shouldSendStatus = false;
+    protected ?Position $spawnPosition = null;
+    protected int $inAirTicks = 0;
+    protected int $startAirTicks = 5;
+    protected bool $autoJump = true;
+    protected bool $allowFlight = false;
+    protected bool $shouldSendStatus = false;
     /** @var Item[] */
-    protected $personalCreativeItems = [];
-    protected $expLevel = 0;
-    protected $exp = 0;
-    protected $ping = 0;
-    protected $moving = false;
-    protected $movementSpeed = 0.1;
-    protected $food = 20;
-    protected $foodDepletion = 0;
-    protected $foodEnabled = true;
-    private $clientSecret;
-    private $loaderId = null;
-    private $needACK = [];
-    private $batchedPackets = [];
-    /** @var PermissibleBase */
-    private $perm = null;
-    private $portalTime = 0;
-    /** @var Position */
-    private $shouldResPos;
+    protected array $personalCreativeItems = [];
+    protected int $expLevel = 0;
+    protected int $exp = 0;
+    protected int $ping = 0;
+    protected bool $moving = false;
+    protected float $movementSpeed = 0.1;
+    protected int|float $food = 20;
+    protected int|float $foodDepletion = 0;
+    protected bool $foodEnabled = true;
+    private mixed $clientSecret;
+    private ?int $loaderId = null;
+    private array $needACK = [];
+    private array $batchedPackets = [];
+
+    private ?PermissibleBase $perm = null;
+    private int|float $portalTime = 0;
+    private ?Position $shouldResPos = null;
 
     /**
      * @param     $chunkX
@@ -3893,7 +3868,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 
         /** @var ByteTag $achievement */
         foreach ($nbt->Achievements as $achievement) {
-            $this->achievements[$achievement->getName()] = $achievement->getValue() > 0 ? true : false;
+            $this->achievements[$achievement->getName()] = $achievement->getValue() > 0;
         }
 
         $nbt->lastPlayed = new LongTag("lastPlayed", floor(microtime(true) * 1000));

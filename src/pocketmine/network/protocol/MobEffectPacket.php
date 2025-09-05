@@ -2,33 +2,15 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\network\protocol;
 
 class MobEffectPacket extends DataPacket
 {
-    const NETWORK_ID = Info::MOB_EFFECT_PACKET;
+    public const int NETWORK_ID = ProtocolInfo::MOB_EFFECT_PACKET;
 
-    const EVENT_ADD = 1;
-    const EVENT_MODIFY = 2;
-    const EVENT_REMOVE = 3;
+    public const EVENT_ADD = 1;
+    public const EVENT_MODIFY = 2;
+    public const EVENT_REMOVE = 3;
 
     public $eid;
     public $eventId;
@@ -37,12 +19,12 @@ class MobEffectPacket extends DataPacket
     public $particles = true;
     public $duration;
 
-    public function decode()
+    public function decode(): void
     {
 
     }
 
-    public function encode()
+    public function encode(): void
     {
         $this->reset();
         $this->putLong($this->eid);

@@ -2,46 +2,28 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\item;
 
 use pocketmine\block\Block;
 
 class Dye extends Item
 {
-    const BLACK = 0;
-    const RED = 1;
-    const GREEN = 2;
-    const BROWN = 3;
-    const BLUE = 4;
-    const PURPLE = 5;
-    const CYAN = 6;
-    const SILVER = 7;
-    const GRAY = 8;
-    const PINK = 9;
-    const LIME = 10;
-    const YELLOW = 11;
-    const LIGHT_BLUE = 12;
-    const MAGENTA = 13;
-    const ORANGE = 14;
-    const WHITE = 15;
+    public const BLACK = 0;
+    public const RED = 1;
+    public const GREEN = 2;
+    public const BROWN = 3;
+    public const BLUE = 4;
+    public const PURPLE = 5;
+    public const CYAN = 6;
+    public const SILVER = 7;
+    public const GRAY = 8;
+    public const PINK = 9;
+    public const LIME = 10;
+    public const YELLOW = 11;
+    public const LIGHT_BLUE = 12;
+    public const MAGENTA = 13;
+    public const ORANGE = 14;
+    public const WHITE = 15;
 
     public function __construct($meta = 0, $count = 1)
     {

@@ -3,24 +3,6 @@
 declare(strict_types=1);
 
 /**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
-/**
  * Various Utilities used around the code
  */
 
@@ -30,8 +12,8 @@ use pocketmine\entity\Entity;
 
 class Binary
 {
-    const BIG_ENDIAN = 0x00;
-    const LITTLE_ENDIAN = 0x01;
+    public const BIG_ENDIAN = 0x00;
+    public const LITTLE_ENDIAN = 0x01;
 
     public static function signByte(int $value): int
     {
@@ -278,7 +260,7 @@ class Binary
      */
     public static function writeByte($c)
     {
-        return chr($c);
+        return chr((int)$c);
     }
 
     /**

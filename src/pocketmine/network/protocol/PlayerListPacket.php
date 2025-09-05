@@ -2,50 +2,29 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\network\protocol;
 
 class PlayerListPacket extends DataPacket
 {
-    const NETWORK_ID = Info::PLAYER_LIST_PACKET;
+    public const int NETWORK_ID = ProtocolInfo::PLAYER_LIST_PACKET;
 
-    const TYPE_ADD = 0;
-    const TYPE_REMOVE = 1;
+    public const int TYPE_ADD = 0;
+    public const int TYPE_REMOVE = 1;
 
-    //REMOVE: UUID, ADD: UUID, entity id, name, isSlim, skin
-    /** @var array[] */
-    public $entries = [];
-    public $type;
+    public array $entries = [];
+    public int $type;
 
-    public function clean()
+    public function clean(): static
     {
         $this->entries = [];
         return parent::clean();
     }
 
-    public function decode()
+    public function decode(): void
     {
-
     }
 
-    public function encode()
+    public function encode(): void
     {
         $this->reset();
         $this->putByte($this->type);
@@ -62,5 +41,4 @@ class PlayerListPacket extends DataPacket
             }
         }
     }
-
 }

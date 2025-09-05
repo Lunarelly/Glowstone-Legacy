@@ -7,7 +7,7 @@ namespace pocketmine\command\defaults;
 use Phar;
 use PharFileInfo;
 use pocketmine\command\CommandSender;
-use pocketmine\network\protocol\Info;
+use pocketmine\network\protocol\ProtocolInfo;
 use pocketmine\Server;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -45,7 +45,7 @@ class MakeServerCommand extends VanillaCommand
             "version" => $server->getPocketMineVersion(),
             "api" => $server->getApiVersion(),
             "minecraft" => $server->getVersion(),
-            "protocol" => Info::CURRENT_PROTOCOL,
+            "protocol" => ProtocolInfo::CURRENT_PROTOCOL,
             "creator" => "Glowstone MakeServer Command",
             "creationDate" => time()
         ]);

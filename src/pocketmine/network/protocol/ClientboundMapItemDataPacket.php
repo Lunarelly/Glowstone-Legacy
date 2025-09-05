@@ -2,32 +2,14 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\network\protocol;
 
 class ClientboundMapItemDataPacket extends DataPacket
 {
-    const NETWORK_ID = Info::CLIENTBOUND_MAP_ITEM_DATA_PACKET;
+    public const int NETWORK_ID = ProtocolInfo::CLIENTBOUND_MAP_ITEM_DATA_PACKET;
 
-    const BITFLAG_TEXTURE_UPDATE = 0x02;
-    const BITFLAG_DECORATION_UPDATE = 0x04;
+    public const BITFLAG_TEXTURE_UPDATE = 0x02;
+    public const BITFLAG_DECORATION_UPDATE = 0x04;
 
     public $mapId;
     public $type;
@@ -43,11 +25,11 @@ class ClientboundMapItemDataPacket extends DataPacket
 
     public $isColorArray = true;
 
-    public function decode()
+    public function decode(): void
     {
     }
 
-    public function encode()
+    public function encode(): void
     {
         $this->reset();
         $this->putLong($this->mapId);

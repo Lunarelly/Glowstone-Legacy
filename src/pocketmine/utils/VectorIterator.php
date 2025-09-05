@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\utils;
 
 use InvalidStateException;
@@ -282,12 +264,12 @@ class VectorIterator implements Iterator
         }
     }
 
-    private function posEquals(Vector3 $a, Vector3 $b)
+    private function posEquals(Vector3 $a, Vector3 $b): bool
     {
         return $a->x === $b->x and $a->y === $b->y and $a->z === $b->z;
     }
 
-    public function next()
+    public function next(): void
     {
         $this->scan();
 
@@ -302,7 +284,7 @@ class VectorIterator implements Iterator
      *
      * @throws OutOfBoundsException
      */
-    public function current()
+    public function current(): mixed
     {
         if ($this->currentBlockObject === null) {
             throw new OutOfBoundsException();
@@ -310,17 +292,17 @@ class VectorIterator implements Iterator
         return $this->currentBlockObject;
     }
 
-    public function rewind()
+    public function rewind(): void
     {
         throw new InvalidStateException("BlockIterator doesn't support rewind()");
     }
 
-    public function key()
+    public function key(): mixed
     {
         return $this->currentBlock - 1;
     }
 
-    public function valid()
+    public function valid(): bool
     {
         $this->scan();
         return $this->currentBlock !== -1;

@@ -3,24 +3,6 @@
 declare(strict_types=1);
 
 /**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
-/**
  * All the entity classes
  */
 
@@ -72,31 +54,31 @@ use ReflectionClass;
 
 abstract class Entity extends Location implements Metadatable
 {
-    const NETWORK_ID = -1;
-    const DATA_TYPE_BYTE = 0;
-    const DATA_TYPE_SHORT = 1;
-    const DATA_TYPE_INT = 2;
-    const DATA_TYPE_FLOAT = 3;
-    const DATA_TYPE_STRING = 4;
-    const DATA_TYPE_SLOT = 5;
-    const DATA_TYPE_POS = 6;
-    const DATA_TYPE_ROTATION = 7;
-    const DATA_TYPE_LONG = 8;
+    public const NETWORK_ID = -1;
+    public const DATA_TYPE_BYTE = 0;
+    public const DATA_TYPE_SHORT = 1;
+    public const DATA_TYPE_INT = 2;
+    public const DATA_TYPE_FLOAT = 3;
+    public const DATA_TYPE_STRING = 4;
+    public const DATA_TYPE_SLOT = 5;
+    public const DATA_TYPE_POS = 6;
+    public const DATA_TYPE_ROTATION = 7;
+    public const DATA_TYPE_LONG = 8;
 
-    const DATA_FLAGS = 0;
-    const DATA_AIR = 1;
-    const DATA_NAMETAG = 2;
-    const DATA_SHOW_NAMETAG = 3;
-    const DATA_SILENT = 4;
-    const DATA_POTION_COLOR = 7;
-    const DATA_POTION_AMBIENT = 8;
-    const DATA_NO_AI = 15;
-    const DATA_FLAG_ONFIRE = 0;
-    const DATA_FLAG_SNEAKING = 1;
-    const DATA_FLAG_RIDING = 2;
-    const DATA_FLAG_SPRINTING = 3;
-    const DATA_FLAG_ACTION = 4;
-    const DATA_FLAG_INVISIBLE = 5;
+    public const DATA_FLAGS = 0;
+    public const DATA_AIR = 1;
+    public const DATA_NAMETAG = 2;
+    public const DATA_SHOW_NAMETAG = 3;
+    public const DATA_SILENT = 4;
+    public const DATA_POTION_COLOR = 7;
+    public const DATA_POTION_AMBIENT = 8;
+    public const DATA_NO_AI = 15;
+    public const DATA_FLAG_ONFIRE = 0;
+    public const DATA_FLAG_SNEAKING = 1;
+    public const DATA_FLAG_RIDING = 2;
+    public const DATA_FLAG_SPRINTING = 3;
+    public const DATA_FLAG_ACTION = 4;
+    public const DATA_FLAG_INVISIBLE = 5;
     public static $entityCount = 1;
     /** @var Entity[] */
     private static $knownEntities = [];
@@ -221,7 +203,12 @@ abstract class Entity extends Location implements Metadatable
             $this->namedtag->Rotation[0],
             $this->namedtag->Rotation[1]
         );
-        $this->setMotion($this->temporalVector->setComponents($this->namedtag["Motion"][0], $this->namedtag["Motion"][1], $this->namedtag["Motion"][2]));
+
+        $motion = $this->namedtag["Motion"] ?? null;
+        $mx = isset($motion[0]) ? (float)$motion[0] : 0.0;
+        $my = isset($motion[1]) ? (float)$motion[1] : 0.0;
+        $mz = isset($motion[2]) ? (float)$motion[2] : 0.0;
+        $this->setMotion($this->temporalVector->setComponents($mx, $my, $mz));
 
         assert(!is_nan($this->x) and !is_infinite($this->x) and !is_nan($this->y) and !is_infinite($this->y) and !is_nan($this->z) and !is_infinite($this->z));
 
@@ -243,12 +230,12 @@ abstract class Entity extends Location implements Metadatable
         if (!isset($this->namedtag->OnGround)) {
             $this->namedtag->OnGround = new ByteTag("OnGround", 0);
         }
-        $this->onGround = $this->namedtag["OnGround"] > 0 ? true : false;
+        $this->onGround = $this->namedtag["OnGround"] > 0;
 
         if (!isset($this->namedtag->Invulnerable)) {
             $this->namedtag->Invulnerable = new ByteTag("Invulnerable", 0);
         }
-        $this->invulnerable = $this->namedtag["Invulnerable"] > 0 ? true : false;
+        $this->invulnerable = $this->namedtag["Invulnerable"] > 0;
 
         $this->attributeMap = new AttributeMap();
 
@@ -1789,7 +1776,7 @@ abstract class Entity extends Location implements Metadatable
         $this->server->getEntityMetadata()->removeMetadata($this, $metadataKey, $plugin);
     }
 
-    public function __toString()
+    public function __toString(): string
     {
         return (new ReflectionClass($this))->getShortName() . "(" . $this->getId() . ")";
     }

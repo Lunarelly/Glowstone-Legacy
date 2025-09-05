@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\entity;
 
 use pocketmine\event\entity\EntityDamageEvent;
@@ -32,18 +14,18 @@ use pocketmine\Player;
 
 class Rabbit extends Animal
 {
-    const NETWORK_ID = 18;
+    public const NETWORK_ID = 18;
 
-    const DATA_RABBIT_TYPE = 18;
-    const DATA_JUMP_TYPE = 19;
+    public const DATA_RABBIT_TYPE = 18;
+    public const DATA_JUMP_TYPE = 19;
 
-    const TYPE_BROWN = 0;
-    const TYPE_WHITE = 1;
-    const TYPE_BLACK = 2;
-    const TYPE_BLACK_WHITE = 3;
-    const TYPE_GOLD = 4;
-    const TYPE_SALT_PEPPER = 5;
-    const TYPE_KILLER_BUNNY = 99;
+    public const TYPE_BROWN = 0;
+    public const TYPE_WHITE = 1;
+    public const TYPE_BLACK = 2;
+    public const TYPE_BLACK_WHITE = 3;
+    public const TYPE_GOLD = 4;
+    public const TYPE_SALT_PEPPER = 5;
+    public const TYPE_KILLER_BUNNY = 99;
 
     public $height = 0.5;
     public $width = 0.5;

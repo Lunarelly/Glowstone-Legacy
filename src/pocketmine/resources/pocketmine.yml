@@ -71,8 +71,6 @@ memory:
   world-caches:
     disable-chunk-cache: true
     low-memory-trigger: true
-
-
 network:
   #Threshold for batching packets, in bytes. Only these packets will be compressed
   #Set to 0 to compress everything, -1 to disable.

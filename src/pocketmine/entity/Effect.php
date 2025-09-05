@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\entity;
 
 use pocketmine\event\entity\EntityDamageEvent;
@@ -30,34 +12,34 @@ use SplFixedArray;
 
 class Effect
 {
-    const SPEED = 1;
-    const SLOWNESS = 2;
-    const HASTE = 3;
-    const SWIFTNESS = 3;
-    const FATIGUE = 4;
-    const MINING_FATIGUE = 4;
-    const STRENGTH = 5;
-    const HEALING = 6;
-    const HARMING = 7;
-    const JUMP = 8;
-    const NAUSEA = 9;
-    const CONFUSION = 9;
-    const REGENERATION = 10;
-    const DAMAGE_RESISTANCE = 11;
-    const FIRE_RESISTANCE = 12;
-    const WATER_BREATHING = 13;
-    const INVISIBILITY = 14;
-    const BLINDNESS = 15;
-    const NIGHT_VISION = 16;
-    const HUNGER = 17;
-    const WEAKNESS = 18;
-    const POISON = 19;
-    const WITHER = 20;
-    const HEALTH_BOOST = 21;
-    const ABSORPTION = 22;
-    const SATURATION = 23;
+    public const SPEED = 1;
+    public const SLOWNESS = 2;
+    public const HASTE = 3;
+    public const SWIFTNESS = 3;
+    public const FATIGUE = 4;
+    public const MINING_FATIGUE = 4;
+    public const STRENGTH = 5;
+    public const HEALING = 6;
+    public const HARMING = 7;
+    public const JUMP = 8;
+    public const NAUSEA = 9;
+    public const CONFUSION = 9;
+    public const REGENERATION = 10;
+    public const DAMAGE_RESISTANCE = 11;
+    public const FIRE_RESISTANCE = 12;
+    public const WATER_BREATHING = 13;
+    public const INVISIBILITY = 14;
+    public const BLINDNESS = 15;
+    public const NIGHT_VISION = 16;
+    public const HUNGER = 17;
+    public const WEAKNESS = 18;
+    public const POISON = 19;
+    public const WITHER = 20;
+    public const HEALTH_BOOST = 21;
+    public const ABSORPTION = 22;
+    public const SATURATION = 23;
 
-    const MAX_DURATION = 2147483648;
+    public const MAX_DURATION = 2147483648;
 
     /** @var Effect[] */
     protected static $effects;

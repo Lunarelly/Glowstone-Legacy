@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\entity;
 
 use InvalidArgumentException;
@@ -28,18 +10,18 @@ use pocketmine\Server;
 class Attribute
 {
 
-    const ABSORPTION = 0;
-    const SATURATION = 1;
-    const EXHAUSTION = 2;
-    const KNOCKBACK_RESISTANCE = 3;
-    const HEALTH = 4;
-    const MOVEMENT_SPEED = 5;
-    const FOLLOW_RANGE = 6;
-    const HUNGER = 7;
-    const FOOD = 7;
-    const ATTACK_DAMAGE = 8;
-    const EXPERIENCE_LEVEL = 9;
-    const EXPERIENCE = 10;
+    public const ABSORPTION = 0;
+    public const SATURATION = 1;
+    public const EXHAUSTION = 2;
+    public const KNOCKBACK_RESISTANCE = 3;
+    public const HEALTH = 4;
+    public const MOVEMENT_SPEED = 5;
+    public const FOLLOW_RANGE = 6;
+    public const HUNGER = 7;
+    public const FOOD = 7;
+    public const ATTACK_DAMAGE = 8;
+    public const EXPERIENCE_LEVEL = 9;
+    public const EXPERIENCE = 10;
     /** @var Attribute[] */
     protected static $attributes = [];
     protected $minValue;

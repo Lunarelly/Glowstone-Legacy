@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\block;
 
 use pocketmine\item\enchantment\Enchantment;
@@ -28,13 +10,13 @@ use pocketmine\item\Tool;
 
 class Stone extends Solid
 {
-    const NORMAL = 0;
-    const GRANITE = 1;
-    const POLISHED_GRANITE = 2;
-    const DIORITE = 3;
-    const POLISHED_DIORITE = 4;
-    const ANDESITE = 5;
-    const POLISHED_ANDESITE = 6;
+    public const NORMAL = 0;
+    public const GRANITE = 1;
+    public const POLISHED_GRANITE = 2;
+    public const DIORITE = 3;
+    public const POLISHED_DIORITE = 4;
+    public const ANDESITE = 5;
+    public const POLISHED_ANDESITE = 6;
 
     protected $id = self::STONE;
 

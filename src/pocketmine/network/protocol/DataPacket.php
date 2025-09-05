@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\network\protocol;
 
 use pocketmine\utils\BinaryStream;
@@ -27,41 +9,38 @@ use pocketmine\utils\Utils;
 
 abstract class DataPacket extends BinaryStream
 {
-    const NETWORK_ID = 0;
+    public const int NETWORK_ID = 0;
 
-    public $isEncoded = false;
-    private $channel = 0;
+    public bool $isEncoded = false;
+    private int $channel = 0;
 
-    public function pid()
+    public function pid(): int
     {
         return $this::NETWORK_ID;
     }
 
-    abstract public function encode();
+    abstract public function encode(): void;
 
-    abstract public function decode();
+    abstract public function decode(): void;
 
-    public function reset()
+    public function reset(): void
     {
         $this->buffer = chr($this::NETWORK_ID);
         $this->offset = 0;
     }
 
-    public function getChannel()
+    public function getChannel(): int
     {
         return $this->channel;
     }
 
-    /**
-     * This adds extra overhead on the network, so its usage is now discouraged. It was a test for the viability of this.
-     */
-    public function setChannel($channel)
+    public function setChannel(int $channel): static
     {
-        $this->channel = (int)$channel;
+        $this->channel = $channel;
         return $this;
     }
 
-    public function clean()
+    public function clean(): static
     {
         $this->buffer = null;
         $this->isEncoded = false;
@@ -69,7 +48,7 @@ abstract class DataPacket extends BinaryStream
         return $this;
     }
 
-    public function __debugInfo()
+    public function __debugInfo(): array
     {
         $data = [];
         foreach ($this as $k => $v) {

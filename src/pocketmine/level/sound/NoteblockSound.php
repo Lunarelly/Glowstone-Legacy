@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\level\sound;
 
 use pocketmine\math\Vector3;
@@ -27,11 +9,11 @@ use pocketmine\network\protocol\BlockEventPacket;
 
 class NoteblockSound extends GenericSound
 {
-    const INSTRUMENT_PIANO = 0;
-    const INSTRUMENT_BASS_DRUM = 1;
-    const INSTRUMENT_CLICK = 2;
-    const INSTRUMENT_TABOUR = 3;
-    const INSTRUMENT_BASS = 4;
+    public const INSTRUMENT_PIANO = 0;
+    public const INSTRUMENT_BASS_DRUM = 1;
+    public const INSTRUMENT_CLICK = 2;
+    public const INSTRUMENT_TABOUR = 3;
+    public const INSTRUMENT_BASS = 4;
     protected $instrument;
     protected $pitch;
 

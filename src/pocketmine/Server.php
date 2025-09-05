@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/*
- *
- *    ____ _                   _                   
- *  / ___| | _____      _____| |_ ___  _ __   ___ 
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link vk.com/weany
- *
- */
-
 namespace pocketmine;
 
 use AttachableThreadedLogger;
@@ -184,12 +166,12 @@ use Throwable;
  */
 class Server
 {
-    const BROADCAST_CHANNEL_ADMINISTRATIVE = "pocketmine.broadcast.admin";
-    const BROADCAST_CHANNEL_USERS = "pocketmine.broadcast.user";
+    public const BROADCAST_CHANNEL_ADMINISTRATIVE = "pocketmine.broadcast.admin";
+    public const BROADCAST_CHANNEL_USERS = "pocketmine.broadcast.user";
 
-    const PLAYER_MSG_TYPE_MESSAGE = 0;
-    const PLAYER_MSG_TYPE_TIP = 1;
-    const PLAYER_MSG_TYPE_POPUP = 2;
+    public const PLAYER_MSG_TYPE_MESSAGE = 0;
+    public const PLAYER_MSG_TYPE_TIP = 1;
+    public const PLAYER_MSG_TYPE_POPUP = 2;
 
     /** @var Server */
     private static $instance = null;

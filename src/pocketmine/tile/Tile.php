@@ -3,24 +3,6 @@
 declare(strict_types=1);
 
 /**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
-/**
  * All the Tile classes and related classes
  */
 
@@ -41,20 +23,20 @@ use ReflectionClass;
 
 abstract class Tile extends Position
 {
-    const SIGN = "Sign";
-    const CHEST = "Chest";
-    const FURNACE = "Furnace";
-    const FLOWER_POT = "FlowerPot";
-    const MOB_SPAWNER = "MobSpawner";
-    const SKULL = "Skull";
-    const BREWING_STAND = "BrewingStand";
-    const ENCHANT_TABLE = "EnchantTable";
-    const ITEM_FRAME = "ItemFrame";
-    const DISPENSER = "Dispenser";
-    const DROPPER = "Dropper";
-    const DAY_LIGHT_DETECTOR = "DLDetector";
-    const CAULDRON = "Cauldron";
-    const HOPPER = "Hopper";
+    public const SIGN = "Sign";
+    public const CHEST = "Chest";
+    public const FURNACE = "Furnace";
+    public const FLOWER_POT = "FlowerPot";
+    public const MOB_SPAWNER = "MobSpawner";
+    public const SKULL = "Skull";
+    public const BREWING_STAND = "BrewingStand";
+    public const ENCHANT_TABLE = "EnchantTable";
+    public const ITEM_FRAME = "ItemFrame";
+    public const DISPENSER = "Dispenser";
+    public const DROPPER = "Dropper";
+    public const DAY_LIGHT_DETECTOR = "DLDetector";
+    public const CAULDRON = "Cauldron";
+    public const HOPPER = "Hopper";
 
     public static $tileCount = 1;
 
@@ -65,9 +47,12 @@ abstract class Tile extends Position
     public $chunk;
     public $name;
     public $id;
-    public $x;
-    public $y;
-    public $z;
+    public int|float
+ $x;
+    public int|float
+ $y;
+    public int|float
+ $z;
     public $attach;
     public $metadata;
     public $closed = false;

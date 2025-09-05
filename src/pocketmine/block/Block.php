@@ -3,24 +3,6 @@
 declare(strict_types=1);
 
 /**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
-/**
  * All Block classes are in here
  */
 
@@ -43,296 +25,296 @@ use SplFixedArray;
 
 class Block extends Position implements Metadatable
 {
-    const AIR = 0;
-    const STONE = 1;
-    const GRASS = 2;
-    const DIRT = 3;
-    const COBBLESTONE = 4;
-    const COBBLE = 4;
-    const PLANK = 5;
-    const PLANKS = 5;
-    const WOODEN_PLANK = 5;
-    const WOODEN_PLANKS = 5;
-    const SAPLING = 6;
-    const SAPLINGS = 6;
-    const BEDROCK = 7;
-    const WATER = 8;
-    const STILL_WATER = 9;
-    const LAVA = 10;
-    const STILL_LAVA = 11;
-    const SAND = 12;
-    const GRAVEL = 13;
-    const GOLD_ORE = 14;
-    const IRON_ORE = 15;
-    const COAL_ORE = 16;
-    const WOOD = 17;
-    const TRUNK = 17;
-    const LOG = 17;
-    const LEAVES = 18;
-    const LEAVE = 18;
-    const SPONGE = 19;
-    const GLASS = 20;
-    const LAPIS_ORE = 21;
-    const LAPIS_BLOCK = 22;
+    public const AIR = 0;
+    public const STONE = 1;
+    public const GRASS = 2;
+    public const DIRT = 3;
+    public const COBBLESTONE = 4;
+    public const COBBLE = 4;
+    public const PLANK = 5;
+    public const PLANKS = 5;
+    public const WOODEN_PLANK = 5;
+    public const WOODEN_PLANKS = 5;
+    public const SAPLING = 6;
+    public const SAPLINGS = 6;
+    public const BEDROCK = 7;
+    public const WATER = 8;
+    public const STILL_WATER = 9;
+    public const LAVA = 10;
+    public const STILL_LAVA = 11;
+    public const SAND = 12;
+    public const GRAVEL = 13;
+    public const GOLD_ORE = 14;
+    public const IRON_ORE = 15;
+    public const COAL_ORE = 16;
+    public const WOOD = 17;
+    public const TRUNK = 17;
+    public const LOG = 17;
+    public const LEAVES = 18;
+    public const LEAVE = 18;
+    public const SPONGE = 19;
+    public const GLASS = 20;
+    public const LAPIS_ORE = 21;
+    public const LAPIS_BLOCK = 22;
 
-    const SANDSTONE = 24;
+    public const SANDSTONE = 24;
 
-    const DISPENSER = 23;
+    public const DISPENSER = 23;
 
-    const NOTEBLOCK = 25;
+    public const NOTEBLOCK = 25;
 
-    const BED_BLOCK = 26;
+    public const BED_BLOCK = 26;
 
-    const POWERED_RAIL = 27;
-    const DETECTOR_RAIL = 28;
-    const COBWEB = 30;
-    const TALL_GRASS = 31;
-    const BUSH = 32;
-    const DEAD_BUSH = 32;
-    const WOOL = 35;
-    const DANDELION = 37;
-    const ROSE = 38;
-    const POPPY = 38;
-    const RED_FLOWER = 38;
-    const BROWN_MUSHROOM = 39;
-    const RED_MUSHROOM = 40;
-    const GOLD_BLOCK = 41;
-    const IRON_BLOCK = 42;
-    const DOUBLE_SLAB = 43;
-    const DOUBLE_SLABS = 43;
-    const SLAB = 44;
-    const SLABS = 44;
-    const BRICKS = 45;
-    const BRICKS_BLOCK = 45;
-    const TNT = 46;
-    const BOOKSHELF = 47;
-    const MOSS_STONE = 48;
-    const MOSSY_STONE = 48;
-    const OBSIDIAN = 49;
-    const TORCH = 50;
-    const FIRE = 51;
-    const MONSTER_SPAWNER = 52;
-    const WOOD_STAIRS = 53;
-    const WOODEN_STAIRS = 53;
-    const OAK_WOOD_STAIRS = 53;
-    const OAK_WOODEN_STAIRS = 53;
-    const CHEST = 54;
+    public const POWERED_RAIL = 27;
+    public const DETECTOR_RAIL = 28;
+    public const COBWEB = 30;
+    public const TALL_GRASS = 31;
+    public const BUSH = 32;
+    public const DEAD_BUSH = 32;
+    public const WOOL = 35;
+    public const DANDELION = 37;
+    public const ROSE = 38;
+    public const POPPY = 38;
+    public const RED_FLOWER = 38;
+    public const BROWN_MUSHROOM = 39;
+    public const RED_MUSHROOM = 40;
+    public const GOLD_BLOCK = 41;
+    public const IRON_BLOCK = 42;
+    public const DOUBLE_SLAB = 43;
+    public const DOUBLE_SLABS = 43;
+    public const SLAB = 44;
+    public const SLABS = 44;
+    public const BRICKS = 45;
+    public const BRICKS_BLOCK = 45;
+    public const TNT = 46;
+    public const BOOKSHELF = 47;
+    public const MOSS_STONE = 48;
+    public const MOSSY_STONE = 48;
+    public const OBSIDIAN = 49;
+    public const TORCH = 50;
+    public const FIRE = 51;
+    public const MONSTER_SPAWNER = 52;
+    public const WOOD_STAIRS = 53;
+    public const WOODEN_STAIRS = 53;
+    public const OAK_WOOD_STAIRS = 53;
+    public const OAK_WOODEN_STAIRS = 53;
+    public const CHEST = 54;
 
-    const REDSTONE_WIRE = 55;
-    const DIAMOND_ORE = 56;
-    const DIAMOND_BLOCK = 57;
-    const CRAFTING_TABLE = 58;
-    const WORKBENCH = 58;
-    const WHEAT_BLOCK = 59;
-    const FARMLAND = 60;
-    const FURNACE = 61;
-    const BURNING_FURNACE = 62;
-    const LIT_FURNACE = 62;
-    const SIGN_POST = 63;
-    const DOOR_BLOCK = 64;
-    const WOODEN_DOOR_BLOCK = 64;
-    const WOOD_DOOR_BLOCK = 64;
-    const LADDER = 65;
+    public const REDSTONE_WIRE = 55;
+    public const DIAMOND_ORE = 56;
+    public const DIAMOND_BLOCK = 57;
+    public const CRAFTING_TABLE = 58;
+    public const WORKBENCH = 58;
+    public const WHEAT_BLOCK = 59;
+    public const FARMLAND = 60;
+    public const FURNACE = 61;
+    public const BURNING_FURNACE = 62;
+    public const LIT_FURNACE = 62;
+    public const SIGN_POST = 63;
+    public const DOOR_BLOCK = 64;
+    public const WOODEN_DOOR_BLOCK = 64;
+    public const WOOD_DOOR_BLOCK = 64;
+    public const LADDER = 65;
 
-    const COBBLE_STAIRS = 67;
-    const COBBLESTONE_STAIRS = 67;
-    const WALL_SIGN = 68;
+    public const COBBLE_STAIRS = 67;
+    public const COBBLESTONE_STAIRS = 67;
+    public const WALL_SIGN = 68;
 
-    const IRON_DOOR_BLOCK = 71;
+    public const IRON_DOOR_BLOCK = 71;
 
-    const LEVER = 69;
-    const STONE_PRESSURE_PLATE = 70;
-    const WOODEN_PRESSURE_PLATE = 72;
-    const REDSTONE_ORE = 73;
-    const GLOWING_REDSTONE_ORE = 74;
-    const LIT_REDSTONE_ORE = 74;
+    public const LEVER = 69;
+    public const STONE_PRESSURE_PLATE = 70;
+    public const WOODEN_PRESSURE_PLATE = 72;
+    public const REDSTONE_ORE = 73;
+    public const GLOWING_REDSTONE_ORE = 74;
+    public const LIT_REDSTONE_ORE = 74;
 
-    const UNLIT_REDSTONE_TORCH = 75;
-    const REDSTONE_TORCH = 76;
-    const STONE_BUTTON = 77;
-    const SNOW = 78;
-    const SNOW_LAYER = 78;
-    const ICE = 79;
-    const SNOW_BLOCK = 80;
-    const CACTUS = 81;
-    const CLAY_BLOCK = 82;
-    const REEDS = 83;
-    const SUGARCANE_BLOCK = 83;
+    public const UNLIT_REDSTONE_TORCH = 75;
+    public const REDSTONE_TORCH = 76;
+    public const STONE_BUTTON = 77;
+    public const SNOW = 78;
+    public const SNOW_LAYER = 78;
+    public const ICE = 79;
+    public const SNOW_BLOCK = 80;
+    public const CACTUS = 81;
+    public const CLAY_BLOCK = 82;
+    public const REEDS = 83;
+    public const SUGARCANE_BLOCK = 83;
 
-    const FENCE = 85;
-    const PUMPKIN = 86;
-    const NETHERRACK = 87;
-    const SOUL_SAND = 88;
-    const GLOWSTONE = 89;
-    const GLOWSTONE_BLOCK = 89;
+    public const FENCE = 85;
+    public const PUMPKIN = 86;
+    public const NETHERRACK = 87;
+    public const SOUL_SAND = 88;
+    public const GLOWSTONE = 89;
+    public const GLOWSTONE_BLOCK = 89;
 
-    const PORTAL = 90;
-    const LIT_PUMPKIN = 91;
-    const JACK_O_LANTERN = 91;
-    const CAKE_BLOCK = 92;
+    public const PORTAL = 90;
+    public const LIT_PUMPKIN = 91;
+    public const JACK_O_LANTERN = 91;
+    public const CAKE_BLOCK = 92;
 
-    const UNPOWERED_REPEATER = 93;
-    const POWERED_REPEATER = 94;
+    public const UNPOWERED_REPEATER = 93;
+    public const POWERED_REPEATER = 94;
 
-    const INVISIBLE_BEDROCK = 95;
+    public const INVISIBLE_BEDROCK = 95;
 
-    const TRAPDOOR = 96;
-    const WOODEN_TRAPDOOR = 96;
-    const WOOD_TRAPDOOR = 96;
+    public const TRAPDOOR = 96;
+    public const WOODEN_TRAPDOOR = 96;
+    public const WOOD_TRAPDOOR = 96;
 
-    const MONSTER_EGG_BLOCK = 97;
+    public const MONSTER_EGG_BLOCK = 97;
 
-    const STONE_BRICKS = 98;
-    const STONE_BRICK = 98;
+    public const STONE_BRICKS = 98;
+    public const STONE_BRICK = 98;
 
-    const BROWN_MUSHROOM_BLOCK = 99;
-    const RED_MUSHROOM_BLOCK = 100;
+    public const BROWN_MUSHROOM_BLOCK = 99;
+    public const RED_MUSHROOM_BLOCK = 100;
 
-    const IRON_BAR = 101;
-    const IRON_BARS = 101;
-    const GLASS_PANE = 102;
-    const GLASS_PANEL = 102;
-    const MELON_BLOCK = 103;
-    const PUMPKIN_STEM = 104;
-    const MELON_STEM = 105;
-    const VINE = 106;
-    const VINES = 106;
-    const FENCE_GATE = 107;
-    const BRICK_STAIRS = 108;
-    const STONE_BRICK_STAIRS = 109;
-    const MYCELIUM = 110;
-    const WATER_LILY = 111;
-    const LILY_PAD = 111;
-    const NETHER_BRICKS = 112;
-    const NETHER_BRICK_BLOCK = 112;
+    public const IRON_BAR = 101;
+    public const IRON_BARS = 101;
+    public const GLASS_PANE = 102;
+    public const GLASS_PANEL = 102;
+    public const MELON_BLOCK = 103;
+    public const PUMPKIN_STEM = 104;
+    public const MELON_STEM = 105;
+    public const VINE = 106;
+    public const VINES = 106;
+    public const FENCE_GATE = 107;
+    public const BRICK_STAIRS = 108;
+    public const STONE_BRICK_STAIRS = 109;
+    public const MYCELIUM = 110;
+    public const WATER_LILY = 111;
+    public const LILY_PAD = 111;
+    public const NETHER_BRICKS = 112;
+    public const NETHER_BRICK_BLOCK = 112;
 
-    const NETHER_BRICKS_STAIRS = 114;
-    const NETHER_WART_BLOCK = 115;
+    public const NETHER_BRICKS_STAIRS = 114;
+    public const NETHER_WART_BLOCK = 115;
 
-    const ENCHANTING_TABLE = 116;
-    const ENCHANT_TABLE = 116;
-    const ENCHANTMENT_TABLE = 116;
+    public const ENCHANTING_TABLE = 116;
+    public const ENCHANT_TABLE = 116;
+    public const ENCHANTMENT_TABLE = 116;
 
-    const BREWING_STAND_BLOCK = 117;
-    const CAULDRON_BLOCK = 118;
+    public const BREWING_STAND_BLOCK = 117;
+    public const CAULDRON_BLOCK = 118;
 
-    const END_PORTAL_FRAME = 120;
-    const END_STONE = 121;
+    public const END_PORTAL_FRAME = 120;
+    public const END_STONE = 121;
 
-    const INACTIVE_REDSTONE_LAMP = 123;
-    const ACTIVE_REDSTONE_LAMP = 124;
+    public const INACTIVE_REDSTONE_LAMP = 123;
+    public const ACTIVE_REDSTONE_LAMP = 124;
 
-    const DROPPER = 125;
+    public const DROPPER = 125;
 
-    const ACTIVATOR_RAIL = 126;
-    const COCOA_BLOCK = 127;
-    const COCOA_PODS = 127;
-    const SANDSTONE_STAIRS = 128;
-    const EMERALD_ORE = 129;
+    public const ACTIVATOR_RAIL = 126;
+    public const COCOA_BLOCK = 127;
+    public const COCOA_PODS = 127;
+    public const SANDSTONE_STAIRS = 128;
+    public const EMERALD_ORE = 129;
 
-    const TRIPWIRE_HOOK = 131;
-    const TRIPWIRE = 132;
-    const EMERALD_BLOCK = 133;
-    const SPRUCE_WOOD_STAIRS = 134;
-    const SPRUCE_WOODEN_STAIRS = 134;
-    const BIRCH_WOOD_STAIRS = 135;
-    const BIRCH_WOODEN_STAIRS = 135;
-    const JUNGLE_WOOD_STAIRS = 136;
-    const JUNGLE_WOODEN_STAIRS = 136;
+    public const TRIPWIRE_HOOK = 131;
+    public const TRIPWIRE = 132;
+    public const EMERALD_BLOCK = 133;
+    public const SPRUCE_WOOD_STAIRS = 134;
+    public const SPRUCE_WOODEN_STAIRS = 134;
+    public const BIRCH_WOOD_STAIRS = 135;
+    public const BIRCH_WOODEN_STAIRS = 135;
+    public const JUNGLE_WOOD_STAIRS = 136;
+    public const JUNGLE_WOODEN_STAIRS = 136;
 
-    const COBBLE_WALL = 139;
-    const STONE_WALL = 139;
-    const COBBLESTONE_WALL = 139;
+    public const COBBLE_WALL = 139;
+    public const STONE_WALL = 139;
+    public const COBBLESTONE_WALL = 139;
 
-    const FLOWER_POT_BLOCK = 140;
-    const CARROT_BLOCK = 141;
-    const POTATO_BLOCK = 142;
+    public const FLOWER_POT_BLOCK = 140;
+    public const CARROT_BLOCK = 141;
+    public const POTATO_BLOCK = 142;
 
-    const WOODEN_BUTTON = 143;
+    public const WOODEN_BUTTON = 143;
 
-    const SKULL_BLOCK = 144;
+    public const SKULL_BLOCK = 144;
 
-    const ANVIL = 145;
-    const TRAPPED_CHEST = 146;
+    public const ANVIL = 145;
+    public const TRAPPED_CHEST = 146;
 
-    const LIGHT_WEIGHTED_PRESSURE_PLATE = 147;
-    const HEAVY_WEIGHTED_PRESSURE_PLATE = 148;
+    public const LIGHT_WEIGHTED_PRESSURE_PLATE = 147;
+    public const HEAVY_WEIGHTED_PRESSURE_PLATE = 148;
 
-    const UNPOWERED_COMPORATOR = 149;
-    const POWERED_COMPORATOR = 150;
+    public const UNPOWERED_COMPORATOR = 149;
+    public const POWERED_COMPORATOR = 150;
 
-    const DAYLIGHT_SENSOR = 151;
-    const DAYLIGHT_SENSOR_INVERTED = 178;
-    const REDSTONE_BLOCK = 152;
+    public const DAYLIGHT_SENSOR = 151;
+    public const DAYLIGHT_SENSOR_INVERTED = 178;
+    public const REDSTONE_BLOCK = 152;
 
-    const NETHER_QUARTZ_ORE = 153;
+    public const NETHER_QUARTZ_ORE = 153;
 
-    const HOPPER_BLOCK = 154;
+    public const HOPPER_BLOCK = 154;
 
-    const QUARTZ_BLOCK = 155;
-    const QUARTZ_STAIRS = 156;
-    const DOUBLE_WOOD_SLAB = 157;
-    const DOUBLE_WOODEN_SLAB = 157;
-    const DOUBLE_WOOD_SLABS = 157;
-    const DOUBLE_WOODEN_SLABS = 157;
-    const WOOD_SLAB = 158;
-    const WOODEN_SLAB = 158;
-    const WOOD_SLABS = 158;
-    const WOODEN_SLABS = 158;
-    const STAINED_CLAY = 159;
-    const STAINED_HARDENED_CLAY = 159;
+    public const QUARTZ_BLOCK = 155;
+    public const QUARTZ_STAIRS = 156;
+    public const DOUBLE_WOOD_SLAB = 157;
+    public const DOUBLE_WOODEN_SLAB = 157;
+    public const DOUBLE_WOOD_SLABS = 157;
+    public const DOUBLE_WOODEN_SLABS = 157;
+    public const WOOD_SLAB = 158;
+    public const WOODEN_SLAB = 158;
+    public const WOOD_SLABS = 158;
+    public const WOODEN_SLABS = 158;
+    public const STAINED_CLAY = 159;
+    public const STAINED_HARDENED_CLAY = 159;
 
-    const LEAVES2 = 161;
-    const LEAVE2 = 161;
-    const WOOD2 = 162;
-    const TRUNK2 = 162;
-    const LOG2 = 162;
-    const ACACIA_WOOD_STAIRS = 163;
-    const ACACIA_WOODEN_STAIRS = 163;
-    const DARK_OAK_WOOD_STAIRS = 164;
-    const DARK_OAK_WOODEN_STAIRS = 164;
-    const SLIME_BLOCK = 165;
-    const IRON_TRAPDOOR = 167;
-    const HAY_BALE = 170;
-    const CARPET = 171;
-    const HARDENED_CLAY = 172;
-    const COAL_BLOCK = 173;
+    public const LEAVES2 = 161;
+    public const LEAVE2 = 161;
+    public const WOOD2 = 162;
+    public const TRUNK2 = 162;
+    public const LOG2 = 162;
+    public const ACACIA_WOOD_STAIRS = 163;
+    public const ACACIA_WOODEN_STAIRS = 163;
+    public const DARK_OAK_WOOD_STAIRS = 164;
+    public const DARK_OAK_WOODEN_STAIRS = 164;
+    public const SLIME_BLOCK = 165;
+    public const IRON_TRAPDOOR = 167;
+    public const HAY_BALE = 170;
+    public const CARPET = 171;
+    public const HARDENED_CLAY = 172;
+    public const COAL_BLOCK = 173;
 
-    const PACKED_ICE = 174;
-    const DOUBLE_PLANT = 175;
+    public const PACKED_ICE = 174;
+    public const DOUBLE_PLANT = 175;
 
-    const RED_SANDSTONE = 179;
-    const RED_SANDSTONE_STAIRS = 180;
-    const DOUBLE_RED_SANDSTONE_SLAB = 181;
-    const RED_SANDSTONE_SLAB = 182;
+    public const RED_SANDSTONE = 179;
+    public const RED_SANDSTONE_STAIRS = 180;
+    public const DOUBLE_RED_SANDSTONE_SLAB = 181;
+    public const RED_SANDSTONE_SLAB = 182;
 
-    const FENCE_GATE_SPRUCE = 183;
-    const FENCE_GATE_BIRCH = 184;
-    const FENCE_GATE_JUNGLE = 185;
-    const FENCE_GATE_DARK_OAK = 186;
-    const FENCE_GATE_ACACIA = 187;
+    public const FENCE_GATE_SPRUCE = 183;
+    public const FENCE_GATE_BIRCH = 184;
+    public const FENCE_GATE_JUNGLE = 185;
+    public const FENCE_GATE_DARK_OAK = 186;
+    public const FENCE_GATE_ACACIA = 187;
 
-    const SPRUCE_DOOR_BLOCK = 193;
-    const BIRCH_DOOR_BLOCK = 194;
-    const JUNGLE_DOOR_BLOCK = 195;
-    const ACACIA_DOOR_BLOCK = 196;
-    const DARK_OAK_DOOR_BLOCK = 197;
+    public const SPRUCE_DOOR_BLOCK = 193;
+    public const BIRCH_DOOR_BLOCK = 194;
+    public const JUNGLE_DOOR_BLOCK = 195;
+    public const ACACIA_DOOR_BLOCK = 196;
+    public const DARK_OAK_DOOR_BLOCK = 197;
 
-    const GRASS_PATH = 198;
+    public const GRASS_PATH = 198;
 
-    const ITEM_FRAME_BLOCK = 199;
+    public const ITEM_FRAME_BLOCK = 199;
 
-    const PODZOL = 243;
-    const BEETROOT_BLOCK = 244;
-    const STONECUTTER = 245;
-    const GLOWING_OBSIDIAN = 246;
-    const NETHER_REACTOR = 247;
+    public const PODZOL = 243;
+    public const BEETROOT_BLOCK = 244;
+    public const STONECUTTER = 245;
+    public const GLOWING_OBSIDIAN = 246;
+    public const NETHER_REACTOR = 247;
 
-    const CAMERA = 439;
+    public const CAMERA = 439;
 
-    const NETHER_BRICK_FENCE = 113;
+    public const NETHER_BRICK_FENCE = 113;
 
-    const RAIL = 66;
+    public const RAIL = 66;
 
     /** @var SplFixedArray */
     public static $list = null;
@@ -1051,7 +1033,7 @@ class Block extends Position implements Metadatable
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return "Block[" . $this->getName() . "] (" . $this->getId() . ":" . $this->getDamage() . ")";
     }

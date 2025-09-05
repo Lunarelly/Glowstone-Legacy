@@ -2,46 +2,28 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\network\protocol;
 
 class ContainerSetContentPacket extends DataPacket
 {
-    const NETWORK_ID = Info::CONTAINER_SET_CONTENT_PACKET;
+    public const int NETWORK_ID = ProtocolInfo::CONTAINER_SET_CONTENT_PACKET;
 
-    const SPECIAL_INVENTORY = 0;
-    const SPECIAL_ARMOR = 0x78;
-    const SPECIAL_CREATIVE = 0x79;
+    public const SPECIAL_INVENTORY = 0;
+    public const SPECIAL_ARMOR = 0x78;
+    public const SPECIAL_CREATIVE = 0x79;
 
     public $windowid;
     public $slots = [];
     public $hotbar = [];
 
-    public function clean()
+    public function clean(): static
     {
         $this->slots = [];
         $this->hotbar = [];
         return parent::clean();
     }
 
-    public function decode()
+    public function decode(): void
     {
         $this->windowid = $this->getByte();
         $count = $this->getShort();
@@ -56,7 +38,7 @@ class ContainerSetContentPacket extends DataPacket
         }
     }
 
-    public function encode()
+    public function encode(): void
     {
         $this->reset();
         $this->putByte($this->windowid);

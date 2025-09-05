@@ -6,7 +6,7 @@ namespace pocketmine\network\protocol;
 
 class PlayerInputPacket extends DataPacket
 {
-    const NETWORK_ID = Info::PLAYER_INPUT_PACKET;
+    public const int NETWORK_ID = ProtocolInfo::PLAYER_INPUT_PACKET;
 
     public $motX;
     public $motY;
@@ -14,7 +14,7 @@ class PlayerInputPacket extends DataPacket
     public $jumping;
     public $sneaking;
 
-    public function decode()
+    public function decode(): void
     {
         $this->motX = $this->getFloat();
         $this->motY = $this->getFloat();
@@ -23,7 +23,7 @@ class PlayerInputPacket extends DataPacket
         $this->sneaking = (($flags & 0x40) > 0);
     }
 
-    public function encode()
+    public function encode(): void
     {
 
     }

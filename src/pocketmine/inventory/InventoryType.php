@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\inventory;
 
 /**
@@ -27,19 +9,19 @@ namespace pocketmine\inventory;
  */
 class InventoryType
 {
-    const CHEST = 0;
-    const DOUBLE_CHEST = 1;
-    const PLAYER = 2;
-    const FURNACE = 3;
-    const CRAFTING = 4;
-    const WORKBENCH = 5;
-    const STONECUTTER = 6;
-    const BREWING_STAND = 7;
-    const ANVIL = 8;
-    const ENCHANT_TABLE = 9;
-    const DISPENSER = 10;
-    const DROPPER = 11;
-    const HOPPER = 12;
+    public const CHEST = 0;
+    public const DOUBLE_CHEST = 1;
+    public const PLAYER = 2;
+    public const FURNACE = 3;
+    public const CRAFTING = 4;
+    public const WORKBENCH = 5;
+    public const STONECUTTER = 6;
+    public const BREWING_STAND = 7;
+    public const ANVIL = 8;
+    public const ENCHANT_TABLE = 9;
+    public const DISPENSER = 10;
+    public const DROPPER = 11;
+    public const HOPPER = 12;
 
     private static $default = [];
 

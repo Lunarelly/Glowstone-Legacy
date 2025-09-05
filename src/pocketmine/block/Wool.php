@@ -2,46 +2,28 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\block;
 
 use pocketmine\item\Tool;
 
 class Wool extends Solid
 {
-    const WHITE = 0;
-    const ORANGE = 1;
-    const MAGENTA = 2;
-    const LIGHT_BLUE = 3;
-    const YELLOW = 4;
-    const LIME = 5;
-    const PINK = 6;
-    const GRAY = 7;
-    const LIGHT_GRAY = 8;
-    const CYAN = 9;
-    const PURPLE = 10;
-    const BLUE = 11;
-    const BROWN = 12;
-    const GREEN = 13;
-    const RED = 14;
-    const BLACK = 15;
+    public const WHITE = 0;
+    public const ORANGE = 1;
+    public const MAGENTA = 2;
+    public const LIGHT_BLUE = 3;
+    public const YELLOW = 4;
+    public const LIME = 5;
+    public const PINK = 6;
+    public const GRAY = 7;
+    public const LIGHT_GRAY = 8;
+    public const CYAN = 9;
+    public const PURPLE = 10;
+    public const BLUE = 11;
+    public const BROWN = 12;
+    public const GREEN = 13;
+    public const RED = 14;
+    public const BLACK = 15;
 
     protected $id = self::WOOL;
 

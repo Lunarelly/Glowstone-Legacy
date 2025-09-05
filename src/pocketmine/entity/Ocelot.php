@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\entity;
 
 use pocketmine\level\format\FullChunk;
@@ -30,14 +12,14 @@ use pocketmine\Player;
 
 class Ocelot extends Animal
 {
-    const NETWORK_ID = 22;
+    public const NETWORK_ID = 22;
 
-    const DATA_CAT_TYPE = 18;
+    public const DATA_CAT_TYPE = 18;
 
-    const TYPE_WILD = 0;
-    const TYPE_TUXEDO = 1;
-    const TYPE_TABBY = 2;
-    const TYPE_SIAMESE = 3;
+    public const TYPE_WILD = 0;
+    public const TYPE_TUXEDO = 1;
+    public const TYPE_TABBY = 2;
+    public const TYPE_SIAMESE = 3;
 
     public $width = 0.312;
     public $length = 2.188;

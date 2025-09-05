@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\item;
 
 use pocketmine\entity\Effect;
@@ -27,55 +9,55 @@ use pocketmine\entity\Effect;
 class Potion extends Item
 {
 
-    const WATER_BOTTLE = 0;
-    const AWKWARD = 4;
-    const THICK = 3;
-    const MUNDANE_EXTENDED = 2;
-    const MUNDANE = 1;
+    public const WATER_BOTTLE = 0;
+    public const AWKWARD = 4;
+    public const THICK = 3;
+    public const MUNDANE_EXTENDED = 2;
+    public const MUNDANE = 1;
 
-    const REGENERATION = 28;
-    const REGENERATION_T = 29;
-    const REGENERATION_TWO = 30;
+    public const REGENERATION = 28;
+    public const REGENERATION_T = 29;
+    public const REGENERATION_TWO = 30;
 
-    const SPEED = 14;
-    const SPEED_T = 15;
-    const SPEED_TWO = 16;
+    public const SPEED = 14;
+    public const SPEED_T = 15;
+    public const SPEED_TWO = 16;
 
-    const FIRE_RESISTANCE = 12;
-    const FIRE_RESISTANCE_T = 13;
+    public const FIRE_RESISTANCE = 12;
+    public const FIRE_RESISTANCE_T = 13;
 
-    const HEALING = 21;
-    const HEALING_TWO = 22;
+    public const HEALING = 21;
+    public const HEALING_TWO = 22;
 
-    const NIGHT_VISION = 5;
-    const NIGHT_VISION_T = 6;
+    public const NIGHT_VISION = 5;
+    public const NIGHT_VISION_T = 6;
 
-    const STRENGTH = 31;
-    const STRENGTH_T = 32;
-    const STRENGTH_TWO = 33;
+    public const STRENGTH = 31;
+    public const STRENGTH_T = 32;
+    public const STRENGTH_TWO = 33;
 
-    const LEAPING = 9;
-    const LEAPING_T = 10;
-    const LEAPING_TWO = 11;
+    public const LEAPING = 9;
+    public const LEAPING_T = 10;
+    public const LEAPING_TWO = 11;
 
-    const WATER_BREATHING = 19;
-    const WATER_BREATHING_T = 20;
+    public const WATER_BREATHING = 19;
+    public const WATER_BREATHING_T = 20;
 
-    const INVISIBILITY = 7;
-    const INVISIBILITY_T = 8;
+    public const INVISIBILITY = 7;
+    public const INVISIBILITY_T = 8;
 
-    const POISON = 25;
-    const POISON_T = 26;
-    const POISON_TWO = 27;
+    public const POISON = 25;
+    public const POISON_T = 26;
+    public const POISON_TWO = 27;
 
-    const WEAKNESS = 34;
-    const WEAKNESS_T = 35;
+    public const WEAKNESS = 34;
+    public const WEAKNESS_T = 35;
 
-    const SLOWNESS = 17;
-    const SLOWNESS_T = 18;
+    public const SLOWNESS = 17;
+    public const SLOWNESS_T = 18;
 
-    const HARMING = 23;
-    const HARMING_TWO = 24;
+    public const HARMING = 23;
+    public const HARMING_TWO = 24;
 
     static public $POTION_LIST = [
         self::WATER_BOTTLE => self::WATER_BOTTLE,

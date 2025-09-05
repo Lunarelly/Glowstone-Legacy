@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\event\entity;
 
 use pocketmine\entity\Creeper;
@@ -28,9 +10,9 @@ use pocketmine\event\Cancellable;
 
 class CreeperPowerEvent extends EntityEvent implements Cancellable
 {
-    const CAUSE_SET_ON = 0;
-    const CAUSE_SET_OFF = 1;
-    const CAUSE_LIGHTNING = 2;
+    public const CAUSE_SET_ON = 0;
+    public const CAUSE_SET_OFF = 1;
+    public const CAUSE_LIGHTNING = 2;
     public static $handlerList = null;
     /** @var  Lightning */
     private $lightning;

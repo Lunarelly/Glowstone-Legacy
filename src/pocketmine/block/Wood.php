@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\block;
 
 use pocketmine\item\Item;
@@ -28,10 +10,10 @@ use pocketmine\Player;
 
 class Wood extends Solid
 {
-    const OAK = 0;
-    const SPRUCE = 1;
-    const BIRCH = 2;
-    const JUNGLE = 3;
+    public const OAK = 0;
+    public const SPRUCE = 1;
+    public const BIRCH = 2;
+    public const JUNGLE = 3;
 
     protected $id = self::WOOD;
 

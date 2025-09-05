@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\level\generator\biome;
 
 use pocketmine\block\Block;
@@ -42,21 +24,21 @@ use pocketmine\utils\Random;
 abstract class Biome
 {
 
-    const OCEAN = 0;
-    const PLAINS = 1;
-    const DESERT = 2;
-    const MOUNTAINS = 3;
-    const FOREST = 4;
-    const TAIGA = 5;
-    const SWAMP = 6;
-    const RIVER = 7;
+    public const OCEAN = 0;
+    public const PLAINS = 1;
+    public const DESERT = 2;
+    public const MOUNTAINS = 3;
+    public const FOREST = 4;
+    public const TAIGA = 5;
+    public const SWAMP = 6;
+    public const RIVER = 7;
 
-    const HELL = 8;
+    public const HELL = 8;
 
-    const ICE_PLAINS = 12;
-    const SMALL_MOUNTAINS = 20;
-    const BIRCH_FOREST = 27;
-    const MAX_BIOMES = 256;
+    public const ICE_PLAINS = 12;
+    public const SMALL_MOUNTAINS = 20;
+    public const BIRCH_FOREST = 27;
+    public const MAX_BIOMES = 256;
 
     /** @var Biome[] */
     private static $biomes = [];

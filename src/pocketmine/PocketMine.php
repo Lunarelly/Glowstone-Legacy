@@ -83,14 +83,14 @@ namespace pocketmine {
      * Enjoy it as much as I did writing it. I don't want to do it again.
      */
 
-    if (Phar::running(true) !== "") {
-        @define('pocketmine\PATH', Phar::running(true) . "/");
+    if (Phar::running() !== "") {
+        @define('pocketmine\PATH', Phar::running() . "/");
     } else {
         @define('pocketmine\PATH', getcwd() . DIRECTORY_SEPARATOR);
     }
 
-    if (version_compare("7.0", PHP_VERSION) > 0) {
-        echo "[Glowstone] You must use PHP >= 7.0" . PHP_EOL;
+    if (version_compare("8.3", PHP_VERSION) > 0) {
+        echo "[Glowstone] You must use PHP >= 8.3" . PHP_EOL;
         echo "[Glowstone] Please use the installer provided on the homepage." . PHP_EOL;
         exit(1);
     }
@@ -117,14 +117,6 @@ namespace pocketmine {
         exit(1);
     }
 
-    // Backwards compatibility
-    const SERVER_NAME = GlowstoneInfo::NAME;
-    const VERSION = GlowstoneInfo::VERSION;
-    const API_VERSION = GlowstoneInfo::API;
-    const CODENAME = GlowstoneInfo::CODENAME;
-    const MINECRAFT_VERSION = GlowstoneInfo::MINECRAFT_VERSION;
-    const MINECRAFT_VERSION_NETWORK = GlowstoneInfo::MINECRAFT_VERSION_NETWORK;
-    const GLOWSTONE_API_VERSION = GlowstoneInfo::GLOWSTONE_API;
     set_time_limit(0);
 
     gc_enable();
@@ -181,7 +173,7 @@ namespace pocketmine {
          * an incorrect timezone abbreviation in php.ini apparently.
          */
         $timezone = ini_get("date.timezone");
-        if (strpos($timezone, "/") === false) {
+        if (!str_contains($timezone, "/")) {
             $default_timezone = timezone_name_from_abbr($timezone);
             ini_set("date.timezone", $default_timezone);
             date_default_timezone_set($default_timezone);
@@ -259,7 +251,7 @@ namespace pocketmine {
             case 'mac':
                 if (is_link('/etc/localtime')) {
                     $filename = readlink('/etc/localtime');
-                    if (strpos($filename, '/usr/share/zoneinfo/') === 0) {
+                    if (str_starts_with($filename, '/usr/share/zoneinfo/')) {
                         $timezone = substr($filename, 20);
                         return trim($timezone);
                     }
@@ -281,11 +273,11 @@ namespace pocketmine {
     function parse_offset($offset)
     {
         //Make signed offsets unsigned for date_parse
-        if (strpos($offset, '-') !== false) {
+        if (str_contains($offset, '-')) {
             $negative_offset = true;
             $offset = str_replace('-', '', $offset);
         } else {
-            if (strpos($offset, '+') !== false) {
+            if (str_contains($offset, '+')) {
                 $negative_offset = false;
                 $offset = str_replace('+', '', $offset);
             } else {
@@ -376,16 +368,12 @@ namespace pocketmine {
         for ($i = (int)$start; isset($trace[$i]); ++$i, ++$j) {
             $params = "";
             if (isset($trace[$i]["args"]) or isset($trace[$i]["params"])) {
-                if (isset($trace[$i]["args"])) {
-                    $args = $trace[$i]["args"];
-                } else {
-                    $args = $trace[$i]["params"];
-                }
+                $args = $trace[$i]["args"] ?? $trace[$i]["params"];
                 foreach ($args as $name => $value) {
                     $params .= (is_object($value) ? get_class($value) . " " . (method_exists($value, "__toString") ? $value->__toString() : "object") : gettype($value) . " " . (is_array($value) ? "Array()" : Utils::printable(@strval($value)))) . ", ";
                 }
             }
-            $messages[] = "#$j " . (isset($trace[$i]["file"]) ? cleanPath($trace[$i]["file"]) : "") . "(" . (isset($trace[$i]["line"]) ? $trace[$i]["line"] : "") . "): " . (isset($trace[$i]["class"]) ? $trace[$i]["class"] . (($trace[$i]["type"] === "dynamic" or $trace[$i]["type"] === "->") ? "->" : "::") : "") . $trace[$i]["function"] . "(" . Utils::printable(substr($params, 0, -2)) . ")";
+            $messages[] = "#$j " . (isset($trace[$i]["file"]) ? cleanPath($trace[$i]["file"]) : "") . "(" . ($trace[$i]["line"] ?? "") . "): " . (isset($trace[$i]["class"]) ? $trace[$i]["class"] . (($trace[$i]["type"] === "dynamic" or $trace[$i]["type"] === "->") ? "->" : "::") : "") . $trace[$i]["function"] . "(" . Utils::printable(substr($params, 0, -2)) . ")";
         }
 
         return $messages;
@@ -470,11 +458,11 @@ namespace pocketmine {
         $lang = $inst->getDefaultLang();
     }
     ThreadManager::init();
-    $server = new Server($autoloader, $logger, PATH, DATA, PLUGIN_PATH, $lang);
+    new Server($autoloader, $logger, PATH, DATA, PLUGIN_PATH, $lang);
 
     $logger->info("Stopping Glowstone");
 
-    foreach (ThreadManager::getInstance()->getAll() as $id => $thread) {
+    foreach (ThreadManager::getInstance()->getAll() as $thread) {
         $logger->debug("Stopping " . (new ReflectionClass($thread))->getShortName() . " thread");
         $thread->quit();
     }

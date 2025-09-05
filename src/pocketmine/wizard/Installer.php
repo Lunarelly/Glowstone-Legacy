@@ -3,24 +3,6 @@
 declare(strict_types=1);
 
 /**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
-/**
  * Set-up wizard used on the first run
  * Can be disabled with --no-wizard
  */
@@ -34,13 +16,13 @@ use const pocketmine\DATA;
 
 class Installer
 {
-    const DEFAULT_NAME = "Glowstone server";
-    const DEFAULT_PORT = 19132;
-    const DEFAULT_MEMORY = 4096;
-    const DEFAULT_PLAYERS = 100;
-    const DEFAULT_GAMEMODE = 0;
-    const DEFAULT_LEVEL_NAME = "world";
-    const DEFAULT_LEVEL_TYPE = "DEFAULT";
+    public const DEFAULT_NAME = "Glowstone server";
+    public const DEFAULT_PORT = 19132;
+    public const DEFAULT_MEMORY = 4096;
+    public const DEFAULT_PLAYERS = 100;
+    public const DEFAULT_GAMEMODE = 0;
+    public const DEFAULT_LEVEL_NAME = "world";
+    public const DEFAULT_LEVEL_TYPE = "DEFAULT";
 
     private $defaultLang;
 

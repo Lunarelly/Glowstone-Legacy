@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\command\defaults;
 
 use pocketmine\command\CommandSender;
@@ -60,11 +42,11 @@ class StatusCommand extends VanillaCommand
         $days = null;
 
         if ($time >= 60) {
-            $minutes = floor(($time % 3600) / 60);
+            $minutes = floor(((int)$time % 3600) / 60);
             if ($time >= 3600) {
-                $hours = floor(($time % (3600 * 24)) / 3600);
+                $hours = floor(((int)$time % (3600 * 24)) / 3600);
                 if ($time >= 3600 * 24) {
-                    $days = floor($time / (3600 * 24));
+                    $days = floor((int)$time / (3600 * 24));
                 }
             }
         }
@@ -80,14 +62,14 @@ class StatusCommand extends VanillaCommand
         $sender->sendMessage(TextFormat::GOLD . "Uptime: " . TextFormat::RED . $uptime);
 
         $tpsColor = TextFormat::GREEN;
-        if ($server->getTicksPerSecond() < 17) {
+        if ($server->getTicksPerSecond() < 17 && $server->getTicksPerSecond() >= 12) {
             $tpsColor = TextFormat::GOLD;
         } elseif ($server->getTicksPerSecond() < 12) {
             $tpsColor = TextFormat::RED;
         }
 
         $tpsColorAverage = TextFormat::GREEN;
-        if ($server->getTicksPerSecondAverage() < 17) {
+        if ($server->getTicksPerSecondAverage() < 17 && $server->getTicksPerSecondAverage() >= 12) {
             $tpsColorAverage = TextFormat::GOLD;
         } elseif ($server->getTicksPerSecondAverage() < 12) {
             $tpsColorAverage = TextFormat::RED;

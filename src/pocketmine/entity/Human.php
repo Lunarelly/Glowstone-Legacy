@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\entity;
 
 use InvalidArgumentException;
@@ -45,11 +27,11 @@ use ReflectionClass;
 class Human extends Creature implements ProjectileSource, InventoryHolder
 {
 
-    const DATA_PLAYER_FLAG_SLEEP = 1;
-    const DATA_PLAYER_FLAG_DEAD = 2;
+    public const DATA_PLAYER_FLAG_SLEEP = 1;
+    public const DATA_PLAYER_FLAG_DEAD = 2;
 
-    const DATA_PLAYER_FLAGS = 16;
-    const DATA_PLAYER_BED_POSITION = 17;
+    public const DATA_PLAYER_FLAGS = 16;
+    public const DATA_PLAYER_BED_POSITION = 17;
     public $width = 0.6;
     public $length = 0.6;
     public $height = 1.8;

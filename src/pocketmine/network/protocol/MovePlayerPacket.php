@@ -2,33 +2,15 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\network\protocol;
 
 class MovePlayerPacket extends DataPacket
 {
-    const NETWORK_ID = Info::MOVE_PLAYER_PACKET;
+    public const int NETWORK_ID = ProtocolInfo::MOVE_PLAYER_PACKET;
 
-    const MODE_NORMAL = 0;
-    const MODE_RESET = 1;
-    const MODE_ROTATION = 2;
+    public const MODE_NORMAL = 0;
+    public const MODE_RESET = 1;
+    public const MODE_ROTATION = 2;
 
     public $eid;
     public $x;
@@ -40,13 +22,13 @@ class MovePlayerPacket extends DataPacket
     public $mode = self::MODE_NORMAL;
     public $onGround;
 
-    public function clean()
+    public function clean(): static
     {
         $this->teleport = false;
         return parent::clean();
     }
 
-    public function decode()
+    public function decode(): void
     {
         $this->eid = $this->getLong();
         $this->x = $this->getFloat();
@@ -59,7 +41,7 @@ class MovePlayerPacket extends DataPacket
         $this->onGround = $this->getByte() > 0;
     }
 
-    public function encode()
+    public function encode(): void
     {
         $this->reset();
         $this->putLong($this->eid);

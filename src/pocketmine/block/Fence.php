@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\block;
 
 use pocketmine\item\Tool;
@@ -29,12 +11,12 @@ use pocketmine\math\Vector3;
 class Fence extends Transparent
 {
 
-    const FENCE_OAK = 0;
-    const FENCE_SPRUCE = 1;
-    const FENCE_BIRCH = 2;
-    const FENCE_JUNGLE = 3;
-    const FENCE_ACACIA = 4;
-    const FENCE_DARKOAK = 5;
+    public const FENCE_OAK = 0;
+    public const FENCE_SPRUCE = 1;
+    public const FENCE_BIRCH = 2;
+    public const FENCE_JUNGLE = 3;
+    public const FENCE_ACACIA = 4;
+    public const FENCE_DARKOAK = 5;
 
     protected $id = self::FENCE;
 

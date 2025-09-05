@@ -3,24 +3,6 @@
 declare(strict_types=1);
 
 /**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
-/**
  * Permission related classes
  */
 
@@ -35,10 +17,10 @@ use Throwable;
  */
 class Permission
 {
-    const DEFAULT_OP = "op";
-    const DEFAULT_NOT_OP = "notop";
-    const DEFAULT_TRUE = "true";
-    const DEFAULT_FALSE = "false";
+    public const DEFAULT_OP = "op";
+    public const DEFAULT_NOT_OP = "notop";
+    public const DEFAULT_TRUE = "true";
+    public const DEFAULT_FALSE = "false";
 
     public static $DEFAULT_PERMISSION = self::DEFAULT_OP;
     /** @var string */

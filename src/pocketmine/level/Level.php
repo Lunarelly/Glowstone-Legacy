@@ -127,18 +127,18 @@ use Throwable;
 class Level implements ChunkManager, Metadatable
 {
 
-    const BLOCK_UPDATE_NORMAL = 1;
-    const BLOCK_UPDATE_RANDOM = 2;
-    const BLOCK_UPDATE_SCHEDULED = 3;
-    const BLOCK_UPDATE_WEAK = 4;
-    const BLOCK_UPDATE_TOUCH = 5;
-    const TIME_DAY = 0;
-    const TIME_SUNSET = 12000;
-    const TIME_NIGHT = 14000;
-    const TIME_SUNRISE = 23000;
-    const TIME_FULL = 24000;
-    const DIMENSION_NORMAL = 0;
-    const DIMENSION_NETHER = 1;
+    public const BLOCK_UPDATE_NORMAL = 1;
+    public const BLOCK_UPDATE_RANDOM = 2;
+    public const BLOCK_UPDATE_SCHEDULED = 3;
+    public const BLOCK_UPDATE_WEAK = 4;
+    public const BLOCK_UPDATE_TOUCH = 5;
+    public const TIME_DAY = 0;
+    public const TIME_SUNSET = 12000;
+    public const TIME_NIGHT = 14000;
+    public const TIME_SUNRISE = 23000;
+    public const TIME_FULL = 24000;
+    public const DIMENSION_NORMAL = 0;
+    public const DIMENSION_NETHER = 1;
     public static $COMPRESSION_LEVEL = 8;
     private static $levelIdCounter = 1;
     private static $chunkLoaderCounter = 1;

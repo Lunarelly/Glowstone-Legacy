@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\event\entity;
 
 use pocketmine\entity\Entity;
@@ -27,11 +9,11 @@ use pocketmine\event\Cancellable;
 
 class EntityRegainHealthEvent extends EntityEvent implements Cancellable
 {
-    const CAUSE_REGEN = 0;
-    const CAUSE_EATING = 1;
-    const CAUSE_MAGIC = 2;
-    const CAUSE_CUSTOM = 3;
-    const CAUSE_SATURATION = 4;
+    public const CAUSE_REGEN = 0;
+    public const CAUSE_EATING = 1;
+    public const CAUSE_MAGIC = 2;
+    public const CAUSE_CUSTOM = 3;
+    public const CAUSE_SATURATION = 4;
     public static $handlerList = null;
     private $amount;
     private $reason;

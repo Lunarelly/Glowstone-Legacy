@@ -8,7 +8,7 @@ use Random\RandomException;
 
 final class Crypto
 {
-    private const CIPHER = 'AES-256-CBC';
+    private public const CIPHER = 'AES-256-CBC';
 
     /** @throws RandomException */
     public static function aesEncode(string $str, string $key): string

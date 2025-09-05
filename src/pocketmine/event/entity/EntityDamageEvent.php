@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\event\entity;
 
 use Exception;
@@ -33,32 +15,32 @@ use UnexpectedValueException;
 
 class EntityDamageEvent extends EntityEvent implements Cancellable
 {
-    const MODIFIER_BASE = 0;
-    const MODIFIER_RESISTANCE = 1;
-    const MODIFIER_ARMOR = 2;
-    const MODIFIER_PROTECTION = 3;
-    const MODIFIER_STRENGTH = 4;
-    const MODIFIER_WEAKNESS = 5;
-    const MODIFIER_CRITICAL = 6;
-    const MODIFIER_ENCHANTMENT_PROTECTION = 7;
-    const MODIFIER_ENCHANTMENT_SHARPNESS = 8;
-    const CAUSE_CONTACT = 0;
-    const CAUSE_ENTITY_ATTACK = 1;
-    const CAUSE_PROJECTILE = 2;
-    const CAUSE_SUFFOCATION = 3;
-    const CAUSE_FALL = 4;
-    const CAUSE_FIRE = 5;
-    const CAUSE_FIRE_TICK = 6;
-    const CAUSE_LAVA = 7;
-    const CAUSE_DROWNING = 8;
-    const CAUSE_BLOCK_EXPLOSION = 9;
-    const CAUSE_ENTITY_EXPLOSION = 10;
-    const CAUSE_VOID = 11;
-    const CAUSE_SUICIDE = 12;
-    const CAUSE_MAGIC = 13;
-    const CAUSE_CUSTOM = 14;
-    const CAUSE_STARVATION = 15;
-    const CAUSE_LIGHTNING = 16;
+    public const MODIFIER_BASE = 0;
+    public const MODIFIER_RESISTANCE = 1;
+    public const MODIFIER_ARMOR = 2;
+    public const MODIFIER_PROTECTION = 3;
+    public const MODIFIER_STRENGTH = 4;
+    public const MODIFIER_WEAKNESS = 5;
+    public const MODIFIER_CRITICAL = 6;
+    public const MODIFIER_ENCHANTMENT_PROTECTION = 7;
+    public const MODIFIER_ENCHANTMENT_SHARPNESS = 8;
+    public const CAUSE_CONTACT = 0;
+    public const CAUSE_ENTITY_ATTACK = 1;
+    public const CAUSE_PROJECTILE = 2;
+    public const CAUSE_SUFFOCATION = 3;
+    public const CAUSE_FALL = 4;
+    public const CAUSE_FIRE = 5;
+    public const CAUSE_FIRE_TICK = 6;
+    public const CAUSE_LAVA = 7;
+    public const CAUSE_DROWNING = 8;
+    public const CAUSE_BLOCK_EXPLOSION = 9;
+    public const CAUSE_ENTITY_EXPLOSION = 10;
+    public const CAUSE_VOID = 11;
+    public const CAUSE_SUICIDE = 12;
+    public const CAUSE_MAGIC = 13;
+    public const CAUSE_CUSTOM = 14;
+    public const CAUSE_STARVATION = 15;
+    public const CAUSE_LIGHTNING = 16;
     public static $handlerList = null;
     private $cause;
     /** @var array */

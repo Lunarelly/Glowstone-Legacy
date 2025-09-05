@@ -6,15 +6,15 @@ namespace pocketmine\network\protocol;
 
 class SetPlayerGameTypePacket extends DataPacket
 {
-    const NETWORK_ID = Info::SET_PLAYER_GAMETYPE_PACKET;
+    public const int NETWORK_ID = ProtocolInfo::SET_PLAYER_GAMETYPE_PACKET;
 
     public $gamemode;
 
-    public function decode()
+    public function decode(): void
     {
     }
 
-    public function encode()
+    public function encode(): void
     {
         $this->reset();
         $this->putInt($this->gamemode);

@@ -2,43 +2,25 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\network\protocol;
 
 class TextPacket extends DataPacket
 {
-    const NETWORK_ID = Info::TEXT_PACKET;
+    public const int NETWORK_ID = ProtocolInfo::TEXT_PACKET;
 
-    const TYPE_RAW = 0;
-    const TYPE_CHAT = 1;
-    const TYPE_TRANSLATION = 2;
-    const TYPE_POPUP = 3;
-    const TYPE_TIP = 4;
-    const TYPE_SYSTEM = 5;
+    public const TYPE_RAW = 0;
+    public const TYPE_CHAT = 1;
+    public const TYPE_TRANSLATION = 2;
+    public const TYPE_POPUP = 3;
+    public const TYPE_TIP = 4;
+    public const TYPE_SYSTEM = 5;
 
     public $type;
     public $source;
     public $message;
     public $parameters = [];
 
-    public function decode()
+    public function decode(): void
     {
         $this->type = $this->getByte();
         switch ($this->type) {
@@ -59,7 +41,7 @@ class TextPacket extends DataPacket
         }
     }
 
-    public function encode()
+    public function encode(): void
     {
         $this->reset();
         $this->putByte($this->type);

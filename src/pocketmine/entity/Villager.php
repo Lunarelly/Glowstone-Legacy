@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\entity;
 
 use pocketmine\level\format\FullChunk;
@@ -30,16 +12,16 @@ use pocketmine\Player;
 
 class Villager extends Creature implements NPC, Ageable
 {
-    const PROFESSION_FARMER = 0;
-    const PROFESSION_LIBRARIAN = 1;
-    const PROFESSION_PRIEST = 2;
-    const PROFESSION_BLACKSMITH = 3;
-    const PROFESSION_BUTCHER = 4;
-    //const PROFESSION_GENERIC = 5;
+    public const PROFESSION_FARMER = 0;
+    public const PROFESSION_LIBRARIAN = 1;
+    public const PROFESSION_PRIEST = 2;
+    public const PROFESSION_BLACKSMITH = 3;
+    public const PROFESSION_BUTCHER = 4;
+    //public const PROFESSION_GENERIC = 5;
 
-    const NETWORK_ID = 15;
+    public const NETWORK_ID = 15;
 
-    const DATA_PROFESSION_ID = 16;
+    public const DATA_PROFESSION_ID = 16;
 
     public $width = 0.6;
     public $length = 0.6;

@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\item;
 
 use pocketmine\block\Block;
@@ -28,18 +10,18 @@ use pocketmine\item\enchantment\Enchantment;
 
 abstract class Tool extends Item
 {
-    const TIER_WOODEN = 1;
-    const TIER_GOLD = 2;
-    const TIER_STONE = 3;
-    const TIER_IRON = 4;
-    const TIER_DIAMOND = 5;
+    public const TIER_WOODEN = 1;
+    public const TIER_GOLD = 2;
+    public const TIER_STONE = 3;
+    public const TIER_IRON = 4;
+    public const TIER_DIAMOND = 5;
 
-    const TYPE_NONE = 0;
-    const TYPE_SWORD = 1;
-    const TYPE_SHOVEL = 2;
-    const TYPE_PICKAXE = 3;
-    const TYPE_AXE = 4;
-    const TYPE_SHEARS = 5;
+    public const TYPE_NONE = 0;
+    public const TYPE_SWORD = 1;
+    public const TYPE_SHOVEL = 2;
+    public const TYPE_PICKAXE = 3;
+    public const TYPE_AXE = 4;
+    public const TYPE_SHEARS = 5;
 
     public function __construct($id, $meta = 0, $count = 1, $name = "Unknown")
     {

@@ -2,27 +2,9 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\scheduler;
 
-use pocketmine\network\protocol\Info;
+use pocketmine\network\protocol\ProtocolInfo;
 use pocketmine\Server;
 use pocketmine\utils\Utils;
 use pocketmine\utils\VersionString;
@@ -31,9 +13,9 @@ use Throwable;
 class SendUsageTask extends AsyncTask
 {
 
-    const TYPE_OPEN = 1;
-    const TYPE_STATUS = 2;
-    const TYPE_CLOSE = 3;
+    public const TYPE_OPEN = 1;
+    public const TYPE_STATUS = 2;
+    public const TYPE_CLOSE = 3;
 
     public $endpoint;
     public $data;
@@ -61,7 +43,7 @@ class SendUsageTask extends AsyncTask
                     "build" => $version->getBuild(),
                     "api" => $server->getApiVersion(),
                     "minecraftVersion" => $server->getVersion(),
-                    "protocol" => Info::CURRENT_PROTOCOL
+                    "protocol" => ProtocolInfo::CURRENT_PROTOCOL
                 ];
 
                 $data["system"] = [

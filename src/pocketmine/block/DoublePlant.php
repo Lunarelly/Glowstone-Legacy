@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\block;
 
 use pocketmine\item\Item;
@@ -29,12 +11,12 @@ use pocketmine\Player;
 class DoublePlant extends Flowable
 {
 
-    const SUNFLOWER = 0;
-    const LILAC = 1;
-    const DOUBLE_TALLGRASS = 2;
-    const LARGE_FERN = 3;
-    const ROSE_BUSH = 4;
-    const PEONY = 6;
+    public const SUNFLOWER = 0;
+    public const LILAC = 1;
+    public const DOUBLE_TALLGRASS = 2;
+    public const LARGE_FERN = 3;
+    public const ROSE_BUSH = 4;
+    public const PEONY = 6;
 
     protected $id = self::DOUBLE_PLANT;
 

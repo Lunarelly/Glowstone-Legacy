@@ -2,162 +2,151 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\math;
 
 use pocketmine\utils\Random;
+use Stringable;
 
-/**
- * WARNING: This class is available on the PocketMine-MP Zephir project.
- * If this class is modified, remember to modify the PHP C extension.
- */
-class Vector2
+class Vector2 implements Stringable
 {
-    public $x;
-    public $y;
+    public function __construct(
+        public int|float
+ $x = 0,
+        public int|float
+ $y = 0
+    ) {}
 
-    public function __construct($x = 0, $y = 0)
-    {
-        $this->x = $x;
-        $this->y = $y;
-    }
-
-    public static function createRandomDirection(Random $random)
+    public static function createRandomDirection(Random $random): self
     {
         return VectorMath::getDirection2D($random->nextFloat() * 2 * pi());
     }
 
-    public function getX()
+    public function getX(): int|float
+
     {
         return $this->x;
     }
 
-    public function getY()
+    public function getY(): int|float
+
     {
         return $this->y;
     }
 
-    public function getFloorX()
+    public function getFloorX(): int
     {
         return (int)$this->x;
     }
 
-    public function getFloorY()
+    public function getFloorY(): int
     {
         return (int)$this->y;
     }
 
-    public function subtract($x, $y = 0)
+    public function subtract(self|int|float
+ $x, int|float
+ $y = 0): self
     {
-        if ($x instanceof Vector2) {
+        if ($x instanceof self) {
             return $this->add(-$x->x, -$x->y);
         } else {
             return $this->add(-$x, -$y);
         }
     }
 
-    public function add($x, $y = 0)
+    public function add(self|int|float
+ $x, int|float
+ $y = 0): self
     {
-        if ($x instanceof Vector2) {
+        if ($x instanceof self) {
             return $this->add($x->x, $x->y);
         } else {
-            return new Vector2($this->x + $x, $this->y + $y);
+            return new self($this->x + $x, $this->y + $y);
         }
     }
 
-    public function ceil()
+    public function ceil(): self
     {
-        return new Vector2((int)($this->x + 1), (int)($this->y + 1));
+        return new self((int)($this->x + 1), (int)($this->y + 1));
     }
 
-    public function floor()
+    public function floor(): self
     {
-        return new Vector2((int)$this->x, (int)$this->y);
+        return new self((int)$this->x, (int)$this->y);
     }
 
-    public function round()
+    public function round(): self
     {
-        return new Vector2(round($this->x), round($this->y));
+        return new self(round($this->x), round($this->y));
     }
 
-    public function abs()
+    public function abs(): self
     {
-        return new Vector2(abs($this->x), abs($this->y));
+        return new self(abs($this->x), abs($this->y));
     }
 
-    public function multiply($number)
+    public function multiply($number): self
     {
-        return new Vector2($this->x * $number, $this->y * $number);
+        return new self($this->x * $number, $this->y * $number);
     }
 
-    public function distance($x, $y = 0)
+    public function distance(self|int|float
+ $x, int|float
+ $y = 0): float
     {
-        if ($x instanceof Vector2) {
+        if ($x instanceof self) {
             return sqrt($this->distanceSquared($x->x, $x->y));
         } else {
             return sqrt($this->distanceSquared($x, $y));
         }
     }
 
-    public function distanceSquared($x, $y = 0)
+    public function distanceSquared(self|int|float
+ $x, int|float
+ $y = 0): int|float
+
     {
-        if ($x instanceof Vector2) {
+        if ($x instanceof self) {
             return $this->distanceSquared($x->x, $x->y);
         } else {
             return pow($this->x - $x, 2) + pow($this->y - $y, 2);
         }
     }
 
-    public function length()
+    public function length(): float
     {
         return sqrt($this->lengthSquared());
     }
 
-    public function lengthSquared()
+    public function lengthSquared(): int|float
+
     {
         return $this->x * $this->x + $this->y * $this->y;
     }
 
-    public function normalize()
+    public function normalize(): self
     {
         $len = $this->lengthSquared();
         if ($len != 0) {
             return $this->divide(sqrt($len));
         }
-
-        return new Vector2(0, 0);
+        return new self(0, 0);
     }
 
-    public function divide($number)
+    public function divide(int|float
+ $number): self
     {
-        return new Vector2($this->x / $number, $this->y / $number);
+        return new self($this->x / $number, $this->y / $number);
     }
 
-    public function dot(Vector2 $v)
+    public function dot(self $v): int|float
+
     {
         return $this->x * $v->x + $this->y * $v->y;
     }
 
-    public function __toString()
+    public function __toString(): string
     {
-        return "Vector2(x=" . $this->x . ",y=" . $this->y . ")";
+        return "Vector3(x=" . $this->x . ",y=" . $this->y . ")";
     }
-
 }

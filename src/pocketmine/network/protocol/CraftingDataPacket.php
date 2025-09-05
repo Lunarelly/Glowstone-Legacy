@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\network\protocol;
 
 use pocketmine\inventory\FurnaceRecipe;
@@ -30,13 +12,13 @@ use pocketmine\utils\BinaryStream;
 
 class CraftingDataPacket extends DataPacket
 {
-    const NETWORK_ID = Info::CRAFTING_DATA_PACKET;
+    public const int NETWORK_ID = ProtocolInfo::CRAFTING_DATA_PACKET;
 
-    const ENTRY_SHAPELESS = 0;
-    const ENTRY_SHAPED = 1;
-    const ENTRY_FURNACE = 2;
-    const ENTRY_FURNACE_DATA = 3;
-    const ENTRY_ENCHANT_LIST = 4;
+    public const ENTRY_SHAPELESS = 0;
+    public const ENTRY_SHAPED = 1;
+    public const ENTRY_FURNACE = 2;
+    public const ENTRY_FURNACE_DATA = 3;
+    public const ENTRY_ENCHANT_LIST = 4;
 
     /** @var object[] */
     public $entries = [];
@@ -62,18 +44,18 @@ class CraftingDataPacket extends DataPacket
         $this->entries[] = $list;
     }
 
-    public function clean()
+    public function clean(): static
     {
         $this->entries = [];
         return parent::clean();
     }
 
-    public function decode()
+    public function decode(): void
     {
 
     }
 
-    public function encode()
+    public function encode(): void
     {
         $this->reset();
         $this->putInt(count($this->entries));

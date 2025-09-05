@@ -10,8 +10,8 @@ use pocketmine\item\Item;
 class RedMushroomBlock extends Solid
 {
 
-    const RED = 14;
-    const STEM = 10;
+    public const RED = 14;
+    public const STEM = 10;
 
     protected $id = self::RED_MUSHROOM_BLOCK;
 

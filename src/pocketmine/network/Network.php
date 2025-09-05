@@ -3,24 +3,6 @@
 declare(strict_types=1);
 
 /**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
-/**
  * Network-related classes
  */
 
@@ -53,8 +35,7 @@ use pocketmine\network\protocol\EntityEventPacket;
 use pocketmine\network\protocol\ExplodePacket;
 use pocketmine\network\protocol\FullChunkDataPacket;
 use pocketmine\network\protocol\HurtArmorPacket;
-use pocketmine\network\protocol\Info;
-use pocketmine\network\protocol\Info as ProtocolInfo;
+use pocketmine\network\protocol\ProtocolInfo;
 use pocketmine\network\protocol\InteractPacket;
 use pocketmine\network\protocol\ItemFrameDropItemPacket;
 use pocketmine\network\protocol\LevelEventPacket;
@@ -97,15 +78,15 @@ use const pocketmine\DEBUG;
 
 class Network
 {
-    const CHANNEL_NONE = 0;
-    const CHANNEL_PRIORITY = 1;
-    const CHANNEL_WORLD_CHUNKS = 2; //Priority channel, only to be used when it matters
-    const CHANNEL_MOVEMENT = 3; //Chunk sending
-    const CHANNEL_BLOCKS = 4; //Movement sending
-    const CHANNEL_WORLD_EVENTS = 5; //Block updates or explosions
-    const CHANNEL_ENTITY_SPAWNING = 6; //Entity, level or tile entity events
-    const CHANNEL_TEXT = 7; //Entity spawn/despawn channel
-    const CHANNEL_END = 31; //Chat and other text stuff
+    public const CHANNEL_NONE = 0;
+    public const CHANNEL_PRIORITY = 1;
+    public const CHANNEL_WORLD_CHUNKS = 2; //Priority channel, only to be used when it matters
+    public const CHANNEL_MOVEMENT = 3; //Chunk sending
+    public const CHANNEL_BLOCKS = 4; //Movement sending
+    public const CHANNEL_WORLD_EVENTS = 5; //Block updates or explosions
+    public const CHANNEL_ENTITY_SPAWNING = 6; //Entity, level or tile entity events
+    public const CHANNEL_TEXT = 7; //Entity spawn/despawn channel
+    public const CHANNEL_END = 31; //Chat and other text stuff
 
     public static $BATCH_THRESHOLD = 512;
     /** @var SplFixedArray */
@@ -320,7 +301,7 @@ class Network
                 $offset += $pkLen;
 
                 if (($pk = $this->getPacket(ord($buf[1]))) !== null) {
-                    if ($pk::NETWORK_ID === Info::BATCH_PACKET) {
+                    if ($pk::NETWORK_ID === ProtocolInfo::BATCH_PACKET) {
                         throw new InvalidStateException("Invalid BatchPacket inside BatchPacket");
                     }
 

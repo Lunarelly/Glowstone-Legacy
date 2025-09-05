@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\utils;
 
 use SplFixedArray;
@@ -27,22 +9,22 @@ use SplFixedArray;
 class Color
 {
 
-    const COLOR_DYE_BLACK = 0;//dye colors
-    const COLOR_DYE_RED = 1;
-    const COLOR_DYE_GREEN = 2;
-    const COLOR_DYE_BROWN = 3;
-    const COLOR_DYE_BLUE = 4;
-    const COLOR_DYE_PURPLE = 5;
-    const COLOR_DYE_CYAN = 6;
-    const COLOR_DYE_LIGHT_GRAY = 7;
-    const COLOR_DYE_GRAY = 8;
-    const COLOR_DYE_PINK = 9;
-    const COLOR_DYE_LIME = 10;
-    const COLOR_DYE_YELLOW = 11;
-    const COLOR_DYE_LIGHT_BLUE = 12;
-    const COLOR_DYE_MAGENTA = 13;
-    const COLOR_DYE_ORANGE = 14;
-    const COLOR_DYE_WHITE = 15;
+    public const COLOR_DYE_BLACK = 0;//dye colors
+    public const COLOR_DYE_RED = 1;
+    public const COLOR_DYE_GREEN = 2;
+    public const COLOR_DYE_BROWN = 3;
+    public const COLOR_DYE_BLUE = 4;
+    public const COLOR_DYE_PURPLE = 5;
+    public const COLOR_DYE_CYAN = 6;
+    public const COLOR_DYE_LIGHT_GRAY = 7;
+    public const COLOR_DYE_GRAY = 8;
+    public const COLOR_DYE_PINK = 9;
+    public const COLOR_DYE_LIME = 10;
+    public const COLOR_DYE_YELLOW = 11;
+    public const COLOR_DYE_LIGHT_BLUE = 12;
+    public const COLOR_DYE_MAGENTA = 13;
+    public const COLOR_DYE_ORANGE = 14;
+    public const COLOR_DYE_WHITE = 15;
     /** @var SplFixedArray */
     public static $dyeColors = null;
     private $red = 0;

@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\utils;
 
 use pocketmine\scheduler\FileWriteTask;
@@ -34,15 +16,15 @@ use const pocketmine\DEBUG;
  */
 class Config
 {
-    const DETECT = -1; //Detect by file extension
-    const PROPERTIES = 0; // .properties
-    const CNF = Config::PROPERTIES; // .cnf
-    const JSON = 1; // .js, .json
-    const YAML = 2; // .yml, .yaml
-    //const EXPORT = 3; // .export, .xport
-    const SERIALIZED = 4; // .sl
-    const ENUM = 5; // .txt, .list, .enum
-    const ENUMERATION = Config::ENUM;
+    public const DETECT = -1; //Detect by file extension
+    public const PROPERTIES = 0; // .properties
+    public const CNF = Config::PROPERTIES; // .cnf
+    public const JSON = 1; // .js, .json
+    public const YAML = 2; // .yml, .yaml
+    //public const EXPORT = 3; // .export, .xport
+    public const SERIALIZED = 4; // .sl
+    public const ENUM = 5; // .txt, .list, .enum
+    public const ENUMERATION = Config::ENUM;
     public static $formats = [
         "properties" => Config::PROPERTIES,
         "cnf" => Config::CNF,

@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\level\format\leveldb;
 
 use pocketmine\level\format\FullChunk;
@@ -40,20 +22,17 @@ use pocketmine\utils\LevelException;
 
 class LevelDB extends BaseLevelProvider
 {
-
-    const ENTRY_VERSION = "v";
-    const ENTRY_FLAGS = "f";
-    const ENTRY_EXTRA_DATA = "4";
-    const ENTRY_TICKS = "3";
-    const ENTRY_ENTITIES = "2";
-    const ENTRY_TILES = "1";
-    const ENTRY_TERRAIN = "0";
+    public const string ENTRY_VERSION = "v";
+    public const string ENTRY_FLAGS = "f";
+    public const string ENTRY_EXTRA_DATA = "4";
+    public const string ENTRY_TICKS = "3";
+    public const string ENTRY_ENTITIES = "2";
+    public const string ENTRY_TILES = "1";
+    public const string ENTRY_TERRAIN = "0";
 
     /** @var Chunk[] */
-    protected $chunks = [];
-
-    /** @var \LevelDB */
-    protected $db;
+    protected array $chunks = [];
+    protected \LevelDB $db;
 
     public function __construct(Level $level, $path)
     {
@@ -142,14 +121,12 @@ class LevelDB extends BaseLevelProvider
         $buffer = $nbt->write();
         file_put_contents($path . "level.dat", Binary::writeLInt(3) . Binary::writeLInt(strlen($buffer)) . $buffer);
 
-        $db = new \LevelDB($path . "/db");
-        $db->close();
+        new \LevelDB($path . "/db");
     }
 
     public function close()
     {
         $this->unloadChunks();
-        $this->db->close();
         $this->level = null;
     }
 
@@ -339,10 +316,7 @@ class LevelDB extends BaseLevelProvider
         $this->db->put($index . self::ENTRY_VERSION, "\x02");
     }
 
-    /**
-     * @return \LevelDB
-     */
-    public function getDatabase()
+    public function getDatabase(): \LevelDB
     {
         return $this->db;
     }

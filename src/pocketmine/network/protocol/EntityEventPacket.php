@@ -2,58 +2,40 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\network\protocol;
 
 class EntityEventPacket extends DataPacket
 {
-    const NETWORK_ID = Info::ENTITY_EVENT_PACKET;
+    public const int NETWORK_ID = ProtocolInfo::ENTITY_EVENT_PACKET;
 
-    const HURT_ANIMATION = 2;
-    const DEATH_ANIMATION = 3;
+    public const HURT_ANIMATION = 2;
+    public const DEATH_ANIMATION = 3;
 
-    const TAME_FAIL = 6;
-    const TAME_SUCCESS = 7;
-    const SHAKE_WET = 8;
-    const USE_ITEM = 9;
-    const EAT_GRASS_ANIMATION = 10;
-    const FISH_HOOK_BUBBLE = 11;
-    const FISH_HOOK_POSITION = 12;
-    const FISH_HOOK_HOOK = 13;
-    const FISH_HOOK_TEASE = 14;
-    const SQUID_INK_CLOUD = 15;
-    const AMBIENT_SOUND = 16;
-    const RESPAWN = 17;
+    public const TAME_FAIL = 6;
+    public const TAME_SUCCESS = 7;
+    public const SHAKE_WET = 8;
+    public const USE_ITEM = 9;
+    public const EAT_GRASS_ANIMATION = 10;
+    public const FISH_HOOK_BUBBLE = 11;
+    public const FISH_HOOK_POSITION = 12;
+    public const FISH_HOOK_HOOK = 13;
+    public const FISH_HOOK_TEASE = 14;
+    public const SQUID_INK_CLOUD = 15;
+    public const AMBIENT_SOUND = 16;
+    public const RESPAWN = 17;
 
     //TODO add new events
 
     public $eid;
     public $event;
 
-    public function decode()
+    public function decode(): void
     {
         $this->eid = $this->getLong();
         $this->event = $this->getByte();
     }
 
-    public function encode()
+    public function encode(): void
     {
         $this->reset();
         $this->putLong($this->eid);

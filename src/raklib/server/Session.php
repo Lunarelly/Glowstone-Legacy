@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/*
- *  ___	  _   _	_ _
- * | _ \__ _| |_| |  (_) |__
- * |   / _` | / / |__| | '_ \
- * |_|_\__,_|_\_\____|_|_.__/
- *
- * This project is not affiliated with Jenkins Software LLC nor RakNet.
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace raklib\server;
 
 use raklib\protocol\ACK;
@@ -43,13 +25,13 @@ use raklib\RakLib;
 
 class Session
 {
-    const STATE_UNCONNECTED = 0;
-    const STATE_CONNECTING_1 = 1;
-    const STATE_CONNECTING_2 = 2;
-    const STATE_CONNECTED = 3;
+    public const STATE_UNCONNECTED = 0;
+    public const STATE_CONNECTING_1 = 1;
+    public const STATE_CONNECTING_2 = 2;
+    public const STATE_CONNECTED = 3;
 
-    const MAX_SPLIT_SIZE = 128;
-    const MAX_SPLIT_COUNT = 4;
+    public const MAX_SPLIT_SIZE = 128;
+    public const MAX_SPLIT_COUNT = 4;
 
     public static $WINDOW_SIZE = 2048;
 

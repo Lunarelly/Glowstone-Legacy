@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/*
- *  ___	  _   _	_ _
- * | _ \__ _| |_| |  (_) |__
- * |   / _` | / / |__| | '_ \
- * |_|_\__,_|_\_\____|_|_.__/
- *
- * This project is not affiliated with Jenkins Software LLC nor RakNet.
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace raklib;
 
 if (!defined("ENDIANNESS")) {
@@ -28,8 +10,8 @@ if (!defined("ENDIANNESS")) {
 
 class Binary
 {
-    const BIG_ENDIAN = 0x00;
-    const LITTLE_ENDIAN = 0x01;
+    public const BIG_ENDIAN = 0x00;
+    public const LITTLE_ENDIAN = 0x01;
 
     /**
      * Reads a 3-byte big-endian number

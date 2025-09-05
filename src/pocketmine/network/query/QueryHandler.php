@@ -3,24 +3,6 @@
 declare(strict_types=1);
 
 /**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
-/**
  * Implementation of the UT3 Query Protocol (GameSpot)
  * Source: http://wiki.unrealadmin.org/UT3_query_protocol
  */
@@ -33,9 +15,9 @@ use pocketmine\utils\Utils;
 
 class QueryHandler
 {
-    const MAGIC = "\xfe\xfd";
-    const HANDSHAKE = 9;
-    const STATISTICS = 0;
+    public const MAGIC = "\xfe\xfd";
+    public const HANDSHAKE = 9;
+    public const STATISTICS = 0;
 
     private $server, $lastToken, $token, $longData, $shortData, $timeout;
 

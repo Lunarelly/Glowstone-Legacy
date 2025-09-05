@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\block;
 
 use pocketmine\item\Item;
@@ -29,15 +11,15 @@ use pocketmine\Player;
 
 class Flower extends Flowable
 {
-    const TYPE_POPPY = 0;
-    const TYPE_BLUE_ORCHID = 1;
-    const TYPE_ALLIUM = 2;
-    const TYPE_AZURE_BLUET = 3;
-    const TYPE_RED_TULIP = 4;
-    const TYPE_ORANGE_TULIP = 5;
-    const TYPE_WHITE_TULIP = 6;
-    const TYPE_PINK_TULIP = 7;
-    const TYPE_OXEYE_DAISY = 8;
+    public const TYPE_POPPY = 0;
+    public const TYPE_BLUE_ORCHID = 1;
+    public const TYPE_ALLIUM = 2;
+    public const TYPE_AZURE_BLUET = 3;
+    public const TYPE_RED_TULIP = 4;
+    public const TYPE_ORANGE_TULIP = 5;
+    public const TYPE_WHITE_TULIP = 6;
+    public const TYPE_PINK_TULIP = 7;
+    public const TYPE_OXEYE_DAISY = 8;
 
     protected $id = self::RED_FLOWER;
 

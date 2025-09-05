@@ -53,7 +53,7 @@ use pocketmine\utils\Random;
 
 class Normal extends Generator
 {
-    const NAME = "Normal";
+    public const NAME = "Normal";
     private static $GAUSSIAN_KERNEL = null;
     private static $SMOOTH_SIZE = 2;
     /** @var Populator[] */

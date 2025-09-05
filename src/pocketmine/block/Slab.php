@@ -2,24 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link https://github.com/Lunarelly
- *
- */
-
 namespace pocketmine\block;
 
 use pocketmine\item\Item;
@@ -30,14 +12,14 @@ use pocketmine\Player;
 class Slab extends Transparent
 {
 
-    const STONE = 0;
-    const SANDSTONE = 1;
-    const WOODEN = 2;
-    const COBBLESTONE = 3;
-    const BRICK = 4;
-    const STONE_BRICK = 5;
-    const QUARTZ = 6;
-    const NETHER_BRICK = 7;
+    public const STONE = 0;
+    public const SANDSTONE = 1;
+    public const WOODEN = 2;
+    public const COBBLESTONE = 3;
+    public const BRICK = 4;
+    public const STONE_BRICK = 5;
+    public const QUARTZ = 6;
+    public const NETHER_BRICK = 7;
 
     protected $id = self::SLAB;
 
