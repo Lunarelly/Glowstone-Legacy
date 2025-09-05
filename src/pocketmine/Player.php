@@ -3349,16 +3349,11 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                 if ($this->spawned === false or !$this->isAlive()) {
                     break;
                 }
-                var_dump("got text");
                 $this->craftingType = 0;
                 if ($packet->type === TextPacket::TYPE_CHAT) {
-                    var_dump("chat", $packet);
                     $packet->message = TextFormat::clean($packet->message ?? "", $this->removeFormat);
-                    var_dump("formatted");
                     foreach (explode("\n", $packet->message) as $message) {
-                        var_dump("foreach");
                         if (trim($message) != "" and strlen($message) <= 255 and $this->messageCounter-- > 0) {
-                            var_dump("dafuq");
                             $ev = new PlayerCommandPreprocessEvent($this, $message);
                             if (mb_strlen($ev->getMessage(), "UTF-8") > 320) {
                                 $ev->setCancelled();
