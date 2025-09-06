@@ -9,6 +9,7 @@ use ClassLoader;
 use InvalidStateException;
 use LogLevel;
 use Phar;
+use pmmp\thread\ThreadSafe;
 use pocketmine\block\Block;
 use pocketmine\command\CommandReader;
 use pocketmine\command\CommandSender;
@@ -157,7 +158,6 @@ use pocketmine\utils\TextFormat;
 use pocketmine\utils\Utils;
 use pocketmine\utils\UUID;
 use pocketmine\utils\VersionString;
-use Threaded;
 use ThreadedLogger;
 use Throwable;
 
@@ -176,8 +176,7 @@ class Server
     /** @var Server */
     private static $instance = null;
 
-    /** @var Threaded */
-    private static $sleeper = null;
+    private static ?ThreadSafe $sleeper = null;
     public $networkCompressionLevel = 7;
     public $aboutstring = "";
     /** Advanced Config */
@@ -336,7 +335,7 @@ class Server
     public function __construct(ClassLoader $autoloader, ThreadedLogger $logger, $filePath, $dataPath, $pluginPath, $defaultLang = "unknown")
     {
         self::$instance = $this;
-        self::$sleeper = new Threaded();
+        self::$sleeper = new ThreadSafe();
 
         $this->autoloader = $autoloader;
         $this->logger = $logger;
@@ -364,6 +363,7 @@ class Server
             $this->pluginPath = realpath($pluginPath) . DIRECTORY_SEPARATOR;
 
             $this->console = new CommandReader($logger);
+            $this->console->start();
 
             $version = new VersionString($this->getPocketMineVersion());
             $this->version = $version;
@@ -1494,7 +1494,6 @@ class Server
 
     public function sendUsage($type = SendUsageTask::TYPE_STATUS)
     {
-        $this->scheduler->scheduleAsyncTask(new SendUsageTask($this, $type, $this->uniquePlayers));
         $this->uniquePlayers = [];
     }
 

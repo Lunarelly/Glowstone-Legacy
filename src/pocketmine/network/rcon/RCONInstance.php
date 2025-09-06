@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace pocketmine\network\rcon;
 
-use pocketmine\Thread;
+use pocketmine\thread\Thread;
 use pocketmine\utils\Binary;
 use pocketmine\utils\MainLogger;
 
@@ -49,7 +49,7 @@ class RCONInstance extends Thread
         $this->stop = true;
     }
 
-    public function run()
+    public function run(): void
     {
         while ($this->stop !== true) {
             $this->synchronized(function () {
@@ -199,7 +199,7 @@ class RCONInstance extends Thread
         return socket_write($client, Binary::writeLInt(strlen($pk)) . $pk);
     }
 
-    public function getThreadName()
+    public function getThreadName(): string
     {
         return "RCON";
     }

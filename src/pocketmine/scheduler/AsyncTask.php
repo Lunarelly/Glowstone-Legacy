@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace pocketmine\scheduler;
 
-use Collectable;
+use pmmp\thread\Thread;
+use pmmp\thread\ThreadSafe;
 use pocketmine\Server;
-use Threaded;
 use Throwable;
 
 /**
@@ -14,7 +14,7 @@ use Throwable;
  *
  * WARNING: Do not call PocketMine-MP API methods, or save objects from/on other Threads!!
  */
-abstract class AsyncTask extends Threaded implements Collectable
+abstract class AsyncTask extends Thread
 {
 
     /** @var AsyncWorker $worker */
@@ -42,7 +42,7 @@ abstract class AsyncTask extends Threaded implements Collectable
         return $this->isFinished;
     }
 
-    public function run()
+    public function run(): void
     {
         $this->result = null;
         $this->isGarbage = false;
@@ -161,16 +161,9 @@ abstract class AsyncTask extends Threaded implements Collectable
      */
     public function onCompletion(Server $server)
     {
-
     }
 
     public function cleanObject()
     {
-        foreach ($this as $p => $v) {
-            if (!($v instanceof Threaded) and !in_array($p, ["isFinished", "isGarbage", "cancelRun"])) {
-                $this->{$p} = null;
-            }
-        }
     }
-
 }

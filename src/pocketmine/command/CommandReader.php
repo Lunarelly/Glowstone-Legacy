@@ -4,118 +4,57 @@ declare(strict_types=1);
 
 namespace pocketmine\command;
 
-use pocketmine\Thread;
+use pmmp\thread\ThreadSafeArray;
+use pocketmine\console\ConsoleReader;
+use pocketmine\thread\Thread;
 use pocketmine\utils\MainLogger;
 use pocketmine\utils\Utils;
-use Threaded;
 
 class CommandReader extends Thread
 {
-    /** @var Threaded */
-    protected $buffer;
-    private $readline;
-    private $shutdown = false;
-    private $stdin;
-    /** @var MainLogger */
-    private $logger;
+    protected ThreadSafeArray $buffer;
+    private bool $shutdown = false;
+    private MainLogger $logger;
 
     public function __construct($logger)
     {
-        $this->stdin = fopen("php://stdin", "r");
-        $opts = getopt("", ["disable-readline"]);
-        if (extension_loaded("readline") && !isset($opts["disable-readline"]) && (!function_exists("posix_isatty") || posix_isatty($this->stdin))) {
-            $this->readline = true;
-        } else {
-            $this->readline = false;
-        }
         $this->logger = $logger;
-        $this->buffer = new Threaded();
-        $this->start();
+        $this->buffer = new ThreadSafeArray();
     }
 
     /**
      * Reads a line from console, if available. Returns null if not available
-     *
-     * @return string|null
      */
-    public function getLine()
+    public function getLine(): ?string
     {
-        if ($this->buffer->count() !== 0) {
-            return $this->buffer->shift();
-        }
-
-        return null;
+        return $this->buffer->count() !== 0 ? $this->buffer->shift() : null;
     }
 
-    public function quit()
+    public function quit(): void
     {
         $this->shutdown();
-        // Windows sucks
         if (Utils::getOS() != "win") {
             parent::quit();
         }
     }
 
-    public function shutdown()
+    public function shutdown(): void
     {
         $this->shutdown = true;
     }
 
-    public function run()
+    public function run(): void
     {
-        if ($this->readline) {
-            readline_callback_handler_install("Glowstone> ", [$this, "readline_callback"]);
-            $this->logger->setConsoleCallback("readline_redisplay");
-        }
-
+        $reader = new ConsoleReader();
         while (!$this->shutdown) {
-            $r = [$this->stdin];
-            $w = null;
-            $e = null;
-            if (stream_select($r, $w, $e, 0, 200000) > 0) {
-                // PHP on Windows sucks
-                if (feof($this->stdin)) {
-                    if (Utils::getOS() == "win") {
-                        $this->stdin = fopen("php://stdin", "r");
-                        if (!is_resource($this->stdin)) {
-                            break;
-                        }
-                    } else {
-                        break;
-                    }
-                }
-                $this->readLine();
-            }
-        }
-
-        if ($this->readline) {
-            $this->logger->setConsoleCallback(null);
-            readline_callback_handler_remove();
-        }
-    }
-
-    private function readLine()
-    {
-        if (!$this->readline) {
-            $line = trim(fgets($this->stdin));
-            if ($line !== "") {
+            if (($line = $reader->readLine()) !== null) {
                 $this->buffer[] = $line;
             }
-        } else {
-            readline_callback_read_char();
         }
     }
 
-    public function getThreadName()
+    public function getThreadName(): string
     {
         return "Console";
-    }
-
-    private function readline_callback($line)
-    {
-        if ($line !== "") {
-            $this->buffer[] = $line;
-            readline_add_history($line);
-        }
     }
 }

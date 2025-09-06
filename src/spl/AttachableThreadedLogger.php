@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 abstract class AttachableThreadedLogger extends ThreadedLogger
 {
-
     protected ?ThreadedLoggerAttachment $attachment = null;
 
     public function removeAttachment(ThreadedLoggerAttachment $attachment): void

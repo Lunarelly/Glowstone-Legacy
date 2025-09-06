@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace pocketmine\utils;
 
 use InvalidArgumentException;
-use pocketmine\ThreadManager;
+use pocketmine\thread\ThreadManager;
 
 /**
  * Big collection of functions

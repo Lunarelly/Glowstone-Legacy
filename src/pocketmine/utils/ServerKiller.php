@@ -4,23 +4,19 @@ declare(strict_types=1);
 
 namespace pocketmine\utils;
 
-use pocketmine\Thread;
+use pocketmine\thread\Thread;
 use function pocketmine\kill;
 
 class ServerKiller extends Thread
 {
-
-    public $time;
-
-    public function __construct($time = 15)
+    public function __construct(private readonly int $time = 15)
     {
-        $this->time = $time;
     }
 
-    public function run()
+    public function run(): void
     {
         $start = time() + 1;
-        $this->synchronized(function () {
+        $this->synchronized(function (): void {
             $this->wait($this->time * 1000000);
         });
         if (time() - $start >= $this->time) {
@@ -29,7 +25,7 @@ class ServerKiller extends Thread
         }
     }
 
-    public function getThreadName()
+    public function getThreadName(): string
     {
         return "Server Killer";
     }

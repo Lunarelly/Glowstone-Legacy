@@ -6,11 +6,12 @@ namespace pocketmine\utils;
 
 use AttachableThreadedLogger;
 use LogLevel;
-use pocketmine\Thread;
+use pmmp\thread\Thread as NativeThread;
+use pmmp\thread\ThreadSafeArray;
+use pocketmine\thread\Thread;
 use pocketmine\Worker;
 use ReflectionClass;
 use RuntimeException;
-use Threaded;
 use ThreadedLoggerAttachment;
 use Throwable;
 use function pocketmine\cleanPath;
@@ -47,8 +48,8 @@ class MainLogger extends AttachableThreadedLogger
         touch($logFile);
         $this->logFile = $logFile;
         $this->logDebug = (bool)$logDebug;
-        $this->logStream = new Threaded();
-        $this->start();
+        $this->logStream = new ThreadSafeArray();
+        $this->start(NativeThread::INHERIT_NONE);
     }
 
     /**
@@ -104,7 +105,6 @@ class MainLogger extends AttachableThreadedLogger
             E_USER_ERROR => "E_USER_ERROR",
             E_USER_WARNING => "E_USER_WARNING",
             E_USER_NOTICE => "E_USER_NOTICE",
-            E_STRICT => "E_STRICT",
             E_RECOVERABLE_ERROR => "E_RECOVERABLE_ERROR",
             E_DEPRECATED => "E_DEPRECATED",
             E_USER_DEPRECATED => "E_USER_DEPRECATED",
@@ -114,7 +114,7 @@ class MainLogger extends AttachableThreadedLogger
         } else {
             $type = ($errno === E_ERROR or $errno === E_USER_ERROR) ? LogLevel::ERROR : (($errno === E_USER_WARNING or $errno === E_WARNING) ? LogLevel::WARNING : LogLevel::NOTICE);
         }
-        $errno = isset($errorConversion[$errno]) ? $errorConversion[$errno] : $errno;
+        $errno = $errorConversion[$errno] ?? $errno;
         if (($pos = strpos($errstr, "\n")) !== false) {
             $errstr = substr($errstr, 0, $pos);
         }
@@ -164,7 +164,7 @@ class MainLogger extends AttachableThreadedLogger
     {
         $now = time();
 
-        $thread = \Thread::getCurrentThread();
+        $thread = NativeThread::getCurrentThread();
         if ($thread === null) {
             $threadName = "Glowstone";
         } elseif ($thread instanceof Thread or $thread instanceof Worker) {
@@ -250,46 +250,10 @@ class MainLogger extends AttachableThreadedLogger
         $this->shutdown = true;
     }
 
-    /*public function run(){
-        $this->shutdown = false;
-        if($this->write){
-            $this->logResource = fopen($this->logFile, "a+b");
-            if(!is_resource($this->logResource)){
-                throw new \RuntimeException("Couldn't open log file");
-            }
-
-            while($this->shutdown === false){
-                if(!$this->write) {
-                    fclose($this->logResource);
-                    break;
-                }
-                $this->synchronized(function(){
-                    while($this->logStream->count() > 0){
-                        $chunk = $this->logStream->shift();
-                        fwrite($this->logResource, $chunk);
-                    }
-
-                    $this->wait(25000);
-                });
-            }
-
-            if($this->logStream->count() > 0){
-                while($this->logStream->count() > 0){
-                    $chunk = $this->logStream->shift();
-                    fwrite($this->logResource, $chunk);
-                }
-            }
-
-            fclose($this->logResource);
-        }
-    }*/
-
-    public function run()
+    public function run(): void
     {
         $this->shutdown = false;
         if ($this->write) {
-            //$this->logResource = file_put_contents($this->logFile, "a+b", FILE_APPEND);
-
             while ($this->shutdown === false) {
                 if (!$this->write) break;
                 $this->synchronized(function () {

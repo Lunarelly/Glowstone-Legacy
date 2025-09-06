@@ -10,7 +10,6 @@ use Throwable;
 
 class AsyncWorker extends Worker
 {
-
     private $logger;
     private $id;
 
@@ -20,7 +19,7 @@ class AsyncWorker extends Worker
         $this->id = $id;
     }
 
-    public function run()
+    public function run(): void
     {
         $this->registerClassLoader();
         gc_enable();

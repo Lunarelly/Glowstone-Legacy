@@ -2,26 +2,8 @@
 
 declare(strict_types=1);
 
-/**
- *
- *    ____ _                   _
- *  / ___| | _____      _____| |_ ___  _ __   ___
- * | |  _| |/ _ \ \ /\ / / __| __/ _ \| '_ \ / _ \
- * | |_| | | (_) \ V  V /\__ \ || (_) | | | |  __/
- *  \____|_|\___/ \_/\_/ |___/\__\___/|_| |_|\___|
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * @author Glowstone (Lunarelly)
- * @link vk.com/lunarelly
- *
- */
-
 namespace {
-    function safe_var_dump()
+    function safe_var_dump(): void
     {
         static $cnt = 0;
         foreach (func_get_args() as $var) {
@@ -66,6 +48,7 @@ namespace pocketmine {
 
     use Exception;
     use Phar;
+    use pocketmine\thread\ThreadManager;
     use pocketmine\utils\Binary;
     use pocketmine\utils\MainLogger;
     use pocketmine\utils\ServerKiller;
@@ -95,8 +78,8 @@ namespace pocketmine {
         exit(1);
     }
 
-    if (!extension_loaded("pthreads")) {
-        echo "[Glowstone] Unable to find the pthreads extension." . PHP_EOL;
+    if (!extension_loaded("pmmpthread")) {
+        echo "[Glowstone] Unable to find the pmmpthread extension." . PHP_EOL;
         echo "[Glowstone] Please use the installer provided on the homepage." . PHP_EOL;
         exit(1);
     }
@@ -111,11 +94,6 @@ namespace pocketmine {
     $autoloader->addPath(PATH . "src");
     $autoloader->addPath(PATH . "src" . DIRECTORY_SEPARATOR . "spl");
     $autoloader->register(true);
-
-    if (GlowstoneInfo::NAME !== "Glowstone") {
-        echo "[Glowstone] Unable to start. Server name doesn't match original." . PHP_EOL;
-        exit(1);
-    }
 
     set_time_limit(0);
 
@@ -182,7 +160,7 @@ namespace pocketmine {
         }
     }
 
-    function detect_system_timezone()
+    function detect_system_timezone(): false|string
     {
         switch (Utils::getOS()) {
             case 'win':
@@ -247,7 +225,6 @@ namespace pocketmine {
                 }
 
                 return parse_offset($offset);
-                break;
             case 'mac':
                 if (is_link('/etc/localtime')) {
                     $filename = readlink('/etc/localtime');
@@ -258,19 +235,15 @@ namespace pocketmine {
                 }
 
                 return false;
-                break;
             default:
                 return false;
-                break;
         }
     }
 
     /**
      * @param string $offset In the format of +09:00, +02:00, -04:00 etc.
-     *
-     * @return string
      */
-    function parse_offset($offset)
+    function parse_offset(string $offset): false|string
     {
         //Make signed offsets unsigned for date_parse
         if (str_contains($offset, '-')) {
@@ -316,11 +289,11 @@ namespace pocketmine {
         }
     }
 
-    function kill($pid)
+    function kill(int $pid): void
     {
         switch (Utils::getOS()) {
             case "win":
-                exec("taskkill.exe /F /PID " . ((int)$pid) . " > NUL");
+                exec("taskkill.exe /F /PID " . $pid . " > NUL");
                 break;
             case "mac":
             case "linux":
@@ -328,18 +301,12 @@ namespace pocketmine {
                 if (function_exists("posix_kill")) {
                     posix_kill($pid, SIGKILL);
                 } else {
-                    exec("kill -9 " . ((int)$pid) . " > /dev/null 2>&1");
+                    exec("kill -9 " . $pid . " > /dev/null 2>&1");
                 }
         }
     }
 
-    /**
-     * @param object $value
-     * @param bool $includeCurrent
-     *
-     * @return int
-     */
-    function getReferenceCount($value, $includeCurrent = true)
+    function getReferenceCount(object $value, bool $includeCurrent = true): int
     {
         ob_start();
         debug_zval_dump($value);
@@ -352,7 +319,7 @@ namespace pocketmine {
         return -1;
     }
 
-    function getTrace($start = 1, $trace = null)
+    function getTrace(int $start = 1, ?array $trace = null): array
     {
         if ($trace === null) {
             if (function_exists("xdebug_get_function_stack")) {
@@ -365,7 +332,7 @@ namespace pocketmine {
 
         $messages = [];
         $j = 0;
-        for ($i = (int)$start; isset($trace[$i]); ++$i, ++$j) {
+        for ($i = $start; isset($trace[$i]); ++$i, ++$j) {
             $params = "";
             if (isset($trace[$i]["args"]) or isset($trace[$i]["params"])) {
                 $args = $trace[$i]["args"] ?? $trace[$i]["params"];
@@ -379,7 +346,7 @@ namespace pocketmine {
         return $messages;
     }
 
-    function cleanPath($path)
+    function cleanPath(string $path): string
     {
         return rtrim(str_replace(["\\", ".php", "phar://", rtrim(str_replace(["\\", "phar://"], ["/", ""], PATH), "/"), rtrim(str_replace(["\\", "phar://"], ["/", ""], PLUGIN_PATH), "/")], ["/", "", "", "", ""], $path), "/");
     }
@@ -393,15 +360,6 @@ namespace pocketmine {
 
     if (!extension_loaded("sockets")) {
         $logger->critical("Unable to find the Socket extension.");
-        ++$errors;
-    }
-
-    $pthreads_version = phpversion("pthreads");
-    if (substr_count($pthreads_version, ".") < 2) {
-        $pthreads_version = "0.$pthreads_version";
-    }
-    if (version_compare($pthreads_version, "3.1.5") < 0) {
-        $logger->critical("pthreads >= 3.1.5 is required, while you have $pthreads_version.");
         ++$errors;
     }
 
@@ -467,7 +425,7 @@ namespace pocketmine {
         $thread->quit();
     }
 
-    $killer = new ServerKiller(8);
+    $killer = new ServerKiller(2);
     $killer->start();
 
     $logger->shutdown();

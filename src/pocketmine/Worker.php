@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace pocketmine;
 
 use ClassLoader;
+use pmmp\thread\Thread as NativeThread;
+use pmmp\thread\Worker as NativeWorker;
+use pocketmine\thread\ThreadManager;
 use ReflectionClass;
 
 /**
  * This class must be extended by all custom threading classes
  */
-abstract class Worker extends \Worker
+abstract class Worker extends NativeWorker
 {
 
     /** @var ClassLoader */
@@ -30,7 +33,7 @@ abstract class Worker extends \Worker
         }
     }
 
-    public function start(int $options = PTHREADS_INHERIT_ALL)
+    public function start(int $options = NativeThread::INHERIT_NONE): bool
     {
         ThreadManager::getInstance()->add($this);
 
