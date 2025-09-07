@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace pocketmine\thread;
 
 use pmmp\thread\ThreadSafeArray;
-use pocketmine\Worker;
 
 class ThreadManager
 {
@@ -38,9 +37,7 @@ class ThreadManager
         unset($this->threads[spl_object_hash($thread)]);
     }
 
-    /**
-     * @return Worker[]|Thread[]
-     */
+    /** @return Worker[]|Thread[] */
     public function getAll(): array
     {
         $array = [];

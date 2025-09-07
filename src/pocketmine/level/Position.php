@@ -51,7 +51,7 @@ class Position extends Vector3
         return $this->level !== null;
     }
 
-    public static function fromObject(Vector3 $pos, Level $level = null)
+    public static function fromObject(Vector3 $pos, ?Level $level = null)
     {
         return new Position($pos->x, $pos->y, $pos->z, $level);
     }

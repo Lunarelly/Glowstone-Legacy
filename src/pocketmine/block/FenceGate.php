@@ -40,7 +40,7 @@ class FenceGate extends Transparent implements ElectricalAppliance
         return Tool::TYPE_AXE;
     }
 
-    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)
+    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, ?Player $player = null)
     {
         $faces = [
             0 => 3,
@@ -66,7 +66,7 @@ class FenceGate extends Transparent implements ElectricalAppliance
         ];
     }
 
-    public function onActivate(Item $item, Player $player = null)
+    public function onActivate(Item $item, ?Player $player = null)
     {
         $faces = [
             0 => 3,

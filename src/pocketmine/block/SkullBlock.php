@@ -52,7 +52,7 @@ class SkullBlock extends Transparent
         );
     }
 
-    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)
+    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, ?Player $player = null)
     {
         $down = $this->getSide(0);
         if ($face !== 0 && $fy > 0.5 && $target->getId() !== self::SKULL_BLOCK && !$down instanceof SkullBlock) {

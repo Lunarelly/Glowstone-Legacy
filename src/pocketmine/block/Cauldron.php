@@ -57,7 +57,7 @@ class Cauldron extends Solid
         return Tool::TYPE_PICKAXE;
     }
 
-    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)
+    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, ?Player $player = null)
     {
         $nbt = new CompoundTag("", [
             new StringTag("id", Tile::CAULDRON),
@@ -97,7 +97,7 @@ class Cauldron extends Solid
         return [];
     }
 
-    public function onActivate(Item $item, Player $player = null)
+    public function onActivate(Item $item, ?Player $player = null)
     {
         $tile = $this->getLevel()->getTile($this);
         if (!($tile instanceof TileCauldron)) {

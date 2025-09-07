@@ -35,7 +35,7 @@ class PoweredRepeater extends RedstoneSource
         return 15;
     }
 
-    public function isActivated(Block $from = null)
+    public function isActivated(?Block $from = null)
     {
         if (!$from instanceof Block) {
             return false;
@@ -112,7 +112,7 @@ class PoweredRepeater extends RedstoneSource
         $this->deactivateBlock($this->getSide(Vector3::SIDE_DOWN, 2));//TODO: improve
     }
 
-    public function onActivate(Item $item, Player $player = null)
+    public function onActivate(Item $item, ?Player $player = null)
     {
         $meta = $this->meta + 4;
         if ($meta > 15) $this->meta = $this->meta % 4;
@@ -121,7 +121,7 @@ class PoweredRepeater extends RedstoneSource
         return true;
     }
 
-    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)
+    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, ?Player $player = null)
     {
         if ($player instanceof Player) {
             $this->meta = ((int)$player->getDirection() + 5) % 4;

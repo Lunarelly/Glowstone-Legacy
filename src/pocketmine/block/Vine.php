@@ -46,7 +46,7 @@ class Vine extends Transparent
         $entity->resetFallDistance();
     }
 
-    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)
+    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, ?Player $player = null)
     {
         if (!$target->isTransparent() and $target->isSolid()) {
             $faces = [

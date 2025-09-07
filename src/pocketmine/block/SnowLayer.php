@@ -39,7 +39,7 @@ class SnowLayer extends Flowable
         return Tool::TYPE_SHOVEL;
     }
 
-    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)
+    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, ?Player $player = null)
     {
         $down = $this->getSide(0);
         if ($down->isSolid()) {

@@ -223,7 +223,7 @@ abstract class BaseChunk extends BaseFullChunk implements Chunk
 
     public function load($generate = true)
     {
-        return $this->getProvider() === null ? false : $this->getProvider()->getChunk($this->getX(), $this->getZ(), true) instanceof Chunk;
+        return !($this->getProvider() === null) && $this->getProvider()->getChunk($this->getX(), $this->getZ(), true) instanceof Chunk;
     }
 
     public function getBlockIdArray()

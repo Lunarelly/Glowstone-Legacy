@@ -25,7 +25,7 @@ class Comparator extends RedstoneSource
         return 15;
     }
 
-    public function isActivated(Block $from = null)
+    public function isActivated(?Block $from = null)
     {
         return false;
     }

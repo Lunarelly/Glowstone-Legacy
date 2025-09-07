@@ -9,7 +9,7 @@ use LogLevel;
 use pmmp\thread\Thread as NativeThread;
 use pmmp\thread\ThreadSafeArray;
 use pocketmine\thread\Thread;
-use pocketmine\Worker;
+use pocketmine\thread\Worker;
 use ReflectionClass;
 use RuntimeException;
 use ThreadedLoggerAttachment;
@@ -170,7 +170,7 @@ class MainLogger extends AttachableThreadedLogger
         } elseif ($thread instanceof Thread or $thread instanceof Worker) {
             $threadName = $thread->getThreadName() . " thread";
         } else {
-            $threadName = (new ReflectionClass($thread))->getShortName() . " thread";
+            $threadName = new ReflectionClass($thread)->getShortName() . " thread";
         }
 
         if ($this->shouldRecordMsg) {

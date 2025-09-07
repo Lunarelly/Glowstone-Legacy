@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace pocketmine\scheduler;
 
 use pmmp\thread\Thread;
-use pmmp\thread\ThreadSafe;
 use pocketmine\Server;
 use Throwable;
 
@@ -16,7 +15,6 @@ use Throwable;
  */
 abstract class AsyncTask extends Thread
 {
-
     /** @var AsyncWorker $worker */
     public $worker = null;
 

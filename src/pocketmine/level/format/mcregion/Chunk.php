@@ -25,7 +25,7 @@ class Chunk extends BaseFullChunk
     /** @var CompoundTag */
     protected $nbt;
 
-    public function __construct($level, CompoundTag $nbt = null)
+    public function __construct($level, ?CompoundTag $nbt = null)
     {
         if ($nbt === null) {
             $this->provider = $level;
@@ -105,11 +105,11 @@ class Chunk extends BaseFullChunk
 
     /**
      * @param string $data
-     * @param LevelProvider $provider
+     * @param LevelProvider|null $provider
      *
      * @return Chunk
      */
-    public static function fromBinary($data, LevelProvider $provider = null)
+    public static function fromBinary($data, ?LevelProvider $provider = null)
     {
         $nbt = new NBT(NBT::BIG_ENDIAN);
 
@@ -127,7 +127,7 @@ class Chunk extends BaseFullChunk
         }
     }
 
-    public static function fromFastBinary($data, LevelProvider $provider = null)
+    public static function fromFastBinary($data, ?LevelProvider $provider = null)
     {
 
         try {
@@ -169,11 +169,11 @@ class Chunk extends BaseFullChunk
     /**
      * @param int $chunkX
      * @param int $chunkZ
-     * @param LevelProvider $provider
+     * @param LevelProvider|null $provider
      *
      * @return Chunk
      */
-    public static function getEmptyChunk($chunkX, $chunkZ, LevelProvider $provider = null)
+    public static function getEmptyChunk($chunkX, $chunkZ, ?LevelProvider $provider = null)
     {
         try {
             $chunk = new Chunk($provider instanceof LevelProvider ? $provider : McRegion::class, null);

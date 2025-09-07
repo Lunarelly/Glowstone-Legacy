@@ -34,7 +34,7 @@ class Stonecutter extends Solid
         return true;
     }
 
-    public function onActivate(Item $item, Player $player = null)
+    public function onActivate(Item $item, ?Player $player = null)
     {
         if ($player instanceof Player) {
             $player->craftingType = 2;

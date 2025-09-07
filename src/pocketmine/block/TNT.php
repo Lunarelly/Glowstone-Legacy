@@ -71,7 +71,7 @@ class TNT extends Solid implements ElectricalAppliance
     public function prime()
     {
         $this->meta = 1;
-        $mot = (new Random())->nextSignedFloat() * M_PI * 2;
+        $mot = new Random()->nextSignedFloat() * M_PI * 2;
         $tnt = Entity::createEntity("PrimedTNT", $this->getLevel()->getChunk((int)$this->x >> 4, (int)$this->z >> 4), new CompoundTag("", [
             "Pos" => new ListTag("Pos", [
                 new DoubleTag("", $this->x + 0.5),
@@ -94,14 +94,14 @@ class TNT extends Solid implements ElectricalAppliance
         $this->level->addSound(new TNTPrimeSound($this));
     }
 
-    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)
+    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, ?Player $player = null)
     {
         $this->getLevel()->setBlock($this, $this, true, false);
 
         $this->getLevel()->scheduleUpdate($this, 40);
     }
 
-    public function onActivate(Item $item, Player $player = null)
+    public function onActivate(Item $item, ?Player $player = null)
     {
         if ($item->getId() === Item::FLINT_STEEL) {
             $this->prime();

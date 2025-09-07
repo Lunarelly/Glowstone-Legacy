@@ -39,7 +39,7 @@ class Noteblock extends Solid implements ElectricalAppliance
         return true;
     }
 
-    public function onActivate(Item $item, Player $player = null)
+    public function onActivate(Item $item, ?Player $player = null)
     {
         $up = $this->getSide(Vector3::SIDE_UP);
         if ($up->getId() == 0) {

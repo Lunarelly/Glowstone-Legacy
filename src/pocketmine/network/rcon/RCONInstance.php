@@ -49,7 +49,7 @@ class RCONInstance extends Thread
         $this->stop = true;
     }
 
-    public function run(): void
+    public function onRun(): void
     {
         while ($this->stop !== true) {
             $this->synchronized(function () {

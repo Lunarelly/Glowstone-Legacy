@@ -291,7 +291,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     public function setPing(int $ping)
     {
         $this->ping = $ping;
-        (new PlayerUpdatePingEvent($this))->call();
+        new PlayerUpdatePingEvent($this)->call();
     }
 
     /**
@@ -444,7 +444,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         return $this->fishingHook;
     }
 
-    public function setFishingHook(FishingHook $entity = null)
+    public function setFishingHook(?FishingHook $entity = null)
     {
         if ($entity == null and $this->fishingHook instanceof FishingHook) {
             $this->fishingHook->close();
@@ -1260,7 +1260,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         return true;
     }
 
-    public function sendPosition(Vector3 $pos, $yaw = null, $pitch = null, $mode = 0, array $targets = null)
+    public function sendPosition(Vector3 $pos, $yaw = null, $pitch = null, $mode = 0, ?array $targets = null)
     {
         $yaw = $yaw === null ? $this->yaw : $yaw;
         $pitch = $pitch === null ? $this->pitch : $pitch;
@@ -1507,9 +1507,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                         $revert = true;
                         $this->nextChunkOrderRun = 0;
                     } else {
-                        if ($this->chunk !== null) {
-                            $this->chunk->removeEntity($this);
-                        }
+                        $this->chunk?->removeEntity($this);
                         $this->chunk = $chunk;
                     }
                 }
@@ -1521,9 +1519,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                     $revert = true;
                     $this->nextChunkOrderRun = 0;
                 } else {
-                    if ($this->chunk !== null) {
-                        $this->chunk->removeEntity($this);
-                    }
+                    $this->chunk?->removeEntity($this);
                     $this->chunk = $chunk;
                 }
             }
@@ -1880,9 +1876,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                 $this->level->dropItem($this, $item);
             }
 
-            if ($this->inventory !== null) {
-                $this->inventory->clearAll();
-            }
+            $this->inventory?->clearAll();
         }
 
         if ($this->server->expEnabled and (!$ev->getKeepExperience() and !$this->server->keepInventory)) {
@@ -2220,7 +2214,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         return true;
     }
 
-    private function unloadChunk($x, $z, Level $level = null): void
+    private function unloadChunk($x, $z, ?Level $level = null): void
     {
         $level = $level === null ? $this->level : $level;
         $index = Level::chunkHash($x, $z);
@@ -2688,7 +2682,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                 } elseif ($packet->face === 0xff) {
                     if ($this->isSpectator()) break;
 
-                    $aimPos = (new Vector3($packet->x / 32768, $packet->y / 32768, $packet->z / 32768))->normalize();
+                    $aimPos = new Vector3($packet->x / 32768, $packet->y / 32768, $packet->z / 32768)->normalize();
 
                     if ($this->isCreative()) {
                         $item = $this->inventory->getItemInHand();
@@ -2956,7 +2950,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                                 $diff = ($this->server->getTick() - $this->startAction);
                                 $p = $diff / 20;
                                 $f = min((($p ** 2) + $p * 2) / 3, 1) * 2;
-                                $ev = new EntityShootBowEvent($this, $bow, Entity::createEntity("Arrow", $this->chunk, $nbt, $this, $f == 2 ? true : false), $f);
+                                $ev = new EntityShootBowEvent($this, $bow, Entity::createEntity("Arrow", $this->chunk, $nbt, $this, $f == 2), $f);
 
                                 if ($f < 0.1 or $diff < 5) {
                                     $ev->setCancelled();
@@ -4502,11 +4496,11 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
      * Returns the created/existing window id
      *
      * @param Inventory $inventory
-     * @param int $forceId
+     * @param int|null $forceId
      *
      * @return int
      */
-    public function addWindow(Inventory $inventory, int $forceId = null): int
+    public function addWindow(Inventory $inventory, ?int $forceId = null): int
     {
         if ($this->windows->contains($inventory)) {
             return $this->windows[$inventory];
@@ -4656,9 +4650,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     protected function checkChunks()
     {
         if ($this->chunk === null or ($this->chunk->getX() !== ((int)$this->x >> 4) or $this->chunk->getZ() !== ((int)$this->z >> 4))) {
-            if ($this->chunk !== null) {
-                $this->chunk->removeEntity($this);
-            }
+            $this->chunk?->removeEntity($this);
             $this->chunk = $this->level->getChunk((int)$this->x >> 4, (int)$this->z >> 4, true);
 
             if (!$this->justCreated) {

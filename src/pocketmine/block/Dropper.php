@@ -45,7 +45,7 @@ class Dropper extends Solid implements ElectricalAppliance
         return Tool::TYPE_PICKAXE;
     }
 
-    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)
+    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, ?Player $player = null)
     {
         $dispenser = null;
         if ($player instanceof Player) {
@@ -98,7 +98,7 @@ class Dropper extends Solid implements ElectricalAppliance
         }
     }
 
-    public function onActivate(Item $item, Player $player = null)
+    public function onActivate(Item $item, ?Player $player = null)
     {
         if ($player instanceof Player) {
             $t = $this->getLevel()->getTile($this);

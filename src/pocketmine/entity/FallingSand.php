@@ -60,7 +60,7 @@ class FallingSand extends Entity
         $hasUpdate = $this->entityBaseTick($tickDiff);
 
         if ($this->isAlive()) {
-            $pos = (new Vector3($this->x - 0.5, $this->y, $this->z - 0.5))->round();
+            $pos = new Vector3($this->x - 0.5, $this->y, $this->z - 0.5)->round();
 
             if ($this->ticksLived === 1) {
                 $block = $this->level->getBlock($pos);
@@ -81,7 +81,7 @@ class FallingSand extends Entity
             $this->motionY *= 1 - $this->drag;
             $this->motionZ *= $friction;
 
-            $pos = (new Vector3($this->x - 0.5, $this->y, $this->z - 0.5))->round();
+            $pos = new Vector3($this->x - 0.5, $this->y, $this->z - 0.5)->round();
 
             if ($this->onGround) {
                 $this->kill();

@@ -66,7 +66,7 @@ class Slab extends Transparent
         return 0;
     }
 
-    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)
+    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, ?Player $player = null)
     {
         $this->meta &= 0x07;
         if ($face === 0) {

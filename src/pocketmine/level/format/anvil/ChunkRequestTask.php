@@ -43,9 +43,8 @@ class ChunkRequestTask extends AsyncTask
         $this->tiles = $tiles;
     }
 
-    public function onRun()
+    public function onRun(): void
     {
-
         $chunk = Chunk::fromFastBinary($this->chunk);
         $extraData = new BinaryStream();
         $extraData->putLInt(count($chunk->getBlockExtraDataArray()));

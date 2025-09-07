@@ -203,7 +203,7 @@ class Hopper extends Spawnable implements InventoryHolder, Container, Nameable
         $source = $this->getLevel()->getTile($this->getBlock()->getSide(Vector3::SIDE_UP));
         if ($source instanceof Tile and $source instanceof InventoryHolder) {
             $inventory = $source->getInventory();
-            $item = clone $inventory->getItem($inventory->firstOccupied());
+            $item = clone $inventory->getItem($inventory->firstEmpty());
             $item->setCount(1);
             if ($this->inventory->canAddItem($item)) {
                 $this->inventory->addItem($item);

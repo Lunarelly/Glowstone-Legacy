@@ -70,7 +70,7 @@ class Binary
      */
     public static function readBool($b)
     {
-        return self::readByte($b, false) === 0 ? false : true;
+        return !(self::readByte($b, false) === 0);
     }
 
     /**

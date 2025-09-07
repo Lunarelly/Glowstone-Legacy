@@ -50,7 +50,7 @@ class Anvil extends Fallable
         return Tool::TYPE_PICKAXE;
     }
 
-    public function onActivate(Item $item, Player $player = null)
+    public function onActivate(Item $item, ?Player $player = null)
     {
         if (!$this->getLevel()->getServer()->anviletEnabled) return true;
         if ($player instanceof Player) {

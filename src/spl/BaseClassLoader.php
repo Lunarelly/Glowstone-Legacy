@@ -79,7 +79,7 @@ class BaseClassLoader extends ThreadSafe implements ClassLoader
             }
 
             if (method_exists($name, "onClassLoaded") &&
-                (new ReflectionClass($name))->getMethod("onClassLoaded")->isStatic()) {
+                new ReflectionClass($name)->getMethod("onClassLoaded")->isStatic()) {
                 $name::onClassLoaded();
             }
 

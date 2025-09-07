@@ -12,28 +12,28 @@ interface FullChunk
 
     /**
      * @param string $data
-     * @param LevelProvider $provider
+     * @param LevelProvider|null $provider
      *
      * @return FullChunk
      */
-    public static function fromBinary($data, LevelProvider $provider = null);
+    public static function fromBinary($data, ?LevelProvider $provider = null);
 
     /**
      * @param string $data
-     * @param LevelProvider $provider
+     * @param LevelProvider|null $provider
      *
      * @return FullChunk
      */
-    public static function fromFastBinary($data, LevelProvider $provider = null);
+    public static function fromFastBinary($data, ?LevelProvider $provider = null);
 
     /**
      * @param int $chunkX
      * @param int $chunkZ
-     * @param LevelProvider $provider
+     * @param LevelProvider|null $provider
      *
      * @return FullChunk
      */
-    public static function getEmptyChunk($chunkX, $chunkZ, LevelProvider $provider = null);
+    public static function getEmptyChunk($chunkX, $chunkZ, ?LevelProvider $provider = null);
 
     /**
      * @return int

@@ -33,7 +33,7 @@ class ItemFrame extends Transparent
         return true;
     }
 
-    public function onActivate(Item $item, Player $player = null)
+    public function onActivate(Item $item, ?Player $player = null)
     {
         $tile = $this->getLevel()->getTile($this);
         if (!$tile instanceof ItemFrameTile) {
@@ -100,7 +100,7 @@ class ItemFrame extends Transparent
         ];
     }
 
-    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)
+    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, ?Player $player = null)
     {
         if ($target->isTransparent() === false and $face > 1 and $block->isSolid() === false) {
             $faces = [

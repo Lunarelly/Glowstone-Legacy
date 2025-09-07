@@ -40,7 +40,7 @@ class Trapdoor extends Transparent
         return true;
     }
 
-    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)
+    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, ?Player $player = null)
     {
         if (($target->isTransparent() === false or $target->getId() === self::SLAB) and $face !== 0 and $face !== 1) {
             switch ($face) {
@@ -77,7 +77,7 @@ class Trapdoor extends Transparent
         return (($this->meta & 0b00001000) === 0);
     }
 
-    public function onActivate(Item $item, Player $player = null)
+    public function onActivate(Item $item, ?Player $player = null)
     {
         $this->meta ^= 0b00001000;
         $this->getLevel()->setBlock($this, $this, true);

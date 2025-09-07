@@ -4,22 +4,18 @@ declare(strict_types=1);
 
 namespace pocketmine\scheduler;
 
-use pocketmine\Worker;
+use pocketmine\thread\Worker;
 use ThreadedLogger;
 use Throwable;
 
 class AsyncWorker extends Worker
 {
-    private $logger;
-    private $id;
+    public function __construct(
+        private readonly ThreadedLogger $logger,
+        private readonly int $id
+    ) {}
 
-    public function __construct(ThreadedLogger $logger, $id)
-    {
-        $this->logger = $logger;
-        $this->id = $id;
-    }
-
-    public function run(): void
+    public function onRun(): void
     {
         $this->registerClassLoader();
         gc_enable();
@@ -29,12 +25,12 @@ class AsyncWorker extends Worker
         $store = [];
     }
 
-    public function handleException(Throwable $e)
+    public function handleException(Throwable $e): void
     {
         $this->logger->logException($e);
     }
 
-    public function getThreadName()
+    public function getThreadName(): string
     {
         return "Asynchronous Worker #" . $this->id;
     }

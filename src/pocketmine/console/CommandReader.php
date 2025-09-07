@@ -2,10 +2,9 @@
 
 declare(strict_types=1);
 
-namespace pocketmine\command;
+namespace pocketmine\console;
 
 use pmmp\thread\ThreadSafeArray;
-use pocketmine\console\ConsoleReader;
 use pocketmine\thread\Thread;
 use pocketmine\utils\MainLogger;
 use pocketmine\utils\Utils;
@@ -43,7 +42,7 @@ class CommandReader extends Thread
         $this->shutdown = true;
     }
 
-    public function run(): void
+    public function onRun(): void
     {
         $reader = new ConsoleReader();
         while (!$this->shutdown) {

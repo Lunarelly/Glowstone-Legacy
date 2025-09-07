@@ -421,7 +421,7 @@ namespace pocketmine {
     $logger->info("Stopping Glowstone");
 
     foreach (ThreadManager::getInstance()->getAll() as $thread) {
-        $logger->debug("Stopping " . (new ReflectionClass($thread))->getShortName() . " thread");
+        $logger->debug("Stopping " . new ReflectionClass($thread)->getShortName() . " thread");
         $thread->quit();
     }
 

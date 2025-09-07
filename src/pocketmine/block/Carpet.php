@@ -52,7 +52,7 @@ class Carpet extends Flowable
         return $names[$this->meta & 0x0f];
     }
 
-    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)
+    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, ?Player $player = null)
     {
         $down = $this->getSide(0);
         if ($down->getId() !== self::AIR) {

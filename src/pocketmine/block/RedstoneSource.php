@@ -28,7 +28,7 @@ class RedstoneSource extends Flowable
         return $this->maxStrength;
     }
 
-    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)
+    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, ?Player $player = null)
     {
         $this->getLevel()->setBlock($this, $this, true);
         if ($this->isActivated()) {
@@ -36,7 +36,7 @@ class RedstoneSource extends Flowable
         }
     }
 
-    public function isActivated(Block $from = null)
+    public function isActivated(?Block $from = null)
     {
         return $this->activated;
     }

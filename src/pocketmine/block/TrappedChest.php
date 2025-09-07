@@ -80,7 +80,7 @@ class TrappedChest extends RedstoneSource
         return Tool::TYPE_AXE;
     }
 
-    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)
+    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, ?Player $player = null)
     {
         $faces = [
             0 => 4,
@@ -149,7 +149,7 @@ class TrappedChest extends RedstoneSource
         return true;
     }
 
-    public function onActivate(Item $item, Player $player = null)
+    public function onActivate(Item $item, ?Player $player = null)
     {
         if ($player instanceof Player) {
             $top = $this->getSide(1);

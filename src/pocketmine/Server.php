@@ -11,11 +11,11 @@ use LogLevel;
 use Phar;
 use pmmp\thread\ThreadSafe;
 use pocketmine\block\Block;
-use pocketmine\command\CommandReader;
 use pocketmine\command\CommandSender;
-use pocketmine\command\ConsoleCommandSender;
 use pocketmine\command\PluginIdentifiableCommand;
 use pocketmine\command\SimpleCommandMap;
+use pocketmine\console\CommandReader;
+use pocketmine\console\ConsoleCommandSender;
 use pocketmine\entity\ai\AIHolder;
 use pocketmine\entity\Arrow;
 use pocketmine\entity\Attribute;
@@ -854,7 +854,7 @@ class Server
      * @param Config|null $cfg
      * @return bool|mixed|null
      */
-    public function getAdvancedProperty($variable, $defaultValue = null, Config $cfg = null)
+    public function getAdvancedProperty($variable, $defaultValue = null, ?Config $cfg = null)
     {
         $vars = explode(".", $variable);
         $base = array_shift($vars);
@@ -1703,9 +1703,7 @@ class Server
         Timings::$connectionTimer->startTiming();
         $this->network->processInterfaces();
 
-        if ($this->rcon !== null) {
-            $this->rcon->check();
-        }
+        $this->rcon?->check();
 
         Timings::$connectionTimer->stopTiming();
 
@@ -1883,9 +1881,7 @@ class Server
     {
         try {
             $this->getPluginManager()->callEvent($this->queryRegenerateTask = new QueryRegenerateEvent($this, 5));
-            if ($this->queryHandler !== null) {
-                $this->queryHandler->regenerateInfo();
-            }
+            $this->queryHandler?->regenerateInfo();
         } catch (Throwable $e) {
             $this->logger->logException($e);
         }
@@ -3008,7 +3004,7 @@ class Server
         $this->updatePlayerListData($player->getUniqueId(), $player->getId(), $player->getDisplayName(), $player->getSkinName(), $player->getSkinData());
     }
 
-    public function updatePlayerListData(UUID $uuid, $entityId, $name, $skinName, $skinData, array $players = null)
+    public function updatePlayerListData(UUID $uuid, $entityId, $name, $skinName, $skinData, ?array $players = null)
     {
         $pk = new PlayerListPacket();
         $pk->type = PlayerListPacket::TYPE_ADD;
@@ -3113,7 +3109,7 @@ class Server
         }
     }
 
-    public function removePlayerListData(UUID $uuid, array $players = null)
+    public function removePlayerListData(UUID $uuid, ?array $players = null)
     {
         $pk = new PlayerListPacket();
         $pk->type = PlayerListPacket::TYPE_REMOVE;

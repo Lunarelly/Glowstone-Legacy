@@ -13,6 +13,7 @@ use pocketmine\nbt\tag\FloatTag;
 use pocketmine\nbt\tag\ListTag;
 use pocketmine\Player;
 use pocketmine\utils\TextFormat;
+use pocketmine\utils\Utils;
 
 class SummonCommand extends VanillaCommand
 {
@@ -120,7 +121,7 @@ class SummonCommand extends VanillaCommand
                 new DoubleTag("", 0)
             ]),
             "Rotation" => new ListTag("Rotation", [
-                new FloatTag("", lcg_value() * 360),
+                new FloatTag("", Utils::randomFloat() * 360),
                 new FloatTag("", 0)
             ]),
         ]);

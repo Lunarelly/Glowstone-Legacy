@@ -47,7 +47,7 @@ class FlowerPot extends Flowable
         );
     }
 
-    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)
+    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, ?Player $player = null)
     {
         if ($this->getSide(Vector3::SIDE_DOWN)->isTransparent() === false) {
             $this->getLevel()->setBlock($block, $this, true, true);
@@ -72,7 +72,7 @@ class FlowerPot extends Flowable
         return false;
     }
 
-    public function onActivate(Item $item, Player $player = null)
+    public function onActivate(Item $item, ?Player $player = null)
     {
         $tile = $this->getLevel()->getTile($this);
         if ($tile instanceof FlowerPotTile) {

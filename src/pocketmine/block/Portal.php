@@ -61,7 +61,7 @@ class Portal extends Transparent
         return true;
     }
 
-    public function onActivate(Item $item, Player $player = null)
+    public function onActivate(Item $item, ?Player $player = null)
     {
         if ($player instanceof Player) {
             for ($n = 0; $n <= 2; $n++) {
@@ -125,7 +125,7 @@ class Portal extends Transparent
         parent::onBreak($item);
     }
 
-    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)
+    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, ?Player $player = null)
     {
         if ($player instanceof Player) {
             $this->meta = ((int)$player->getDirection() + 5) % 2;

@@ -26,7 +26,7 @@ class NetherWart extends Flowable
         return "Nether Wart Block";
     }
 
-    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)
+    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, ?Player $player = null)
     {
         $down = $this->getSide(0);
         if ($down->getId() === self::SOUL_SAND) {

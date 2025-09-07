@@ -25,6 +25,7 @@ class Installer
     public const DEFAULT_LEVEL_TYPE = "DEFAULT";
 
     private $defaultLang;
+    private $lang;
 
     public function __construct()
     {

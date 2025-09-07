@@ -24,9 +24,9 @@ class SimpleTransactionGroup implements TransactionGroup
     private $creationTime;
 
     /**
-     * @param Player $source
+     * @param Player|null $source
      */
-    public function __construct(Player $source = null)
+    public function __construct(?Player $source = null)
     {
         $this->creationTime = microtime(true);
         $this->source = $source;

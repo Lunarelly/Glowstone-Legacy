@@ -50,6 +50,7 @@ use pocketmine\network\protocol\SetEntityLinkPacket;
 use pocketmine\Player;
 use pocketmine\plugin\Plugin;
 use pocketmine\Server;
+use pocketmine\utils\Utils;
 use ReflectionClass;
 
 abstract class Entity extends Location implements Metadatable
@@ -297,9 +298,7 @@ abstract class Entity extends Location implements Metadatable
             }
 
             $this->level->removeEntity($this);
-            if ($this->chunk !== null) {
-                $this->chunk->removeEntity($this);
-            }
+            $this->chunk?->removeEntity($this);
             $this->despawnFromAll();
         }
 
@@ -338,9 +337,7 @@ abstract class Entity extends Location implements Metadatable
     protected function checkChunks()
     {
         if ($this->chunk === null or ($this->chunk->getX() !== ((int)$this->x >> 4) or $this->chunk->getZ() !== ((int)$this->z >> 4))) {
-            if ($this->chunk !== null) {
-                $this->chunk->removeEntity($this);
-            }
+            $this->chunk?->removeEntity($this);
             $this->chunk = $this->level->getChunk((int)$this->x >> 4, (int)$this->z >> 4, true);
 
             if (!$this->justCreated) {
@@ -478,7 +475,7 @@ abstract class Entity extends Location implements Metadatable
      * @param Player[]|Player $player
      * @param array $data Properly formatted entity data, defaults to everything
      */
-    public function sendData($player, array $data = null)
+    public function sendData($player, ?array $data = null)
     {
         $pk = new SetEntityDataPacket();
         $pk->eid = ($player === $this ? 0 : $this->getId());
@@ -926,7 +923,7 @@ abstract class Entity extends Location implements Metadatable
 
     public function getDirectionPlane()
     {
-        return (new Vector2(-cos(deg2rad($this->yaw) - M_PI_2), -sin(deg2rad($this->yaw) - M_PI_2)))->normalize();
+        return new Vector2(-cos(deg2rad($this->yaw) - M_PI_2), -sin(deg2rad($this->yaw) - M_PI_2))->normalize();
     }
 
     public function onUpdate($currentTick)
@@ -981,12 +978,8 @@ abstract class Entity extends Location implements Metadatable
             if ($this->linkedType != 0) {
                 $this->linkedEntity->setLinked($this, 0);
             }
-            if ($this->chunk !== null) {
-                $this->chunk->removeEntity($this);
-            }
-            if ($this->level !== null) {
-                $this->level->removeEntity($this);
-            }
+            $this->chunk?->removeEntity($this);
+            $this->level?->removeEntity($this);
         }
 
         if ($this->getLevel()->getServer()->redstoneEnabled) {
@@ -1493,7 +1486,7 @@ abstract class Entity extends Location implements Metadatable
         if ($this->keepMovement) {
             $this->boundingBox->offset($dx, $dy, $dz);
             $this->setPosition($this->temporalVector->setComponents(($this->boundingBox->minX + $this->boundingBox->maxX) / 2, $this->boundingBox->minY, ($this->boundingBox->minZ + $this->boundingBox->maxZ) / 2));
-            $this->onGround = $this->isPlayer ? true : false;
+            $this->onGround = (bool)$this->isPlayer;
             return true;
         } else {
 
@@ -1778,7 +1771,7 @@ abstract class Entity extends Location implements Metadatable
 
     public function __toString(): string
     {
-        return (new ReflectionClass($this))->getShortName() . "(" . $this->getId() . ")";
+        return new ReflectionClass($this)->getShortName() . "(" . $this->getId() . ")";
     }
 
     protected function checkObstruction($x, $y, $z)
@@ -1831,7 +1824,7 @@ abstract class Entity extends Location implements Metadatable
                 $direction = 5;
             }
 
-            $force = lcg_value() * 0.2 + 0.1;
+            $force = Utils::randomFloat() * 0.2 + 0.1;
 
             if ($direction === 0) {
                 $this->motionX = -$force;

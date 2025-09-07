@@ -52,6 +52,7 @@ class SessionManager
     protected $lastMeasure;
     protected $block = [];
     protected $ipSec = [];
+    protected $serverId;
 
     public function __construct(RakLibServer $server, UDPServerSocket $socket)
     {

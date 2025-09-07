@@ -45,7 +45,7 @@ abstract class Door extends Transparent implements ElectricalAppliance
         return false;
     }
 
-    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)
+    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, ?Player $player = null)
     {
         if ($face === 1) {
             $blockUp = $this->getSide(1);
@@ -117,7 +117,7 @@ abstract class Door extends Transparent implements ElectricalAppliance
         return $down & 0x07 | ($isUp ? 8 : 0) | ($isRight ? 0x10 : 0);
     }
 
-    public function onActivate(Item $item, Player $player = null)
+    public function onActivate(Item $item, ?Player $player = null)
     {
         if (($this->getDamage() & 0x08) === 0x08) { //Top
             $down = $this->getSide(0);

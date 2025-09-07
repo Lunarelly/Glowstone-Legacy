@@ -48,7 +48,6 @@ class Explosion
 
     /**
      * @return bool
-     * @deprecated
      */
     public function explode()
     {
@@ -119,7 +118,7 @@ class Explosion
         $send = [];
         $updateBlocks = [];
 
-        $source = (new Vector3($this->source->x, $this->source->y, $this->source->z))->floor();
+        $source = new Vector3($this->source->x, $this->source->y, $this->source->z)->floor();
         $yield = (1 / $this->size) * 100;
 
         if ($this->what instanceof Entity) {
@@ -169,7 +168,7 @@ class Explosion
 
         foreach ($this->affectedBlocks as $block) {
             if ($block->getId() === Block::TNT) {
-                $mot = (new Random())->nextSignedFloat() * M_PI * 2;
+                $mot = new Random()->nextSignedFloat() * M_PI * 2;
                 $tnt = Entity::createEntity("PrimedTNT", $this->level->getChunk($block->x >> 4, $block->z >> 4), new CompoundTag("", [
                     "Pos" => new ListTag("Pos", [
                         new DoubleTag("", $block->x + 0.5),

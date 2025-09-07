@@ -41,7 +41,7 @@ class PopulationTask extends AsyncTask
             $xx = -1 + $i % 3;
             $zz = -1 + (int)($i / 3);
             $ck = $level->getChunk($chunk->getX() + $xx, $chunk->getZ() + $zz, false);
-            $this->{"chunk$i"} = $ck !== null ? $ck->toFastBinary() : null;
+            $this->{"chunk$i"} = $ck?->toFastBinary();
         }
     }
 
@@ -129,7 +129,7 @@ class PopulationTask extends AsyncTask
                 continue;
             }
 
-            $this->{"chunk$i"} = $chunks[$i] !== null ? $chunks[$i]->toFastBinary() : null;
+            $this->{"chunk$i"} = $chunks[$i]?->toFastBinary();
         }
     }
 

@@ -97,7 +97,7 @@ abstract class BaseFullChunk implements FullChunk
         $this->NBTentities = $entities;
     }
 
-    public static function fromFastBinary($data, LevelProvider $provider = null)
+    public static function fromFastBinary($data, ?LevelProvider $provider = null)
     {
         return static::fromBinary($data, $provider);
     }
@@ -334,7 +334,7 @@ abstract class BaseFullChunk implements FullChunk
 
     public function isLoaded()
     {
-        return $this->getProvider() === null ? false : $this->getProvider()->isChunkLoaded($this->getX(), $this->getZ());
+        return !($this->getProvider() === null) && $this->getProvider()->isChunkLoaded($this->getX(), $this->getZ());
     }
 
     public function getX()
@@ -359,7 +359,7 @@ abstract class BaseFullChunk implements FullChunk
 
     public function load($generate = true)
     {
-        return $this->getProvider() === null ? false : $this->getProvider()->getChunk($this->getX(), $this->getZ(), true) instanceof FullChunk;
+        return !($this->getProvider() === null) && $this->getProvider()->getChunk($this->getX(), $this->getZ(), true) instanceof FullChunk;
     }
 
     public function unload($save = true, $safe = true)

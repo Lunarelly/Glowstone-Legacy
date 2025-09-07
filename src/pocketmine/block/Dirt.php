@@ -38,7 +38,7 @@ class Dirt extends Solid
         return "Dirt";
     }
 
-    public function onActivate(Item $item, Player $player = null)
+    public function onActivate(Item $item, ?Player $player = null)
     {
         if ($item->isHoe()) {
             $item->useOn($this, 2);

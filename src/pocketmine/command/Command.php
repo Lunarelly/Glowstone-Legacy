@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace pocketmine\command;
 
+use pocketmine\console\ConsoleCommandSender;
 use pocketmine\event\TextContainer;
 use pocketmine\event\TimingsHandler;
 use pocketmine\event\TranslationContainer;

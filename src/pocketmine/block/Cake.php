@@ -35,7 +35,7 @@ class Cake extends Transparent
         return "Cake Block";
     }
 
-    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)
+    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, ?Player $player = null)
     {
         $down = $this->getSide(0);
         if ($down->getId() !== self::AIR) {
@@ -65,7 +65,7 @@ class Cake extends Transparent
         return [];
     }
 
-    public function onActivate(Item $item, Player $player = null)
+    public function onActivate(Item $item, ?Player $player = null)
     {
         if ($player instanceof Player and $player->getHealth() < $player->getMaxHealth()) {
             ++$this->meta;

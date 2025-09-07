@@ -25,7 +25,7 @@ class PoweredRail extends Rail
         return "PoweredRail";
     }
 
-    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)
+    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, ?Player $player = null)
     {
         $downBlock = $this->getSide(Vector3::SIDE_DOWN);
 
@@ -40,7 +40,7 @@ class PoweredRail extends Rail
         $connected = [];
         foreach ($arrayXZ as $key => $xz) {
             foreach ($arrayY as $y) {
-                $v3 = (new Vector3($xz[0], $y, $xz[1]))->add($this);
+                $v3 = new Vector3($xz[0], $y, $xz[1])->add($this);
                 $block = $this->level->getBlock($v3);
                 if ($block instanceof Rail) {
                     if ($block->connect($this)) {
@@ -49,7 +49,7 @@ class PoweredRail extends Rail
                         if ($key <= 1) {
                             $xz = $arrayXZ[$key + 1];
                             foreach ($arrayY as $yy) {
-                                $v3 = (new Vector3($xz[0], $yy, $xz[1]))->add($this);
+                                $v3 = new Vector3($xz[0], $yy, $xz[1])->add($this);
                                 $block = $this->level->getBlock($v3);
                                 if ($block instanceof Rail) {
                                     if ($block->connect($this)) {

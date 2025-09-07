@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace pocketmine\network\rcon;
 
-use pocketmine\command\RemoteConsoleCommandSender;
+use pocketmine\console\RemoteConsoleCommandSender;
 use pocketmine\event\server\RemoteServerCommandEvent;
 use pocketmine\Server;
 use pocketmine\utils\Utils;
@@ -20,6 +20,7 @@ class RCON
     /** @var RCONInstance[] */
     private $workers = [];
     private $clientsPerThread;
+    private $threads;
 
     public function __construct(Server $server, $password, $port = 19132, $interface = "0.0.0.0", $threads = 1, $clientsPerThread = 50)
     {

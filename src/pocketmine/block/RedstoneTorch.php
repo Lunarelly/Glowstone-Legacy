@@ -224,7 +224,7 @@ class RedstoneTorch extends RedstoneSource
         $this->deactivateTorch($ignore);
     }
 
-    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)
+    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, ?Player $player = null)
     {
         $below = $this->getSide(0);
 
@@ -262,7 +262,7 @@ class RedstoneTorch extends RedstoneSource
         ];
     }
 
-    public function isActivated(Block $from = null)
+    public function isActivated(?Block $from = null)
     {
         return true;
     }

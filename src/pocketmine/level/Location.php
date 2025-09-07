@@ -35,7 +35,7 @@ class Location extends Position
      *
      * @return Location
      */
-    public static function fromObject(Vector3 $pos, Level $level = null, float $yaw = 0.0, float $pitch = 0.0)
+    public static function fromObject(Vector3 $pos, ?Level $level = null, float $yaw = 0.0, float $pitch = 0.0)
     {
         return new Location($pos->x, $pos->y, $pos->z, $yaw, $pitch, ($level === null) ? (($pos instanceof Position) ? $pos->level : null) : $level);
     }

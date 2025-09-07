@@ -145,7 +145,7 @@ class AsyncPool
 
                 $this->removeTask($task);
             } elseif ($task->isTerminated() or $task->isCrashed()) {
-                $this->server->getLogger()->critical("Could not execute asynchronous task " . (new ReflectionClass($task))->getShortName() . ": Task crashed");
+                $this->server->getLogger()->critical("Could not execute asynchronous task " . new ReflectionClass($task)->getShortName() . ": Task crashed");
                 $this->removeTask($task, true);
             }
         }

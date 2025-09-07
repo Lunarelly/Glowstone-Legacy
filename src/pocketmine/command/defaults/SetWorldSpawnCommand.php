@@ -32,7 +32,7 @@ class SetWorldSpawnCommand extends VanillaCommand
         if (count($args) === 0) {
             if ($sender instanceof Player) {
                 $level = $sender->getLevel();
-                $pos = (new Vector3($sender->x, $sender->y, $sender->z))->round();
+                $pos = new Vector3($sender->x, $sender->y, $sender->z)->round();
             } else {
                 $sender->sendMessage("Only in-game");
 

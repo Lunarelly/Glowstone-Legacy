@@ -6,6 +6,7 @@ namespace pocketmine\utils;
 
 use InvalidArgumentException;
 use pocketmine\thread\ThreadManager;
+use Random\Randomizer;
 
 /**
  * Big collection of functions
@@ -396,7 +397,7 @@ final class Utils
                 __DIR__,
                 PHP_OS,
                 microtime(),
-                (string)lcg_value(),
+                (string)Utils::randomFloat(),
                 (string)PHP_MAXPATHLEN,
                 PHP_SAPI,
                 PHP_INT_MAX . "." . PHP_INT_SIZE,
@@ -428,7 +429,7 @@ final class Utils
             $lastRandom .= $value;
             foreach ($weakEntropy as $k => $c) { //mixing entropy values with XOR and hash randomness extractor
                 $value ^= hash("sha256", $c . microtime() . $k, true) . hash("sha256", mt_rand() . microtime() . $k . $c, true);
-                $value ^= hash("sha512", ((string)lcg_value()) . $c . microtime() . $k, true);
+                $value ^= hash("sha512", ((string)Utils::randomFloat()) . $c . microtime() . $k, true);
             }
             unset($weakEntropy);
 
@@ -537,5 +538,10 @@ final class Utils
             $hash &= 0xFFFFFFFF;
         }
         return $hash;
+    }
+
+    public static function randomFloat(): float
+    {
+        return new Randomizer()->getFloat(0.0, 1.0);
     }
 }

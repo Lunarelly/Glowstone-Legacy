@@ -21,7 +21,7 @@ class Chunk extends BaseFullChunk
     protected $isPopulated = false;
     protected $isGenerated = false;
 
-    public function __construct($level, $chunkX, $chunkZ, $terrain, array $entityData = null, array $tileData = null)
+    public function __construct($level, $chunkX, $chunkZ, $terrain, ?array $entityData = null, ?array $tileData = null)
     {
         $offset = 0;
 
@@ -49,18 +49,18 @@ class Chunk extends BaseFullChunk
         parent::__construct($level, $chunkX, $chunkZ, $blocks, $data, $skyLight, $blockLight, $biomeColors, $heightMap, $entityData === null ? [] : $entityData, $tileData === null ? [] : $tileData);
     }
 
-    public static function fromFastBinary($data, LevelProvider $provider = null)
+    public static function fromFastBinary($data, ?LevelProvider $provider = null)
     {
         return self::fromBinary($data, $provider);
     }
 
     /**
      * @param string $data
-     * @param LevelProvider $provider
+     * @param LevelProvider|null $provider
      *
      * @return Chunk
      */
-    public static function fromBinary($data, LevelProvider $provider = null)
+    public static function fromBinary($data, ?LevelProvider $provider = null)
     {
         try {
             $chunkX = Binary::readLInt(substr($data, 0, 4));
@@ -147,11 +147,11 @@ class Chunk extends BaseFullChunk
     /**
      * @param int $chunkX
      * @param int $chunkZ
-     * @param LevelProvider $provider
+     * @param LevelProvider|null $provider
      *
      * @return Chunk
      */
-    public static function getEmptyChunk($chunkX, $chunkZ, LevelProvider $provider = null)
+    public static function getEmptyChunk($chunkX, $chunkZ, ?LevelProvider $provider = null)
     {
         try {
             $chunk = new Chunk($provider instanceof LevelProvider ? $provider : LevelDB::class, $chunkX, $chunkZ, str_repeat("\x00", self::DATA_LENGTH));

@@ -119,6 +119,7 @@ use pocketmine\utils\LevelException;
 use pocketmine\utils\MainLogger;
 use pocketmine\utils\Random;
 use pocketmine\utils\ReversePriorityQueue;
+use pocketmine\utils\Utils;
 use SplFixedArray;
 use SplPriorityQueue;
 use SplQueue;
@@ -509,7 +510,7 @@ class Level implements ChunkManager, Metadatable
         return $this->blockMetadata;
     }
 
-    public function addSound(Sound $sound, array $players = null)
+    public function addSound(Sound $sound, ?array $players = null)
     {
         $pk = $sound->encode();
 
@@ -666,10 +667,10 @@ class Level implements ChunkManager, Metadatable
     /**
      * @param int $chunkX
      * @param int $chunkZ
-     * @param FullChunk $chunk
+     * @param FullChunk|null $chunk
      * @param bool $unload
      */
-    public function setChunk(int $chunkX, int $chunkZ, FullChunk $chunk = null, bool $unload = true)
+    public function setChunk(int $chunkX, int $chunkZ, ?FullChunk $chunk = null, bool $unload = true)
     {
         if ($chunk === null) {
             return;
@@ -1848,11 +1849,11 @@ class Level implements ChunkManager, Metadatable
      * Returns the entities colliding the current one inside the AxisAlignedBB
      *
      * @param AxisAlignedBB $bb
-     * @param Entity $entity
+     * @param Entity|null $entity
      *
      * @return Entity[]
      */
-    public function getCollidingEntities(AxisAlignedBB $bb, Entity $entity = null)
+    public function getCollidingEntities(AxisAlignedBB $bb, ?Entity $entity = null)
     {
         $nearby = [];
 
@@ -1915,13 +1916,13 @@ class Level implements ChunkManager, Metadatable
      * It'll try to lower the durability if Item is a tool, and set it to Air if broken.
      *
      * @param Vector3 $vector
-     * @param Item    &$item (if null, can break anything)
-     * @param Player $player
+     * @param Item|null    &$item (if null, can break anything)
+     * @param Player|null $player
      * @param bool $createParticles
      *
      * @return bool
      */
-    public function useBreakOn(Vector3 $vector, Item &$item = null, Player $player = null, $createParticles = false)
+    public function useBreakOn(Vector3 $vector, ?Item &$item = null, ?Player $player = null, $createParticles = false)
     {
         $target = $this->getBlock($vector);
 
@@ -1930,7 +1931,7 @@ class Level implements ChunkManager, Metadatable
         }
 
         if ($player !== null) {
-            $ev = new BlockBreakEvent($player, $target, $item, $player->isCreative() ? true : false);
+            $ev = new BlockBreakEvent($player, $target, $item, $player->isCreative());
 
             if ($player->isAdventure() or $player->isSpectator() or ($player->isSurvival() and $item instanceof Item and !$target->isBreakable($item))) {
                 $ev->setCancelled();
@@ -2331,11 +2332,11 @@ class Level implements ChunkManager, Metadatable
      * Returns the entities near the current one inside the AxisAlignedBB
      *
      * @param AxisAlignedBB $bb
-     * @param Entity $entity
+     * @param Entity|null $entity
      *
      * @return Entity[]
      */
-    public function getNearbyEntities(AxisAlignedBB $bb, Entity $entity = null)
+    public function getNearbyEntities(AxisAlignedBB $bb, ?Entity $entity = null)
     {
         $nearby = [];
 
@@ -2393,7 +2394,7 @@ class Level implements ChunkManager, Metadatable
         }
     }
 
-    public function addParticle(Particle $particle, array $players = null)
+    public function addParticle(Particle $particle, ?array $players = null)
     {
         $pk = $particle->encode();
 
@@ -2429,22 +2430,19 @@ class Level implements ChunkManager, Metadatable
     {
         $chunk = $this->getChunk($pos->x >> 4, $pos->z >> 4, false);
 
-        if ($chunk !== null) {
-            return $chunk->getTile($pos->x & 0x0f, $pos->y & 0xff, $pos->z & 0x0f);
-        }
+        return $chunk?->getTile($pos->x & 0x0f, $pos->y & 0xff, $pos->z & 0x0f);
 
-        return null;
     }
 
     /**
      * @param Vector3 $source
      * @param Item $item
-     * @param Vector3 $motion
+     * @param Vector3|null $motion
      * @param int $delay
      */
-    public function dropItem(Vector3 $source, Item $item, Vector3 $motion = null, $delay = 10)
+    public function dropItem(Vector3 $source, Item $item, ?Vector3 $motion = null, $delay = 10)
     {
-        $motion = $motion === null ? new Vector3(lcg_value() * 0.2 - 0.1, 0.2, lcg_value() * 0.2 - 0.1) : $motion;
+        $motion = $motion === null ? new Vector3(Utils::randomFloat() * 0.2 - 0.1, 0.2, Utils::randomFloat() * 0.2 - 0.1) : $motion;
         $itemTag = NBT::putItemHelper($item);
         $itemTag->setName("Item");
 
@@ -2462,7 +2460,7 @@ class Level implements ChunkManager, Metadatable
                     new DoubleTag("", $motion->z)
                 ]),
                 "Rotation" => new ListTag("Rotation", [
-                    new FloatTag("", lcg_value() * 360),
+                    new FloatTag("", Utils::randomFloat() * 360),
                     new FloatTag("", 0)
                 ]),
                 "Health" => new ShortTag("Health", 5),
@@ -2483,11 +2481,11 @@ class Level implements ChunkManager, Metadatable
      * @param float $fx default 0.0
      * @param float $fy default 0.0
      * @param float $fz default 0.0
-     * @param Player $player default null
+     * @param Player|null $player default null
      *
      * @return bool
      */
-    public function useItemOn(Vector3 $vector, Item &$item, $face, $fx = 0.0, $fy = 0.0, $fz = 0.0, Player $player = null)
+    public function useItemOn(Vector3 $vector, Item &$item, $face, $fx = 0.0, $fy = 0.0, $fz = 0.0, ?Player $player = null)
     {
         $target = $this->getBlock($vector);
         $block = $target->getSide($face);
@@ -2773,7 +2771,7 @@ class Level implements ChunkManager, Metadatable
         $this->sendBlockExtraData($x, $y, $z, $id, $data);
     }
 
-    public function sendBlockExtraData($x, $y, $z, $id, $data, array $targets = null)
+    public function sendBlockExtraData($x, $y, $z, $id, $data, ?array $targets = null)
     {
         $pk = new LevelEventPacket();
         $pk->evid = LevelEventPacket::EVENT_SET_DATA;

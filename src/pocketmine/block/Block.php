@@ -679,11 +679,11 @@ class Block extends Position implements Metadatable
      * @param float $fx
      * @param float $fy
      * @param float $fz
-     * @param Player $player = null
+     * @param Player|null $player = null
      *
      * @return bool
      */
-    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)
+    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, ?Player $player = null)
     {
         return $this->getLevel()->setBlock($this, $this, true, true);
     }
@@ -733,11 +733,11 @@ class Block extends Position implements Metadatable
      * Do actions when activated by Item. Returns if it has done anything
      *
      * @param Item $item
-     * @param Player $player
+     * @param Player|null $player
      *
      * @return bool
      */
-    public function onActivate(Item $item, Player $player = null)
+    public function onActivate(Item $item, ?Player $player = null)
     {
         return false;
     }
@@ -820,11 +820,11 @@ class Block extends Position implements Metadatable
     /**
      * @param int $id
      * @param int $meta
-     * @param Position $pos
+     * @param Position|null $pos
      *
      * @return Block
      */
-    public static function get($id, $meta = 0, Position $pos = null)
+    public static function get($id, $meta = 0, ?Position $pos = null)
     {
         try {
             $block = self::$list[$id];
@@ -910,7 +910,7 @@ class Block extends Position implements Metadatable
         return false;
     }
 
-    public function isActivated(Block $from = null)
+    public function isActivated(?Block $from = null)
     {
         return false;
     }

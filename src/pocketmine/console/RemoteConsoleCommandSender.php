@@ -2,15 +2,13 @@
 
 declare(strict_types=1);
 
-namespace pocketmine\command;
+namespace pocketmine\console;
 
 use pocketmine\event\TextContainer;
 
 class RemoteConsoleCommandSender extends ConsoleCommandSender
 {
-
-    /** @var string */
-    private $messages = "";
+    private string $messages = "";
 
     public function sendMessage($message)
     {
@@ -23,7 +21,7 @@ class RemoteConsoleCommandSender extends ConsoleCommandSender
         $this->messages .= trim($message, "\r\n") . "\n";
     }
 
-    public function getMessage()
+    public function getMessage(): string
     {
         return $this->messages;
     }

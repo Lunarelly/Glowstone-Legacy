@@ -25,7 +25,7 @@ class Rail extends Flowable
         return "Rail";
     }
 
-    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)
+    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, ?Player $player = null)
     {
         $downBlock = $this->getSide(Vector3::SIDE_DOWN);
 
@@ -42,7 +42,7 @@ class Rail extends Flowable
             $x = $xz[0];
             $z = $xz[1];
             foreach ($arrayY as $y) {
-                $v3 = (new Vector3($x, $y, $z))->add($this);
+                $v3 = new Vector3($x, $y, $z)->add($this);
                 $block = $this->level->getBlock($v3);
                 if ($block instanceof Rail) {
                     if ($block->connect($this)) {

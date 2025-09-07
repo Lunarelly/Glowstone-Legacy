@@ -25,7 +25,7 @@ abstract class Projectile extends Entity
     public $hadCollision = false;
     protected $damage = 0;
 
-    public function __construct(FullChunk $chunk, CompoundTag $nbt, Entity $shootingEntity = null)
+    public function __construct(FullChunk $chunk, CompoundTag $nbt, ?Entity $shootingEntity = null)
     {
         $this->shootingEntity = $shootingEntity;
         if ($shootingEntity !== null) {

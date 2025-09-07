@@ -50,7 +50,7 @@ class BurningFurnace extends Solid
         return 13;
     }
 
-    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, Player $player = null)
+    public function place(Item $item, Block $block, Block $target, $face, $fx, $fy, $fz, ?Player $player = null)
     {
         $faces = [
             0 => 4,
@@ -91,7 +91,7 @@ class BurningFurnace extends Solid
         return true;
     }
 
-    public function onActivate(Item $item, Player $player = null)
+    public function onActivate(Item $item, ?Player $player = null)
     {
         if ($player instanceof Player) {
             $t = $this->getLevel()->getTile($this);

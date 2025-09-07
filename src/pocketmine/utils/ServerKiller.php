@@ -13,7 +13,7 @@ class ServerKiller extends Thread
     {
     }
 
-    public function run(): void
+    public function onRun(): void
     {
         $start = time() + 1;
         $this->synchronized(function (): void {
