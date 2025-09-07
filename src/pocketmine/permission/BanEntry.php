@@ -49,12 +49,12 @@ class BanEntry
         }
     }
 
-    public function setCreated(DateTime $date): void
+    public function setCreated(?DateTime $date): void
     {
         $this->creationDate = $date;
     }
 
-    public function setExpires(DateTime $date): void
+    public function setExpires(?DateTime $date): void
     {
         $this->expirationDate = $date;
     }
