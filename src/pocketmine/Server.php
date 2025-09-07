@@ -362,7 +362,7 @@ class Server
             $this->dataPath = realpath($dataPath) . DIRECTORY_SEPARATOR;
             $this->pluginPath = realpath($pluginPath) . DIRECTORY_SEPARATOR;
 
-            $this->console = new CommandReader($logger);
+            $this->console = new CommandReader();
             $this->console->start();
 
             $version = new VersionString($this->getPocketMineVersion());
@@ -1811,10 +1811,6 @@ class Server
      */
     public function dispatchCommand(CommandSender $sender, $commandLine)
     {
-        if (!($sender instanceof CommandSender)) {
-            throw new ServerException("CommandSender is not valid");
-        }
-
         if ($this->commandMap->dispatch($sender, $commandLine)) {
             return true;
         }

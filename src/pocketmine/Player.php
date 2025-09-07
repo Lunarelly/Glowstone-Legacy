@@ -118,11 +118,11 @@ use pocketmine\network\protocol\DataPacket;
 use pocketmine\network\protocol\DisconnectPacket;
 use pocketmine\network\protocol\EntityEventPacket;
 use pocketmine\network\protocol\FullChunkDataPacket;
-use pocketmine\network\protocol\ProtocolInfo;
 use pocketmine\network\protocol\InteractPacket;
 use pocketmine\network\protocol\MovePlayerPacket;
 use pocketmine\network\protocol\PlayerActionPacket;
 use pocketmine\network\protocol\PlayStatusPacket;
+use pocketmine\network\protocol\ProtocolInfo;
 use pocketmine\network\protocol\RespawnPacket;
 use pocketmine\network\protocol\SetDifficultyPacket;
 use pocketmine\network\protocol\SetEntityMotionPacket;
@@ -140,6 +140,7 @@ use pocketmine\network\protocol\UseItemPacket;
 use pocketmine\network\SourceInterface;
 use pocketmine\permission\PermissibleBase;
 use pocketmine\permission\PermissionAttachment;
+use pocketmine\player\Achievement;
 use pocketmine\plugin\Plugin;
 use pocketmine\tile\ItemFrame;
 use pocketmine\tile\Sign;
@@ -1041,19 +1042,17 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     /**
      * Note for plugin developers: use kick() with the isAdmin
      * flag set to kick without the "Kicked by admin" part instead of this method.
-     *
-     * @param string $message Message to be broadcasted
-     * @param string $reason Reason showed in console
-     * @param bool $notify
      */
-    final public function close($message = "", $reason = "not specified", $notify = true)
+    final public function close(TranslationContainer|string $message = "", TranslationContainer|string $reason = "not specified", bool $notify = true)
     {
-        if (strpos((string)$message, "19132") || strpos((string)$reason, "19132")) {
-            return;
-        }
-
         if ($this->connected and !$this->closed) {
-            if ($notify and strlen((string)$reason) > 0) {
+            if (!$this->isAlive()) {
+                $event = new PlayerRespawnEvent($this, $this->getSpawn());
+                $event->call();
+                $this->teleport($event->getRespawnPosition());
+            }
+
+            if ($notify and strlen($reason) > 0) {
                 $pk = new DisconnectPacket();
                 $pk->message = $reason;
                 $this->directDataPacket($pk);

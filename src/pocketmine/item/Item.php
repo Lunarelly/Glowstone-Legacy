@@ -484,7 +484,7 @@ class Item
         $this->meta = (int)$meta !== null ? (int)$meta & 0xffff : null;
         $this->count = $count;
         $this->name = $name;
-        if (!isset($this->block) and (int)$this->id <= 0xff and isset(Block::$list[$this->id])) {
+        if (!isset($this->block) and $this->id <= 0xff and isset(Block::$list[$this->id])) {
             $this->block = Block::get($this->id, $this->meta);
             $this->name = $this->block->getName();
         }
@@ -518,7 +518,7 @@ class Item
                     $item = self::get($b[0] & 0xFFFF, $meta);
                 }
             } else {
-                $item = self::get($b[0] & 0xFFFF, $meta);
+                $item = self::get((int)$b[0] & 0xFFFF, $meta);
             }
 
             return $item;

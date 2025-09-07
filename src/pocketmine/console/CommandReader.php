@@ -6,24 +6,16 @@ namespace pocketmine\console;
 
 use pmmp\thread\ThreadSafeArray;
 use pocketmine\thread\Thread;
-use pocketmine\utils\MainLogger;
 use pocketmine\utils\Utils;
 
 class CommandReader extends Thread
 {
-    protected ThreadSafeArray $buffer;
     private bool $shutdown = false;
-    private MainLogger $logger;
 
-    public function __construct($logger)
+    public function __construct(protected ThreadSafeArray $buffer = new ThreadSafeArray())
     {
-        $this->logger = $logger;
-        $this->buffer = new ThreadSafeArray();
     }
 
-    /**
-     * Reads a line from console, if available. Returns null if not available
-     */
     public function getLine(): ?string
     {
         return $this->buffer->count() !== 0 ? $this->buffer->shift() : null;

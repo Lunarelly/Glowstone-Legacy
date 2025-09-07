@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
-namespace pocketmine;
+namespace pocketmine\player;
 
 use pocketmine\event\TranslationContainer;
+use pocketmine\Player;
+use pocketmine\Server;
 use pocketmine\utils\TextFormat;
 
 /**

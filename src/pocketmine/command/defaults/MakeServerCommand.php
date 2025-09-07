@@ -11,6 +11,7 @@ use pocketmine\network\protocol\ProtocolInfo;
 use pocketmine\Server;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use SplFileInfo;
 use const pocketmine\PATH;
 
 class MakeServerCommand extends VanillaCommand
@@ -34,11 +35,13 @@ class MakeServerCommand extends VanillaCommand
         }
 
         $server = $sender->getServer();
-        $pharPath = Server::getInstance()->getPluginPath() . DIRECTORY_SEPARATOR . "Glowstone" . DIRECTORY_SEPARATOR . $server->getName() . "_" . $server->getPocketMineVersion() . ".phar";
+        $pharPath = Server::getInstance()->getPluginPath() . DIRECTORY_SEPARATOR . "Glowstone" . DIRECTORY_SEPARATOR . $server->getName() . ".phar";
+
         if (file_exists($pharPath)) {
             $sender->sendMessage("Phar file already exists, overwriting...");
             @unlink($pharPath);
         }
+
         $phar = new Phar($pharPath);
         $phar->setMetadata([
             "name" => $server->getName(),
@@ -49,35 +52,46 @@ class MakeServerCommand extends VanillaCommand
             "creator" => "Glowstone MakeServer Command",
             "creationDate" => time()
         ]);
-        $phar->setStub('<?php
 
-declare(strict_types=1); define("pocketmine\\\\PATH", "phar://". __FILE__ ."/"); require_once("phar://". __FILE__ ."/src/pocketmine/PocketMine.php");  __HALT_COMPILER();');
+        $phar->setStub('<?php
+declare(strict_types=1);
+define("pocketmine\\\\PATH", "phar://". __FILE__ ."/");
+require_once("phar://". __FILE__ ."/src/pocketmine/PocketMine.php");
+__HALT_COMPILER();');
+
         $phar->setSignatureAlgorithm(Phar::SHA1);
         $phar->startBuffering();
 
-        $filePath = substr(PATH, 0, 7) === "phar://" ? PATH : realpath(PATH) . "/";
-        $filePath = rtrim(str_replace("\\", "/", $filePath), "/") . "/";
-        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($filePath . "src")) as $file) {
-            $path = ltrim(str_replace(["\\", $filePath], ["/", ""], $file), "/");
-            if ($path[0] === "." or strpos($path, "/.") !== false or substr($path, 0, 4) !== "src/") {
+        $basePath = rtrim(str_replace("\\", "/", (str_starts_with(PATH, "phar://") ? PATH : realpath(PATH))), "/");
+        $srcPath = $basePath . "/src";
+
+        if (!is_dir($srcPath)) {
+            $sender->sendMessage("Source folder not found: $srcPath");
+            return false;
+        }
+
+        /** @var SplFileInfo $file */
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($srcPath, RecursiveDirectoryIterator::SKIP_DOTS)) as $file) {
+            if ($file->isDir()) {
                 continue;
             }
-            $phar->addFile($file, $path);
-            $sender->sendMessage("[Glowstone] Adding $path");
-        }
-        foreach ($phar as $file => $finfo) {
-            /** @var PharFileInfo $finfo */
-            if ($finfo->getSize() > (1024 * 512)) {
-                $finfo->compress(Phar::GZ);
+            $fullPath = str_replace("\\", "/", $file->getPathname());
+            $localPath = ltrim(str_replace($basePath . "/", "", $fullPath), "/");
+
+            // Игнорируем скрытые файлы и папки
+            if ($localPath[0] === "." || strpos($localPath, "/.") !== false) {
+                continue;
             }
+
+            $phar->addFile($fullPath, $localPath);
         }
-        if (!isset($args[0]) or (isset($args[0]) and $args[0] != "nogz")) {
+
+        if (!isset($args[0]) || $args[0] !== "nogz") {
             $phar->compressFiles(Phar::GZ);
         }
+
         $phar->stopBuffering();
-
-        $sender->sendMessage($server->getName() . " " . $server->getPocketMineVersion() . " Phar file has been created on " . $pharPath);
-
+        $sender->sendMessage($server->getName() . " " . $server->getPocketMineVersion() . " Phar file has been created at: " . $pharPath);
         return true;
     }
 }
