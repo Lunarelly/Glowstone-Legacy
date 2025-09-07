@@ -45,8 +45,8 @@ class SessionManager
     protected $sendBytes = 0;
     /** @var Session[] */
     protected $sessions = [];
-    protected $name = ""; // limit will fix some one-thread flooders
-    protected $packetLimit = 150;
+    protected $name = "";
+    protected $packetLimit = 200;
     protected $shutdown = false;
     protected $ticks = 0;
     protected $lastMeasure;

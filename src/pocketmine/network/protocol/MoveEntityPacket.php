@@ -8,9 +8,8 @@ class MoveEntityPacket extends DataPacket
 {
     public const int NETWORK_ID = ProtocolInfo::MOVE_ENTITY_PACKET;
 
-    // eid, x, y, z, yaw, pitch
-    /** @var array[] */
-    public $entities = [];
+    // eid, x, y, z, yaw, headYaw, pitch
+    public array $entities = [];
 
     public function clean(): static
     {

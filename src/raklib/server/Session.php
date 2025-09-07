@@ -25,40 +25,39 @@ use raklib\RakLib;
 
 class Session
 {
-    public const STATE_UNCONNECTED = 0;
-    public const STATE_CONNECTING_1 = 1;
-    public const STATE_CONNECTING_2 = 2;
-    public const STATE_CONNECTED = 3;
+    public const int STATE_UNCONNECTED = 0;
+    public const int STATE_CONNECTING_1 = 1;
+    public const int STATE_CONNECTING_2 = 2;
+    public const int STATE_CONNECTED = 3;
 
-    public const MAX_SPLIT_SIZE = 128;
-    public const MAX_SPLIT_COUNT = 4;
+    public const int MAX_SPLIT_SIZE = 128;
+    public const int MAX_SPLIT_COUNT = 4;
 
-    public static $WINDOW_SIZE = 2048;
+    public static int $WINDOW_SIZE = 2048;
 
-    private $messageIndex = 0;
-    private $channelIndex = [];
+    private int $messageIndex = 0;
+    private array $channelIndex = [];
 
-    /** @var SessionManager */
-    private $sessionManager;
-    private $address;
-    private $port;
-    private $state = self::STATE_UNCONNECTED;
-    private $mtuSize = 508;
-    private $id = 0;
-    private $splitID = 0;
+    private ?SessionManager $sessionManager;
+    private string $address;
+    private int $port;
+    private int $state = self::STATE_UNCONNECTED;
+    private int $mtuSize = 508;
+    private int $id = 0;
+    private int $splitID = 0;
 
-    private $sendSeqNumber = 0;
-    private $lastSeqNumber = -1;
+    private int $sendSeqNumber = 0;
+    private int $lastSeqNumber = -1;
 
-    private $lastUpdate;
-    private $startTime;
+    private int|float $lastUpdate;
+    private int|float $startTime;
 
-    private $isTemporal = true;
+    private bool $isTemporal = true;
 
     /** @var DataPacket[] */
-    private $packetToSend = [];
+    private array $packetToSend = [];
 
-    private $isActive;
+    private bool $isActive;
 
     /** @var int[] */
     private $ACKQueue = [];
@@ -75,20 +74,20 @@ class Session
     private $needACK = [];
 
     /** @var DataPacket */
-    private $sendQueue;
+    private DataPacket $sendQueue;
 
-    private $windowStart;
-    private $receivedWindow = [];
-    private $windowEnd;
+    private int $windowStart;
+    private array $receivedWindow = [];
+    private int $windowEnd;
 
-    private $reliableWindowStart;
-    private $reliableWindowEnd;
-    private $reliableWindow = [];
-    private $lastReliableIndex = -1;
+    private int $reliableWindowStart;
+    private int $reliableWindowEnd;
+    private array $reliableWindow = [];
+    private int $lastReliableIndex = -1;
 
-    private $pingAverage = [0.025];
+    private array $pingAverage = [0.025];
 
-    public function __construct(SessionManager $sessionManager, $address, $port)
+    public function __construct(SessionManager $sessionManager, string $address, int $port)
     {
         $this->sessionManager = $sessionManager;
         $this->address = $address;
@@ -108,7 +107,7 @@ class Session
         }
     }
 
-    public function getAddress()
+    public function getAddress(): string
     {
         return $this->address;
     }

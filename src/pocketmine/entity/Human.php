@@ -49,6 +49,8 @@ class Human extends Creature implements ProjectileSource, InventoryHolder
     protected $totalXp = 0;
     protected $xpSeed;
 
+    public float $baseOffset = 0.162;
+
     /**
      * @return string
      */

@@ -234,8 +234,8 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
     protected int|float $spawnThreshold;
     /** @var null|Position */
     protected ?Position $spawnPosition = null;
-    protected int $inAirTicks = 0;
-    protected int $startAirTicks = 5;
+    protected int|float $inAirTicks = 0;
+    protected int|float $startAirTicks = 5;
     protected bool $autoJump = true;
     protected bool $allowFlight = false;
     protected bool $shouldSendStatus = false;
@@ -1260,6 +1260,10 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         return true;
     }
 
+    protected function updateMovement()
+    {
+    }
+
     public function sendPosition(Vector3 $pos, $yaw = null, $pitch = null, $mode = 0, ?array $targets = null)
     {
         $yaw = $yaw === null ? $this->yaw : $yaw;
@@ -1274,7 +1278,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         $pk->pitch = $pitch;
         $pk->yaw = $yaw;
         $pk->mode = $mode;
-        $pk->onGround = true;
+        $pk->onGround = $this->onGround;
 
         if ($targets !== null) {
             Server::broadcastPacket($targets, $pk);
@@ -1485,7 +1489,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         return ($this->gamemode & 0x01) === 0;
     }
 
-    protected function processMovement($tickDiff)
+    protected function processMovement(int $tickDiff): void
     {
         if (!$this->isAlive() or !$this->spawned or $this->newPosition === null or $this->teleportPosition !== null) {
             $this->setMoving(false);
@@ -1540,43 +1544,17 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
             if ($diffY >= -$yS or $diffY <= $yS) {
                 $diffY = 0;
             }
-
-            $diff = ($diffX ** 2 + $diffY ** 2 + $diffZ ** 2) / ($tickDiff ** 2);
-
-            /*if($this->isSurvival()){
-				if(!$revert and !$this->isSleeping()){
-					if($diff > 0.0625){
-						$revert = true;
-						$this->server->getLogger()->warning($this->getServer()->getLanguage()->translateString("pocketmine.player.invalidMove", [$this->getName()]));
-					}
-				}
-			}
-
-			if($diff > 0){
-				$this->x = $newPos->x;
-				$this->y = $newPos->y;
-				$this->z = $newPos->z;
-				$radius = $this->width / 2;
-				$this->boundingBox->setBounds($this->x - $radius, $this->y, $this->z - $radius, $this->x + $radius, $this->y + $this->height, $this->z + $radius);
-			}*/
         }
 
         $from = new Location($this->lastX, $this->lastY, $this->lastZ, $this->lastYaw, $this->lastPitch, $this->level);
         $to = $this->getLocation();
 
-        $delta = pow($this->lastX - $to->x, 2) + pow($this->lastY - $to->y, 2) + pow($this->lastZ - $to->z, 2);
+        $delta = (($this->lastX - $to->x) ** 2) + (($this->lastY - $to->y) ** 2) + (($this->lastZ - $to->z) ** 2);
         $deltaAngle = abs($this->lastYaw - $to->yaw) + abs($this->lastPitch - $to->pitch);
 
         if (!$revert and ($delta > (1 / 16) or $deltaAngle > 10)) {
 
             $isFirst = ($this->lastX === null or $this->lastY === null or $this->lastZ === null);
-
-            $this->lastX = $to->x;
-            $this->lastY = $to->y;
-            $this->lastZ = $to->z;
-
-            $this->lastYaw = $to->yaw;
-            $this->lastPitch = $to->pitch;
 
             if (!$isFirst) {
                 $ev = new PlayerMoveEvent($this, $from, $to);
@@ -1585,7 +1563,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                 $this->server->getPluginManager()->callEvent($ev);
 
                 if (!($revert = $ev->isCancelled())) { //Yes, this is intended
-                    //$teleported = false;
                     if ($this->server->netherEnabled) {
                         if ($this->isInsideOfPortal()) {
                             if ($this->portalTime == 0) {
@@ -1596,9 +1573,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                         }
                     }
 
-                    //if($this->server->redstoneEnabled) $this->getLevel()->updateAround($ev->getTo()->round());
-
-                    //	if(!$teleported){
                     if ($to->distanceSquared($ev->getTo()) > 0.01) { //If plugins modify the destination
                         $this->teleport($ev->getTo());
                     } else {
@@ -1610,17 +1584,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                             $this->setFishingHook();
                         }
                     }
-                    //	}
-
-                    /*if($this->server->expEnabled){
-						/** @var \pocketmine\entity\ExperienceOrb $e *
-						foreach($this->level->getNearbyExperienceOrb(new AxisAlignedBB($this->x - 1, $this->y - 1, $this->z - 1, $this->x + 1, $this->y + 2, $this->z + 1)) as $e){
-							if($e->getExperience() > 0){
-								$e->close();
-								$this->addExperience($e->getExperience());
-							}
-						}
-					}*/
                 }
             }
 
@@ -1635,7 +1598,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
         }
 
         if ($revert && !$this->isSpectator()) {
-
             $this->lastX = $from->x;
             $this->lastY = $from->y;
             $this->lastZ = $from->z;
@@ -4641,10 +4603,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
                 if (!isset($blocksaround[$key])) $block->checkActivation();
             }
         }
-    }
-
-    protected function updateMovement()
-    {
     }
 
     protected function checkChunks()
