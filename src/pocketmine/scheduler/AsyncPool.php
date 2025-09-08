@@ -7,6 +7,7 @@ namespace pocketmine\scheduler;
 use InvalidArgumentException;
 use pocketmine\event\Timings;
 use pocketmine\Server;
+use pocketmine\utils\MainLogger;
 use ReflectionClass;
 
 class AsyncPool
@@ -84,10 +85,6 @@ class AsyncPool
         $worker = (int)$worker;
         if ($worker < 0 or $worker >= $this->size) {
             throw new InvalidArgumentException("Invalid worker $worker");
-        }
-
-        if (!$this->workers[$worker]->isRunning()) {
-            return;
         }
 
         $this->tasks[$task->getTaskId()] = $task;

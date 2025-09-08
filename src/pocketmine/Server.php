@@ -130,7 +130,6 @@ use pocketmine\plugin\ScriptPluginLoader;
 use pocketmine\scheduler\CallbackTask;
 use pocketmine\scheduler\DServerTask;
 use pocketmine\scheduler\FileWriteTask;
-use pocketmine\scheduler\SendUsageTask;
 use pocketmine\scheduler\ServerScheduler;
 use pocketmine\tile\BrewingStand;
 use pocketmine\tile\Cauldron;
@@ -244,7 +243,6 @@ class Server
     private $hasStopped = false;
     /** @var PluginManager */
     private $pluginManager = null;
-    private $profilingTickRate = 20;
     /** @var ServerScheduler */
     private $scheduler = null;
     private $startTime;
@@ -556,7 +554,6 @@ class Server
             $this->pluginManager = new PluginManager($this, $this->commandMap);
             $this->pluginManager->subscribeToPermission(Server::BROADCAST_CHANNEL_ADMINISTRATIVE, $this->consoleSender);
             $this->pluginManager->setUseTimings($this->getProperty("settings.enable-profiling", false));
-            $this->profilingTickRate = (float)$this->getProperty("settings.profile-report-trigger", 20);
             $this->pluginManager->registerInterface(PharPluginLoader::class);
             $this->pluginManager->registerInterface(FolderPluginLoader::class);
             $this->pluginManager->registerInterface(ScriptPluginLoader::class);
@@ -1427,10 +1424,6 @@ class Server
         }
 
         try {
-            if (!$this->isRunning()) {
-                $this->sendUsage(SendUsageTask::TYPE_CLOSE);
-            }
-
             $this->hasStopped = true;
 
             $this->shutdown();
@@ -1490,11 +1483,6 @@ class Server
     public function isRunning()
     {
         return $this->isRunning === true;
-    }
-
-    public function sendUsage($type = SendUsageTask::TYPE_STATUS)
-    {
-        $this->uniquePlayers = [];
     }
 
     /**
@@ -1597,10 +1585,6 @@ class Server
             $this->network->blockAddress($entry->getName(), -1);
         }
 
-        if ($this->getProperty("settings.send-usage", true)) {
-            $this->sendUsageTicker = 6000;
-            $this->sendUsage(SendUsageTask::TYPE_OPEN);
-        }
         if ($this->getProperty("network.upnp-forwarding", false) == true) {
             $this->logger->info("[Glowstone\UPnP] Trying to port forward...");
             UPnP::PortForward($this->getPort());
@@ -1735,11 +1719,6 @@ class Server
             $this->autoSaveTicker = 0;
             $this->doAutoSave();
         }
-
-        /*if($this->sendUsageTicker > 0 and --$this->sendUsageTicker === 0){
-			$this->sendUsageTicker = 6000;
-			$this->sendUsage(SendUsageTask::TYPE_STATUS);
-		}*/
 
         if (($this->tickCounter % 100) === 0) {
             foreach ($this->levels as $level) {
@@ -2008,9 +1987,6 @@ class Server
     {
         if ($this->isRunning === false) {
             return;
-        }
-        if ($this->sendUsageTicker > 0) {
-            $this->sendUsage(SendUsageTask::TYPE_CLOSE);
         }
         $this->hasStopped = false;
 
