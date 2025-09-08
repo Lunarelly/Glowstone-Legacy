@@ -86,6 +86,10 @@ class AsyncPool
             throw new InvalidArgumentException("Invalid worker $worker");
         }
 
+        if (!$this->workers[$worker]->isRunning()) {
+            return;
+        }
+
         $this->tasks[$task->getTaskId()] = $task;
 
         $this->workers[$worker]->stack($task);

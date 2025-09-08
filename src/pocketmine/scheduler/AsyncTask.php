@@ -50,7 +50,11 @@ abstract class AsyncTask extends Thread
                 $this->onRun();
             } catch (Throwable $e) {
                 $this->crashed = true;
-                $this->worker->handleException($e);
+                if ($this->worker !== null) {
+                    $this->worker->handleException($e);
+                } else {
+                    throw $e;
+                }
             }
         }
 

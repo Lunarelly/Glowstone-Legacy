@@ -31,8 +31,8 @@ namespace pocketmine
         @define('pocketmine\PATH', getcwd() . DIRECTORY_SEPARATOR);
     }
 
-    if (version_compare("8.3", PHP_VERSION) > 0) {
-        echo "[Glowstone] You must use PHP >= 8.3" . PHP_EOL;
+    if (version_compare("8.4", PHP_VERSION) > 0) {
+        echo "[Glowstone] You must use PHP >= 8.4" . PHP_EOL;
         echo "[Glowstone] Please use the installer provided on the homepage." . PHP_EOL;
         exit(1);
     }

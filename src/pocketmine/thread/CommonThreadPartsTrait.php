@@ -20,7 +20,7 @@ trait CommonThreadPartsTrait
         if (!interface_exists("ClassLoader", false)) {
             require(PATH . "src/spl/ClassLoader.php");
             require(PATH . "src/spl/BaseClassLoader.php");
-            require(PATH . "src/pocketmine/CompatibleClassLoader.php");
+            require(PATH . "src/pocketmine/utils/CompatibleClassLoader.php");
         }
         $this->classLoader?->register(true);
     }
